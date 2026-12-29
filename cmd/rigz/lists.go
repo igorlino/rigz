@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/igorlino/rigz/internal/datalist"
 	"github.com/igorlino/rigz/internal/module"
@@ -29,6 +30,9 @@ func registerLists(modules []module.Module) {
 // the overlays, by the id of the owner of the list.
 type mergedLists struct {
 	lines []string
+	// left has one line "<file><tab><path>" for every list: the record of
+	// what left it (datalist.Left).
+	left  []string
 	paths map[string]string
 	notes map[string][]string
 }
@@ -41,7 +45,7 @@ type mergedLists struct {
 // a script of another (the audit starts the one of VS Code), and that one
 // must read the same list as when a person starts it. What is wrong in a file
 // of an overlay goes to stderr once, with the first script of the owner.
-func (s *session) listVars(e env, m module.Module) string {
+func (s *session) listVars(e env, m module.Module) []string {
 	if s.lists == nil {
 		s.lists = s.mergeLists()
 	}
@@ -49,7 +53,10 @@ func (s *session) listVars(e env, m module.Module) string {
 		fmt.Fprintf(e.stderr, "rigz: %s\n", note)
 	}
 	delete(s.lists.notes, m.ID)
-	return "RIGZ_LISTS=" + strings.Join(s.lists.lines, "\n")
+	return []string{
+		"RIGZ_LISTS=" + strings.Join(s.lists.lines, "\n"),
+		"RIGZ_LISTS_LEFT=" + strings.Join(s.lists.left, "\n"),
+	}
 }
 
 // listPath is the file that a list of the module is read from: the copy with
@@ -84,6 +91,9 @@ func (s *session) mergeLists() *mergedLists {
 				continue
 			}
 			var extras []datalist.Extra
+			// whole is false when a file of an overlay is not read: its entries
+			// are then missing from the list, and they have not left it.
+			whole := true
 			for _, other := range s.modules {
 				if !other.Enabled || other.Source == registry.CoreSource {
 					continue
@@ -95,32 +105,40 @@ func (s *session) mergeLists() *mergedLists {
 				}
 				if !slices.Contains(other.Uses, m.ID) {
 					note("%s is not read: the module %s does not name %s in \"uses\"", file, other.ID, m.ID)
+					whole = false
 					continue
 				}
 				extras = append(extras, datalist.Extra{Overlay: other.Source, Module: other.ID, File: file, Data: data})
-			}
-			if len(extras) == 0 {
-				continue
 			}
 			base, err := os.ReadFile(filepath.Join(m.Dir, "data", name))
 			if err != nil {
 				continue
 			}
 			path := filepath.Join(s.state, "lists", m.ID, name)
-			seen := loadSeen(path + seenSuffix)
-			merged, notes, err := datalist.Merge(spec, base, extras, seen)
-			saveSeen(path+seenSuffix, seen)
-			out.notes[m.ID] = append(out.notes[m.ID], notes...)
-			if err != nil {
-				note("%s of %s: %v; the overlays do not change it", name, m.ID, err)
-				continue
+			current := base
+			if len(extras) > 0 {
+				seen := loadSeen(path + seenSuffix)
+				merged, notes, err := datalist.Merge(spec, base, extras, seen)
+				saveSeen(path+seenSuffix, seen)
+				out.notes[m.ID] = append(out.notes[m.ID], notes...)
+				for _, n := range notes {
+					whole = whole && !strings.Contains(n, datalist.LeftOut)
+				}
+				if err != nil {
+					note("%s of %s: %v; the overlays do not change it", name, m.ID, err)
+					whole = false
+				} else if err := writeIfChanged(path, merged); err != nil {
+					note("%v; the overlays do not change %s", err, name)
+					whole = false
+				} else {
+					current = merged
+					out.lines = append(out.lines, name+"\t"+path)
+					out.paths[name] = path
+				}
 			}
-			if err := writeIfChanged(path, merged); err != nil {
-				note("%v; the overlays do not change %s", err, name)
-				continue
+			if record := recordLeft(spec, path+leftSuffix, current, whole); record != "" {
+				out.left = append(out.left, name+"\t"+record)
 			}
-			out.lines = append(out.lines, name+"\t"+path)
-			out.paths[name] = path
 		}
 	}
 	return out
@@ -156,6 +174,43 @@ func writeIfChanged(path string, data []byte) error {
 // seenSuffix ends the name of the file that remembers, beside the copy of a
 // list, which entries of rigz an overlay put its own in the place of.
 const seenSuffix = ".seen.json"
+
+// leftSuffix is added to the path of a list in the state folder: the record
+// of what left the list.
+const leftSuffix = ".left.json"
+
+// recordLeft brings the record of what left a list up to date and gives its
+// path, or "" when there is none. With whole false the record is read and not
+// changed: a list that misses the entries of an overlay because its file has
+// a fault must not make them look as if they had left.
+func recordLeft(spec datalist.Spec, path string, current []byte, whole bool) string {
+	var left datalist.Left
+	data, err := os.ReadFile(path)
+	exists := err == nil
+	if exists && json.Unmarshal(data, &left) != nil {
+		left = datalist.Left{}
+	}
+	if !whole {
+		if exists {
+			return path
+		}
+		return ""
+	}
+	keys, err := datalist.Keys(spec, current)
+	if err != nil {
+		if exists {
+			return path
+		}
+		return ""
+	}
+	if left.Update(keys, time.Now().Format("2006-01-02")) || !exists {
+		out, err := json.MarshalIndent(left, "", "  ")
+		if err != nil || writeIfChanged(path, append(out, '\n')) != nil {
+			return ""
+		}
+	}
+	return path
+}
 
 func loadSeen(path string) datalist.Seen {
 	seen := datalist.Seen{}

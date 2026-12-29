@@ -29,6 +29,7 @@ Instructions for an agent that works on this repository.
   Put what it needs and changes in `detail`, and run `justz fmt`.
   This registry is about the repository only: a command of `rigz` is documented in the manifest of its module.
 - `scripts/`: checks of this repository, not commands of `rigz`.
+  A test that runs the binary uses `./rigz` when it is there, so build it first (`just build`) when a test is run alone after a change of Go code.
   A test that runs a script without a `brew` stub must not reach the Homebrew of the machine: `ensure_brew_in_path` searches fixed places, whatever `PATH` and `HOME` are, so `just sh-test` sets `RIGZ_BREW_PLACES` to nothing, and a test that is run alone must set it too.
   `scripts/test-feature.sh` runs the dev container Feature (`features/src/rigz`) for real in two throwaway containers; it needs Docker.
   `scripts/first-run.sh` is a real first run (bootstrap, setup, doctor) for a CI runner or a throwaway container; it changes the machine, so never run it on the computer of a person.

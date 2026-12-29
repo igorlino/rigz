@@ -44,6 +44,10 @@
               "desc": "List bundled and external skills and their global install status across agents (default action)"
             },
             {
+              "name": "-p, --prune",
+              "desc": "Remove the external skills that left the list and are still installed, after a question"
+            },
+            {
               "name": "-s, --skill <skill>",
               "desc": "Scope install, check, or uninstall to a single bundled or external skill",
               "values": [
@@ -63,6 +67,10 @@
             {
               "name": "-u, --uninstall",
               "desc": "Remove bundled and external skills from global agent directories"
+            },
+            {
+              "name": "-y, --yes",
+              "desc": "With -p: remove without the question"
             }
           ]
         }

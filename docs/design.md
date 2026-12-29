@@ -972,10 +972,12 @@ Planned next, in this order:
 2. A launcher tier that starts an agent inside the dev container of a project.
    The module `tool-devcontainer` is built: `rigz tool devcontainer` checks each `devcontainer.json` of a repository (it can be read, its user is not root, it names the rigz Feature, each Feature has a version), prints the lines to add, and installs the dev container CLI.
    What is open is the launcher: it needs a decision on how the credentials of an agent reach the container.
-3. What leaves a list leaves the machine, when the person says so.
-   Today only the apps have a list of retired entries; an extension, a bundle, a skill or a formula that leaves a list, of `rigz` or of an overlay, stays installed, and only VS Code names it.
-   Each owner of a list gets the same two parts: its check names what is installed and no longer in the list, and one command removes it after a question.
-   A key that `rigz` renames is named in the list of retired entries with its new key, so that a file of an overlay that names the old one is told.
+3. What leaves a list leaves the machine, when the person says so: the owners that are open.
+   The record is built: `rigz` keeps the keys of every list and what left it (`<state>/lists/<owner>/<file>.left.json`), and a script reads it with `rigz_list_left`.
+   A list that misses the entries of an overlay because its file has a fault changes nothing in the record.
+   The skills are the first owner: the check names what left and is still installed, and `rigz ai skills -p` removes it after a question.
+   Open are the same two parts for the extensions of VS Code and of Chrome, the bundles and the lines of the Brewfile, where a formula that the person also wants for another reason needs care.
+   Open too: a key that `rigz` renames is named in the list of retired entries with its new key, so that a file of an overlay that names the old one is told.
 4. A command name for an overlay, so that a person who uses one overlay need not learn `rigz`.
    An overlay names one command in its manifest, such as `acme`; `rigz overlay add` shows the name for approval, because it is a new command on the `PATH`, and `rigz setup` writes it.
    - The name is a pinned shim of `justz` on files that `rigz` generates for that overlay: a justfile, one file for each group, and one registry with the name as `cli`.

@@ -22,3 +22,38 @@ rigz_list() {
     done <<<"${RIGZ_LISTS:-}"
     printf '%s\n' "$own"
 }
+
+# rigz_list_left <file of the module>
+#
+# prints the keys that were in the list once and are not any more, one per line: an entry that
+# rigz or an overlay took out, or the entries of an overlay that was removed. rigz keeps the
+# record (RIGZ_LISTS_LEFT, one line "<file name><tab><path>" for each list); a key that comes
+# back leaves it. The key of a line of a Brewfile is its kind and its name, as in "brew:jq".
+#
+# What is in it and still installed is what the check of the owner names, and what its command
+# removes after a question. Nothing is printed without the record or without jq.
+rigz_list_left() {
+    local name="${1##*/}" file path
+    while IFS=$'\t' read -r file path; do
+        if [[ "$file" == "$name" && -f "$path" ]]; then
+            jq -r '(.left // {}) | keys[]' "$path" 2>/dev/null || true
+            return 0
+        fi
+    done <<<"${RIGZ_LISTS_LEFT:-}"
+    return 0
+}
+
+# rigz_left_confirm <yes: 1 or 0> <question>
+#
+# asks before a command removes what left a list. With yes 1 (the flag -y) it asks nothing.
+# Without a terminal and without -y it removes nothing and returns 3: the answer is a person's.
+rigz_left_confirm() {
+    local yes="$1" question="$2" answer=""
+    [[ "$yes" == 1 ]] && return 0
+    if [[ ! -t 0 ]]; then
+        echo "  ⚠️   Nothing was removed: this needs your answer. Run it in a terminal, or add -y." >&2
+        return 3
+    fi
+    read -r -p "  $question [y/N] " answer || true
+    [[ "$answer" == [yY]* ]]
+}

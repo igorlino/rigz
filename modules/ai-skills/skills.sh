@@ -45,6 +45,9 @@ Options:
   -i, --install       Install/sync bundled skills and the external ones of modules/ai-skills/data/external-skills.json into ~/.agents/skills, link ~/.claude/skills, and sync the sbx skill store
   -c, --check         Validate SKILL.md structure, line counts, global drift, the ~/.claude/skills link, and Codex duplicates
   -u, --uninstall     Remove bundled and external skills from global agent directories
+  -p, --prune         Remove the external skills that left the list (of rigz or of an overlay) and are
+                      still installed, after a question
+  -y, --yes           With -p: remove without the question
   -a, --add <repo>    Install a community skill globally via npx skills add
   -s, --skill <skill> Scope install, check, or uninstall to a single skill name (bundled or external)
 
@@ -266,6 +269,18 @@ uninstall_external() {
     done
 }
 
+# left_skills lists the external skills that left the list and are still installed, one name per
+# line. A name that is in the list again, or that is a bundled skill now, has not left.
+left_skills() {
+    local name
+    while IFS= read -r name; do
+        [[ -n "$name" && -f "$AGENTS_ROOT/$name/SKILL.md" ]] || continue
+        is_external "$name" && continue
+        skill_src "$name" >/dev/null && continue
+        printf '%s\n' "$name"
+    done < <(rigz_list_left "$EXTERNAL_SKILLS_FILE")
+}
+
 # discover_skills <filter> <mode> lists bundled skill names. Repo-scoped skills are never listed.
 # Optional skills (metadata.scope: optional) are listed when named, for `list` and `uninstall`, and
 # for `install`/`check` only once they are installed globally.
@@ -323,7 +338,7 @@ sync_sbx_skill_store() {
 
 declare -a actions=()
 skill_filter=""
-add_repo=""
+add_repo="" assume_yes=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -341,6 +356,14 @@ while [[ $# -gt 0 ]]; do
             ;;
         -u|--uninstall)
             actions+=("uninstall")
+            shift
+            ;;
+        -p|--prune)
+            actions+=("prune")
+            shift
+            ;;
+        -y|--yes)
+            assume_yes=1
             shift
             ;;
         -a|--add)
@@ -378,7 +401,7 @@ fi
 
 # An unknown -s name fails here: inside the actions it is read through a process substitution,
 # whose exit status is lost.
-if [[ -n "$skill_filter" && "${actions[*]}" != add ]] && ! skill_src "$skill_filter" >/dev/null && ! is_external "$skill_filter"; then
+if [[ -n "$skill_filter" && "${actions[*]}" != add && "${actions[*]}" != prune ]] && ! skill_src "$skill_filter" >/dev/null && ! is_external "$skill_filter"; then
     echo "❌ Unknown skill: $skill_filter (not in skills/ or modules/ai-skills/data/external-skills.json)" >&2
     exit 1
 fi
@@ -546,10 +569,40 @@ case "$action" in
             fi
         fi
 
+        # A note, not a fault: the person decides whether a skill that left the list goes.
+        mapfile -t gone < <(left_skills)
+        if [[ ${#gone[@]} -gt 0 ]]; then
+            echo "  ℹ️   ${#gone[@]} skill(s) left the list and are still installed: ${gone[*]} (remove: rigz ai skills -p)"
+        fi
+
         if [[ "$errors" -gt 0 ]]; then
             echo "❌ Skill check failed with $errors error(s) and $warnings warning(s)." >&2
             exit 1
         fi
+        ;;
+
+    prune)
+        echo "==> External skills that left the list..."
+        mapfile -t gone < <(left_skills)
+        if [[ ${#gone[@]} -eq 0 ]]; then
+            echo "  ✅  Nothing to remove: no skill that left the list is installed"
+            continue
+        fi
+        printf "  %s\n" "${gone[@]}"
+        rc=0
+        rigz_left_confirm "$assume_yes" "Remove these ${#gone[@]} skill(s) from ~/.agents/skills?" || rc=$?
+        if [[ "$rc" -eq 3 ]]; then
+            exit 3
+        elif [[ "$rc" -ne 0 ]]; then
+            echo "  Nothing was removed."
+            continue
+        fi
+        for name in "${gone[@]}"; do
+            for root in "$AGENTS_ROOT" "$CLAUDE_ROOT" "$CODEX_ROOT" "${LEGACY_ROOTS[@]}"; do
+                remove_skill_copy "$root" "$name"
+            done
+            printf "  🗑️   Removed %s\n" "$name"
+        done
         ;;
 
     uninstall)

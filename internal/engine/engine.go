@@ -212,7 +212,7 @@ func (r *Runner) env(m module.Module, hook, stateDir, result string) []string {
 var owned = []string{
 	"RIGZ_ROOT", "RIGZ_LIB", "RIGZ_BIN", "RIGZ_MODULES", "RIGZ_MODULE_ID", "RIGZ_MODULE_DIR",
 	"RIGZ_DATA_DIR", "RIGZ_STATE_DIR", "RIGZ_HOOK", "RIGZ_RESULT", "RIGZ_DRY_RUN",
-	"RIGZ_MODULE_SOURCE", "RIGZ_MODULE_PATHS", "RIGZ_EXTENSIONS", "RIGZ_LISTS",
+	"RIGZ_MODULE_SOURCE", "RIGZ_MODULE_PATHS", "RIGZ_EXTENSIONS", "RIGZ_LISTS", "RIGZ_LISTS_LEFT",
 }
 
 // ModuleVars are the variables that tell a script where the other modules

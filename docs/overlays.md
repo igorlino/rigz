@@ -106,7 +106,11 @@ The apps and the extensions of one person are never those of another, so an over
 - Of two overlays that bring the same key, the first keeps it, and `rigz` says so.
 - An entry of yours that took the place of one of `rigz` does not get the later changes of that one.
   `rigz` names the entry when the one of `rigz` changed since, until you change or remove yours.
-- What you take out of your file stays installed; remove it with the command of its owner, such as `rigz tool vscode -x <key>`.
+- What you take out of your file stays installed until you say otherwise.
+  `rigz` records what left each list: an entry that you or `rigz` took out, or the entries of an overlay that was removed.
+  For skills the check names what left and is still installed, and `rigz ai skills -p` removes it after a question (`-y` asks nothing; without a terminal and without `-y` nothing is removed).
+  The other lists have the record and not yet the command: remove an entry with the command of its owner, such as `rigz tool vscode -x <key>`.
+  A file of yours with a fault makes nothing leave.
 - `rigz setup`, `rigz doctor` and `rigz update` read the changed lists, as each command does.
   `rigz apps bundle -p` prints the Brewfile that `brew` reads, with your lines in it.
 - Only a module of `rigz` owns a list: `lists` in the manifest of your module is a fault.

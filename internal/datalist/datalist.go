@@ -27,6 +27,9 @@ import (
 	"strings"
 )
 
+// LeftOut is in the note for a file of an overlay that is not applied.
+const LeftOut = " is left out: "
+
 // SystemMark stands for the system in the file name of a spec.
 const SystemMark = "<system>"
 
@@ -325,12 +328,12 @@ func Merge(spec Spec, base []byte, extras []Extra, seen Seen) (merged []byte, no
 	for _, x := range extras {
 		keys, entries, skip, err := parseExtra(spec, x)
 		if err != nil {
-			notes = append(notes, fmt.Sprintf("%s is left out: %v", x.File, err))
+			notes = append(notes, fmt.Sprintf("%s"+LeftOut+"%v", x.File, err))
 			continue
 		}
 		next, more, err := apply(spec, node, x, keys, entries, skip, owner, seen)
 		if err != nil {
-			notes = append(notes, fmt.Sprintf("%s is left out: %v", x.File, err))
+			notes = append(notes, fmt.Sprintf("%s"+LeftOut+"%v", x.File, err))
 			continue
 		}
 		node = next

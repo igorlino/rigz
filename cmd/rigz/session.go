@@ -156,7 +156,7 @@ func (s *session) enabled() []string {
 func (s *session) scriptEnv(e env, m module.Module) []string {
 	out := engine.ScriptEnv(e.environ(), s.dir, e.self, m, filepath.Join(s.state, "modules", m.ID), s.enabled())
 	out = append(out, engine.ModuleVars(s.modules)...)
-	return append(out, s.listVars(e, m))
+	return append(out, s.listVars(e, m)...)
 }
 
 // notice says that the modules of a checkout run. A checkout is not checked
