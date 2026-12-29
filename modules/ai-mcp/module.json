@@ -1,0 +1,107 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "ai-mcp",
+  "requires": [
+    "ai-skills"
+  ],
+  "groups": {
+    "ai": {
+      "commands": {
+        "mcp": {
+          "desc": "Install, check, test, update, or remove optional MCP server bundles (pinned server plus skill) for AI agents",
+          "args": [
+            {
+              "name": "[bundle]",
+              "desc": "Bundle from modules/ai-mcp/data/mcp.json",
+              "values": [
+                "camoufox"
+              ]
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Check registered pins, downloaded assets, and the skill; skips bundles that are not installed"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Verify npm integrity pins, fetch assets, register the server with every installed agent via a pinned add-mcp, and install the skill"
+            },
+            {
+              "name": "-l, --list",
+              "desc": "List bundles and where each is registered (default action)"
+            },
+            {
+              "name": "-m, --mode <mode>",
+              "desc": "With -i: host (default) or container (hardened container behind an egress firewall; needs Docker). An installed bundle keeps its mode",
+              "values": [
+                "container",
+                "host"
+              ]
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "With -U, only report newer releases; change nothing"
+            },
+            {
+              "name": "-P, --purge",
+              "desc": "With -u, also delete downloaded assets (e.g. ~/.cache/camoufox)"
+            },
+            {
+              "name": "-s, --sync",
+              "desc": "Re-apply modules/ai-mcp/data/mcp.json to installed bundles whose registration, assets, or skill drifted"
+            },
+            {
+              "name": "-t, --test",
+              "desc": "Live test: start the server and browse https://example.com headless"
+            },
+            {
+              "name": "-u, --uninstall",
+              "desc": "Remove the server from every agent config and remove the skill"
+            },
+            {
+              "name": "-U, --update-pins",
+              "desc": "Bump modules/ai-mcp/data/mcp.json pins to the latest npm release, and the container image digest to that release, and print a review (integrity, install scripts, dependencies, browser pin, image digest, changed files)"
+            },
+            {
+              "name": "-y, --yes",
+              "desc": "Do not ask before a large download (needed when not run from a terminal)"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just ai mcp -U -n",
+          "desc": "Report newer releases of the pinned MCP bundles without changing anything"
+        },
+        {
+          "cmd": "just ai mcp -U camoufox",
+          "desc": "Bump the camoufox pins in modules/ai-mcp/data/mcp.json and print a review; commit it, then run rigz ai mcp -s"
+        },
+        {
+          "cmd": "just ai mcp -c -t camoufox",
+          "desc": "Check the camoufox pins and run a live headless browse"
+        },
+        {
+          "cmd": "just ai mcp -i -y -m container camoufox",
+          "desc": "Install the camoufox bundle so that its server runs in a hardened container behind an egress firewall (pulls about 950 MB)"
+        },
+        {
+          "cmd": "just ai mcp -i -y camoufox",
+          "desc": "Install the camoufox stealth-browser bundle (about 1.3 GB) for every installed agent"
+        },
+        {
+          "cmd": "just ai mcp -s camoufox",
+          "desc": "Re-apply modules/ai-mcp/data/mcp.json to the camoufox bundle if it drifted (rigz update ai-mcp syncs every bundle)"
+        },
+        {
+          "cmd": "just ai mcp -u -P camoufox",
+          "desc": "Remove camoufox from every agent config, remove its skill, and delete the downloaded browser"
+        }
+      ]
+    }
+  }
+}

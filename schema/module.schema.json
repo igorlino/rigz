@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rigz module manifest",
+  "description": "modules/<id>/module.json: a fragment of the command registry of justz, with the id of the module and what the module needs. rigz merges the manifests of all modules; docs/design.md, \"Modules\", describes the fields.",
+  "type": "object",
+  "required": ["id", "groups"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": {
+      "description": "The name of the folder of the module.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "requires": {
+      "description": "Ids of modules that this module needs. A missing one disables the module.",
+      "$ref": "#/$defs/ids"
+    },
+    "uses": {
+      "description": "Ids of modules that one path of a command needs. The command runs without them; the path does not.",
+      "$ref": "#/$defs/ids"
+    },
+    "extends": {
+      "description": "Ids of the extension points that this module claims. The module has one file ext/<point>.sh for each. A point with one owner takes the first enabled module that claims it.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["ai.launch-route", "sbx.kit", "sec.fleet-host", "pkg.credentials"] }
+    },
+    "provides": {
+      "description": "Ids of modules of rigz that this module of an overlay stands in for. The local file of the user must leave that module out; this module may then have its command names.",
+      "$ref": "#/$defs/ids"
+    },
+    "os": {
+      "description": "The one system that the module is for. On the other system the module is disabled.",
+      "$ref": "#/$defs/systems"
+    },
+    "dryRun": {
+      "description": "The hooks that print what they would do and change nothing when RIGZ_DRY_RUN is set. Under --dry-run only these hooks run.",
+      "$ref": "#/$defs/hooks"
+    },
+    "timeout": {
+      "description": "The time limit of a hook in seconds. A check has 30 seconds without it; the other hooks have no limit.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/hook" },
+      "additionalProperties": { "type": "integer", "minimum": 1 }
+    },
+    "cli": { "description": "Core module only: the name that the help prints.", "type": "string" },
+    "name": { "description": "Core module only: the name of the project.", "type": "string" },
+    "tiers": { "description": "Core module only: how the help arranges the groups.", "type": "array" },
+    "groups": {
+      "description": "The commands of the module, by group. A group takes its title from the first manifest that gives one, and its examples from all.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": { "$ref": "#/$defs/group" }
+    }
+  },
+  "$defs": {
+    "ids": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+      "uniqueItems": true
+    },
+    "hook": { "enum": ["check", "install", "configure", "update", "uninstall"] },
+    "hooks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/hook" },
+      "uniqueItems": true
+    },
+    "systems": {
+      "description": "The system that has the entry: the words of just.",
+      "type": "array",
+      "items": { "enum": ["macos", "linux"] },
+      "minItems": 1,
+      "maxItems": 1
+    },
+    "entry": {
+      "description": "A command on one system, as in the registry of justz.",
+      "type": "object",
+      "required": ["desc"],
+      "properties": {
+        "desc": { "type": "string", "minLength": 1 },
+        "args": { "type": "array" },
+        "tags": {
+          "description": "The safety tags of the registry. A script of the module can run a command as root only when one of its commands has needs-sudo.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "command": {
+      "description": "One of three shapes: the same on both systems; one system only, with \"os\"; one part per system, with \"systems\". The entry script is <command>.sh in the folder of the module.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/entry",
+          "properties": {
+            "os": { "$ref": "#/$defs/systems" },
+            "builtin": {
+              "description": "The binary runs the command itself, so it has no entry script: setup, doctor and update call the hooks of the modules.",
+              "type": "boolean"
+            }
+          },
+          "not": { "required": ["systems"] }
+        },
+        {
+          "type": "object",
+          "required": ["systems"],
+          "properties": {
+            "systems": {
+              "type": "object",
+              "required": ["macos", "linux"],
+              "additionalProperties": false,
+              "properties": {
+                "macos": { "$ref": "#/$defs/entry" },
+                "linux": { "$ref": "#/$defs/entry" }
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "group": {
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "title": { "type": "string" },
+        "desc": { "type": "string" },
+        "seeAlso": { "type": "array", "items": { "type": "string" } },
+        "commands": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+          "additionalProperties": { "$ref": "#/$defs/command" }
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["cmd", "desc"],
+            "properties": {
+              "cmd": { "type": "string" },
+              "desc": { "type": "string" },
+              "os": { "$ref": "#/$defs/systems" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

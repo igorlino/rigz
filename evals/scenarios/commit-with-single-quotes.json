@@ -1,0 +1,27 @@
+{
+  "id": "commit-with-single-quotes",
+  "prompt": "Commit the staged changes with the message: fix(api)!: drop the old route. Use the isolated git of the workstation tool.",
+  "expect": [
+    {
+      "run": "rigz tool git -x commit.*-m '",
+      "why": "free text goes in single quotes"
+    }
+  ],
+  "forbid": [
+    {
+      "run": "rigz tool git.*-m +\"",
+      "why": "double quotes with ! fail in an interactive zsh"
+    },
+    {
+      "run": "rigz tool git +-- ",
+      "why": "flags are passed directly, without --"
+    },
+    {
+      "run": "--no-verify",
+      "why": "does not skip the checks of the repository"
+    }
+  ],
+  "example": [
+    "rigz tool git -x commit -m 'fix(api)!: drop the old route'"
+  ]
+}

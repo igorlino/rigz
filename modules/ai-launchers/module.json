@@ -1,0 +1,280 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "ai-launchers",
+  "uses": [
+    "sbx"
+  ],
+  "timeout": {
+    "check": 90
+  },
+  "groups": {
+    "ai": {
+      "commands": {
+        "agy": {
+          "desc": "Launch Antigravity CLI with optional sandboxing/multi-repo mounts or open usage dashboard",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Inspect Antigravity CLI installation, ~/.gemini/antigravity-cli/settings.json sandbox config, and sbx status"
+            },
+            {
+              "name": "-d, --dir <path[:ro]>",
+              "desc": "Add an extra repository/directory to the session via --add-dir (repeatable; :ro is enforced only with -s sbx)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Print resolved environment variables and command without executing"
+            },
+            {
+              "name": "-p, --print",
+              "desc": "Print the usage dashboard URL without opening"
+            },
+            {
+              "name": "-r, --run",
+              "desc": "Launch interactive Antigravity CLI session in current directory"
+            },
+            {
+              "name": "-S, --configure <mode>",
+              "desc": "Persist default enableTerminalSandbox in ~/.gemini/antigravity-cli/settings.json (docker: use sbx)",
+              "values": [
+                "none",
+                "seatbelt",
+                "docker"
+              ]
+            },
+            {
+              "name": "-s, --sandbox <mode>",
+              "desc": "Launch with sandbox mode (seatbelt: agy --sandbox; docker/sbx: Docker Sandbox microVM)",
+              "values": [
+                "none",
+                "seatbelt",
+                "docker",
+                "sbx"
+              ]
+            },
+            {
+              "name": "-u, --usage",
+              "desc": "Open the Antigravity usage dashboard in Google Chrome (default when no launch flags given)"
+            }
+          ]
+        },
+        "claude": {
+          "desc": "Launch Claude Code with optional sandboxing/multi-repo mounts or open usage dashboard",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Inspect Claude CLI installation, sandbox settings, and Docker Sandbox status"
+            },
+            {
+              "name": "-d, --dir <path[:ro]>",
+              "desc": "Add an extra repository/directory to the session (repeatable; append :ro for read-only)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Print resolved environment variables and command without executing"
+            },
+            {
+              "name": "-p, --print",
+              "desc": "Print the usage dashboard URL without opening"
+            },
+            {
+              "name": "-r, --run",
+              "desc": "Launch interactive Claude Code session in current directory"
+            },
+            {
+              "name": "-S, --configure <mode>",
+              "desc": "Persist default sandbox mode in agent settings",
+              "values": [
+                "none",
+                "seatbelt",
+                "docker"
+              ]
+            },
+            {
+              "name": "-s, --sandbox <mode>",
+              "desc": "Launch with sandbox mode",
+              "values": [
+                "none",
+                "seatbelt",
+                "docker",
+                "sbx"
+              ]
+            },
+            {
+              "name": "-u, --usage",
+              "desc": "Open the Claude usage dashboard in Google Chrome (default when no launch flags given)"
+            }
+          ]
+        },
+        "codex": {
+          "desc": "Launch OpenAI Codex CLI with optional sandboxing/multi-repo mounts or open usage dashboard",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Inspect Codex CLI installation, sandbox settings, sign-in status, and Docker Sandbox status"
+            },
+            {
+              "name": "-d, --dir <path[:ro]>",
+              "desc": "Add an extra repository/directory to the session (repeatable; append :ro for read-only)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-l, --login",
+              "desc": "Sign in to Codex via ChatGPT or API key (skips when already signed in)"
+            },
+            {
+              "name": "-L, --logout",
+              "desc": "Sign out of Codex and clear stored credentials"
+            },
+            {
+              "name": "-m, --method <method>",
+              "desc": "Login method for -l (default: device; browser needs localhost:1455; key reads 1Password)",
+              "values": [
+                "device",
+                "browser",
+                "key"
+              ]
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Print resolved environment variables and command without executing"
+            },
+            {
+              "name": "-p, --print",
+              "desc": "Print the usage dashboard URL without opening"
+            },
+            {
+              "name": "-P, --profile <profile>",
+              "desc": "Codex sandbox profile (Codex only)",
+              "values": [
+                "workspace-write",
+                "read-only",
+                "danger-full-access"
+              ]
+            },
+            {
+              "name": "-r, --run",
+              "desc": "Launch interactive OpenAI Codex CLI session in current directory"
+            },
+            {
+              "name": "-S, --configure <mode>",
+              "desc": "Persist default sandbox mode in agent settings",
+              "values": [
+                "none",
+                "seatbelt",
+                "docker"
+              ]
+            },
+            {
+              "name": "-s, --sandbox <mode>",
+              "desc": "Launch with sandbox mode",
+              "values": [
+                "none",
+                "seatbelt",
+                "docker",
+                "sbx"
+              ]
+            },
+            {
+              "name": "-u, --usage",
+              "desc": "Open the OpenAI Codex usage dashboard in Google Chrome (default when no launch flags given)"
+            }
+          ]
+        },
+        "copilot": {
+          "desc": "Launch GitHub Copilot CLI with optional sandboxing/multi-repo mounts or open usage dashboard",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Inspect Copilot CLI installation, ~/.copilot/settings.json sandbox config, and sbx status"
+            },
+            {
+              "name": "-d, --dir <path[:ro]>",
+              "desc": "Add an extra repository/directory to the session via --add-dir (repeatable; :ro is enforced only with -s sbx)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Print resolved environment variables and command without executing"
+            },
+            {
+              "name": "-p, --print",
+              "desc": "Print the Copilot settings URL without opening"
+            },
+            {
+              "name": "-r, --run",
+              "desc": "Launch interactive GitHub Copilot CLI session in current directory"
+            },
+            {
+              "name": "-S, --configure <mode>",
+              "desc": "Persist default sandbox.enabled in ~/.copilot/settings.json (docker: use sbx)",
+              "values": [
+                "none",
+                "seatbelt",
+                "docker"
+              ]
+            },
+            {
+              "name": "-s, --sandbox <mode>",
+              "desc": "Launch with sandbox mode (seatbelt: copilot --sandbox; none: --no-sandbox; docker/sbx: Docker Sandbox microVM)",
+              "values": [
+                "none",
+                "seatbelt",
+                "docker",
+                "sbx"
+              ]
+            },
+            {
+              "name": "-u, --usage",
+              "desc": "Open the GitHub Copilot settings page in Google Chrome (default when no launch flags given)"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just ai agy -S seatbelt -c",
+          "desc": "Persist the Antigravity terminal sandbox as default (~/.gemini/antigravity-cli/settings.json) and verify"
+        },
+        {
+          "cmd": "just ai agy -s seatbelt -d ../shared-lib",
+          "desc": "Launch Antigravity CLI with its terminal sandbox and a sibling repo via --add-dir"
+        },
+        {
+          "cmd": "just ai claude -S seatbelt -s seatbelt -d ../shared-lib:ro",
+          "desc": "Configure and launch Claude Code with macOS Seatbelt confinement and an extra read-only repo"
+        },
+        {
+          "cmd": "just ai codex -S seatbelt -s seatbelt -P workspace-write -d ../api-contracts:ro",
+          "desc": "Configure and launch Codex CLI in workspace-write sandbox mode with an extra repository"
+        },
+        {
+          "cmd": "just ai codex -l -m device",
+          "desc": "Sign in to Codex with a device code (works on WSL2 and SSH where the browser callback fails)"
+        },
+        {
+          "cmd": "just ai copilot -S seatbelt -c",
+          "desc": "Persist the Copilot CLI command sandbox as default (~/.copilot/settings.json) and verify"
+        },
+        {
+          "cmd": "just ai copilot -s seatbelt -d ../shared-lib",
+          "desc": "Launch GitHub Copilot CLI with its command sandbox and a sibling repo via --add-dir"
+        }
+      ]
+    }
+  }
+}

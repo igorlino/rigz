@@ -1,0 +1,43 @@
+{
+  "addMcp": {
+    "package": "add-mcp",
+    "version": "2.6.1",
+    "integrity": "sha512-Jimza7/1JLaC3RVoaImX+CJSYKrQZkKuBZoV77zdo5yZwl/ZI66ba2uBVz690VSiqXR3yWKIPaw6Ou4ntzuRwg=="
+  },
+  "agents": {
+    "claude": "claude-code",
+    "codex": "codex",
+    "copilot": "github-copilot-cli",
+    "agy": "antigravity"
+  },
+  "bundles": {
+    "camoufox": {
+      "description": "Stealth Firefox browsing (JS pages, bot walls) through camoufox-mcp-server",
+      "server": "camoufox",
+      "package": "camoufox-mcp-server",
+      "version": "2.7.3",
+      "integrity": "sha512-vab+WZM5/V9g8KT7NlwY8vmPHRYYIN383G4HOoV20zmQAOsxCcX8GJjsIplrqrXlKwGFVm3hctXQR50eXGrNsQ==",
+      "env": {
+        "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD": "1"
+      },
+      "skill": "camoufox-assistant",
+      "assets": {
+        "fetch": "camoufox-mcp-fetch",
+        "cacheDir": {
+          "linux": ".cache/camoufox",
+          "macos": "Library/Caches/camoufox"
+        },
+        "browser": "152.0.4-beta.28",
+        "size": "1.3 GB"
+      },
+      "container": {
+        "image": "followthewhit3rabbit/camoufox-mcp@sha256:45b9174530074eb70d4d5194604fbf4a4eb9d1176909496006d050fb2bcb7bdc",
+        "version": "2.7.3",
+        "platform": "linux/amd64",
+        "runner": "scripts/camoufox-sandbox.sh",
+        "firewallImage": "camoufox-assistant-egress:1",
+        "size": "950 MB"
+      }
+    }
+  }
+}

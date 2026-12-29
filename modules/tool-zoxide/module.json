@@ -1,0 +1,31 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-zoxide",
+  "groups": {
+    "tool": {
+      "commands": {
+        "zoxide": {
+          "desc": "Install zoxide and configure the z/zi shell hook",
+          "args": [
+            {
+              "name": "-a, --aliases",
+              "desc": "Add the zoxide init hook (z, zi) and secret-dir exclusions to ~/.zshrc"
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Check zoxide, the shell hook, and its config"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install zoxide and fzf (needed by zi) via Homebrew if missing"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,125 @@
+[
+  {
+    "key": "claude-code",
+    "id": "anthropic.claude-code",
+    "category": "ai",
+    "description": "Official Anthropic Claude Code AI assistant"
+  },
+  {
+    "key": "codex",
+    "id": "openai.chatgpt",
+    "category": "ai",
+    "description": "Official OpenAI Codex and ChatGPT coding assistant",
+    "children": [
+      "openai.codex-audio"
+    ]
+  },
+  {
+    "key": "go",
+    "id": "golang.go",
+    "category": "lang",
+    "description": "Rich Go language support by the Go Team at Google"
+  },
+  {
+    "key": "python",
+    "id": "ms-python.python",
+    "category": "lang",
+    "description": "Official Microsoft Python language support, Pylance, and debugger",
+    "children": [
+      "ms-python.vscode-pylance",
+      "ms-python.debugpy",
+      "ms-python.vscode-python-envs"
+    ],
+    "skip_platforms": [
+      "darwin-arm64"
+    ]
+  },
+  {
+    "key": "java",
+    "id": "vscjava.vscode-java-pack",
+    "category": "lang",
+    "description": "Official Microsoft and Red Hat Extension Pack for Java",
+    "children": [
+      "redhat.java",
+      "vscjava.vscode-java-debug",
+      "vscjava.vscode-java-test",
+      "vscjava.vscode-maven",
+      "vscjava.vscode-gradle",
+      "vscjava.vscode-java-dependency"
+    ],
+    "skip_platforms": [
+      "darwin-arm64"
+    ]
+  },
+  {
+    "key": "eslint",
+    "id": "dbaeumer.vscode-eslint",
+    "category": "lang",
+    "description": "Integrates ESLint JavaScript and TypeScript linting into VS Code",
+    "skip_platforms": [
+      "darwin-arm64"
+    ]
+  },
+  {
+    "key": "prettier",
+    "id": "esbenp.prettier-vscode",
+    "category": "lang",
+    "description": "Code formatter using Prettier"
+  },
+  {
+    "key": "yaml",
+    "id": "redhat.vscode-yaml",
+    "category": "lang",
+    "description": "YAML language support with built-in schema validation"
+  },
+  {
+    "key": "playwright",
+    "id": "ms-playwright.playwright",
+    "category": "test",
+    "description": "Run and debug Playwright tests in VS Code",
+    "allow_scope": "extension"
+  },
+  {
+    "key": "containers",
+    "id": "ms-azuretools.vscode-containers",
+    "category": "devops",
+    "description": "Create, manage, and debug container applications in VS Code",
+    "skip_platforms": [
+      "darwin-arm64"
+    ]
+  },
+  {
+    "key": "remote-containers",
+    "id": "ms-vscode-remote.remote-containers",
+    "category": "devops",
+    "description": "Open any folder or repository inside a Docker container",
+    "skip_platforms": [
+      "darwin-arm64"
+    ]
+  },
+  {
+    "key": "gitlens",
+    "id": "eamodio.gitlens",
+    "category": "git",
+    "description": "Git blame, history, and code authorship annotations"
+  },
+  {
+    "key": "mermaid",
+    "id": "bierner.markdown-mermaid",
+    "category": "docs",
+    "description": "Mermaid diagram and flowchart support for built-in Markdown preview"
+  },
+  {
+    "key": "pdf",
+    "id": "mathematic.vscode-pdf",
+    "category": "docs",
+    "description": "Lightweight PDF preview using patched PDF.js",
+    "allow_scope": "extension"
+  },
+  {
+    "key": "peacock",
+    "id": "johnpapa.vscode-peacock",
+    "category": "dx",
+    "description": "Subtly change workspace window color to distinguish multiple instances"
+  }
+]

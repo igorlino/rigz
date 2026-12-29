@@ -1,0 +1,332 @@
+{
+  "lessons": [
+    {
+      "id": "1password-vault-names-repeat",
+      "name": "1Password vault names repeat across accounts",
+      "description": "Built-in vaults (Private, Personal, Employee) exist in every account, so a vault name does not identify an account; route by the item too, refuse when the item is in several accounts or a lookup failed, and never cache an answer from a failed lookup (a declined prompt is not 'absent')",
+      "date": "2026-12-04",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "credentials"
+      ]
+    },
+    {
+      "id": "agent-skills-single-copy",
+      "name": "One global skill copy, linked not mirrored",
+      "description": "Codex 0.171+, Antigravity and Copilot read ~/.agents/skills, so a second copy in their own dir loads twice; link ~/.claude/skills instead of mirroring, and never delete through a linked root.",
+      "date": "2026-11-25",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "ai"
+      ]
+    },
+    {
+      "id": "bash-3-2-safe-shared",
+      "name": "Stock bash 3.2 traps",
+      "description": "Stock macOS bash is 3.2: require bash 5 (guard and re-run), and keep files that run before it (bootstrap, shared assets) free of mapfile, empty \"${a[@]}\" under set -u, \"${x:-{\\}}\", source <(...), and -nt within one second.",
+      "date": "2026-12-03",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "shell"
+      ]
+    },
+    {
+      "id": "brew-trust-tap-formula",
+      "name": "Trust a third-party Homebrew formula before installing it",
+      "description": "Homebrew 7 refuses to load owner/tap/name from an untrusted tap, so brew install fails until brew trust --formula names it; trust only that formula (never --tap; a cask such as docker/tap/sbx takes --cask), skip the step on a brew without trust, and put the trust step in every install hint (setup, bootstrap, doctor)",
+      "date": "2026-12-17",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "shell"
+      ]
+    },
+    {
+      "id": "grep-q-sigpipe",
+      "name": "grep -q under pipefail",
+      "description": "Capture large or unbounded output first, then match a here-string; grep -q exits early and SIGPIPEs the producer past ~64 KB.",
+      "date": "2026-11-11",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "shell"
+      ]
+    },
+    {
+      "id": "guarded-hook-needs-failing-test",
+      "name": "Guarded optional hook needs a failing test",
+      "description": "A feature gated on an optional helper must have a test that fails when the helper is missing, and a port must verify the helper exists in the target; a guard plus a skip keeps the suite green while the feature is dead.",
+      "date": "2026-11-13",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "shell"
+      ]
+    },
+    {
+      "id": "heredoc-nested-terminator",
+      "name": "Nested heredoc terminators",
+      "description": "Never nest heredocs that share a terminator when a script writes another script; the inner terminator ends the outer heredoc early. Use a distinct terminator or write the inner file separately.",
+      "date": "2026-11-13",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "shell"
+      ]
+    },
+    {
+      "id": "ignore-scripts-fetch-assets",
+      "name": "--ignore-scripts skips asset downloads",
+      "description": "Packages installed with --ignore-scripts (rigz update, npx installs) never run their download step; fetch large assets with the package own fetch command and verify the installed version, and set PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 at runtime so a server never downloads mid-session",
+      "date": "2026-11-25",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "ai",
+        "maintenance"
+      ]
+    },
+    {
+      "id": "ldd-misses-runtime-libs",
+      "name": "ldd misses libraries loaded at run time",
+      "description": "ldd lists only linked libraries; a .NET app (SourceGit) loads libicu with dlopen, so a user-space .deb install looks complete and then fails at start. Check such dependencies by name (ldconfig -p) and start the app once after installing it.",
+      "date": "2026-12-18",
+      "os": [
+        "linux"
+      ],
+      "categories": [
+        "apps"
+      ]
+    },
+    {
+      "id": "long-script-in-main",
+      "name": "Long scripts run from main",
+      "description": "Bash reads a script while it runs, so an in-place edit during a long run gives a syntax error mid-run; put the body in main() and end the file with: main \"$@\"; exit",
+      "date": "2026-12-23",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "maintenance"
+      ]
+    },
+    {
+      "id": "never-replace-running-app",
+      "name": "Never replace a running app's files",
+      "description": "An install that replaces or deletes the files of a running app leaves it on files that change under it, and the install may fail halfway. Detect the running app first, refuse with its own exit code, and quit it only when asked (-q).",
+      "date": "2026-12-18",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "apps"
+      ]
+    },
+    {
+      "id": "no-download-into-shell",
+      "name": "No download runs unchecked",
+      "description": "A script never pipes a download into a shell or an unpacker: the module pins the file in data/downloads.json with a version and a sha256, takes it from fetch_pinned (lib/engine.sh), and runs or unpacks the checked file",
+      "date": "2026-12-29",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "security",
+        "shell"
+      ]
+    },
+    {
+      "id": "no-sudo-in-scripts",
+      "name": "No script calls sudo",
+      "description": "A script runs as the user and never calls sudo: it passes the one command that needs root to run_elevated (lib/engine.sh), and rigz checks the needs-sudo tag of the module, asks once and passes the arguments as a list",
+      "date": "2026-12-29",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "security",
+        "shell"
+      ]
+    },
+    {
+      "id": "opexe-reads-stdin",
+      "name": "op.exe swallows a loop's input",
+      "description": "Under WSL the Windows op.exe reads its stdin, so an op call inside `while read ...; done <<<\"$list\"` consumes the rest of the list and the loop ends after one pass; give op calls in such loops </dev/null",
+      "date": "2026-12-04",
+      "os": [
+        "linux"
+      ],
+      "categories": [
+        "credentials",
+        "shell"
+      ]
+    },
+    {
+      "id": "paste-stdin-operand",
+      "name": "paste needs - to read standard input",
+      "description": "Write paste -s with a - operand when it reads a pipe or a here-string; macOS paste prints its usage and joins nothing without it, GNU paste reads standard input by default.",
+      "date": "2026-12-05",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "shell"
+      ]
+    },
+    {
+      "id": "pin-mcp-servers",
+      "name": "Pin MCP servers and their installers",
+      "description": "Register MCP servers as pkg@exact-version (never @latest) and check the registry integrity against a stored sha512 before install; npx args keep the pin, npm update -g never touches it",
+      "date": "2026-11-25",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "ai",
+        "security"
+      ]
+    },
+    {
+      "id": "pipe-into-early-exit",
+      "name": "A pipe into a reader that stops early ends the script",
+      "description": "cmd | awk '...{print; exit}' (or head -1, grep -q) lets the reader close the pipe; the writer then fails (docker exits 255 under a terminal), and pipefail with set -e ends the script at an assignment, with no message. Capture the output first, then read it from a here-string",
+      "date": "2026-12-05",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "shell"
+      ]
+    },
+    {
+      "id": "resolve-repo-root-before-gui-client",
+      "name": "Resolve the repo root before opening a git client",
+      "description": "GitKraken's gitkraken://repo/<path> URI, gitkraken -p and gk graph --gitkraken open the path as given: a subdirectory shows no repository and a non-repo offers to initialize one and commit, and gk graph still exits 0; resolve git rev-parse --show-toplevel and refuse non-repos and bare repos before launching (gik does)",
+      "date": "2026-12-17",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "git"
+      ]
+    },
+    {
+      "id": "shellcheck-gate",
+      "name": "ShellCheck gate",
+      "description": "Gate the check on ShellCheck 0.12.0 or newer for every *.sh file, with every finding fatal and source following off: an older ShellCheck lacks SC2337 (grep -q on a pipe under pipefail) and SC2336 (cp -r), and -x takes about a minute on some scripts.",
+      "date": "2026-12-05",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "shell"
+      ]
+    },
+    {
+      "id": "skills-dir-layout",
+      "name": "skills/ is published, .agents/skills/ is repo-local",
+      "description": "Keep skills a repo ships to other projects in skills/ and skills for agents working on the repo itself in .agents/skills/ (metadata.scope: repo); agents load .agents/skills/ locally, so shipped skills there leak into every session on the repo",
+      "date": "2026-11-25",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "ai",
+        "docs"
+      ]
+    },
+    {
+      "id": "sudo-upfront-long-runs",
+      "name": "Ask for sudo before a long run",
+      "description": "A long update that prompts for sudo midway times out when the user walks away: authenticate at the start (sudo -v), keep it fresh, use sudo -n later, and skip the step without a terminal.",
+      "date": "2026-12-18",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "maintenance"
+      ]
+    },
+    {
+      "id": "verify-install-result",
+      "name": "Verify installs, not exit codes",
+      "description": "Re-detect the app after an install and report failure when it is missing; installers can exit 0 without installing.",
+      "date": "2026-11-11",
+      "os": [
+        "linux",
+        "macos"
+      ],
+      "categories": [
+        "apps"
+      ]
+    },
+    {
+      "id": "windows-interop-no-stdin-hang",
+      "name": "No stdin hangs in Windows interop",
+      "description": "Pass -NoProfile -NonInteractive -InputFormat None </dev/null to powershell.exe and </dev/null to winget.exe.",
+      "date": "2026-11-07",
+      "os": [
+        "linux"
+      ],
+      "categories": [
+        "bootstrap"
+      ]
+    },
+    {
+      "id": "wsl-ssh-exe-agent",
+      "name": "ssh.exe for the 1Password agent on WSL",
+      "description": "On WSL set core.sshCommand=ssh.exe instead of a Linux IdentityAgent socket that does not exist.",
+      "date": "2026-11-09",
+      "os": [
+        "linux"
+      ],
+      "categories": [
+        "git",
+        "credentials"
+      ]
+    },
+    {
+      "id": "wslg-xvfb-readonly",
+      "name": "Xvfb fails under WSLg",
+      "description": "WSLg mounts /tmp/.X11-unix read-only, so tools that start their own Xvfb (camoufox virtual display) fail with no display; run them headless, or give them a private tmpfs /tmp/.X11-unix (bwrap --tmpfs)",
+      "date": "2026-11-24",
+      "os": [
+        "linux"
+      ],
+      "categories": [
+        "browser",
+        "sandbox"
+      ]
+    }
+  ]
+}

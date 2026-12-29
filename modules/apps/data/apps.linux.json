@@ -1,0 +1,373 @@
+[
+  {
+    "key": "1password",
+    "source": "winget",
+    "package": "AgileBits.1Password",
+    "bundle": "1Password.exe",
+    "category": "utility",
+    "recommended": true,
+    "description": "1Password desktop app with Windows Hello & WSL SSH/CLI integration"
+  },
+  {
+    "key": "1password-cli",
+    "source": "winget",
+    "package": "AgileBits.1Password.CLI",
+    "bundle": "op.exe",
+    "category": "dev",
+    "recommended": true,
+    "description": "1Password CLI (op.exe) bridged into WSL for Windows Hello biometric unlock"
+  },
+  {
+    "key": "copyq",
+    "source": "winget",
+    "package": "hluk.CopyQ",
+    "bundle": "copyq.exe",
+    "category": "productivity",
+    "recommended": false,
+    "description": "Advanced clipboard manager with scripting and searchable history"
+  },
+  {
+    "key": "cpu-z",
+    "source": "winget",
+    "package": "CPUID.CPU-Z",
+    "bundle": "cpuz.exe",
+    "category": "utility",
+    "recommended": false,
+    "description": "Hardware diagnostics utility for CPU, mainboard, memory, and SPD"
+  },
+  {
+    "key": "docker",
+    "source": "winget",
+    "package": "Docker.DockerDesktop",
+    "bundle": "Docker Desktop.exe",
+    "category": "dev",
+    "recommended": true,
+    "description": "Docker Desktop container runtime with WSL 2 backend engine"
+  },
+  {
+    "key": "exiftool",
+    "source": "winget",
+    "package": "OliverBetz.ExifTool",
+    "bundle": "exiftool.exe",
+    "category": "media",
+    "recommended": false,
+    "description": "Command-line tool for reading, writing, and editing image/audio/video metadata"
+  },
+  {
+    "key": "foxit-reader",
+    "source": "winget",
+    "package": "Foxit.FoxitReader.Inno",
+    "bundle": "FoxitPDFReader.exe",
+    "category": "productivity",
+    "recommended": false,
+    "description": "Fast PDF reader, annotator, and form filler"
+  },
+  {
+    "key": "freefilesync",
+    "source": "winget",
+    "package": "FreeFileSync.FreeFileSync",
+    "bundle": "FreeFileSync.exe",
+    "category": "utility",
+    "recommended": false,
+    "description": "Folder comparison and backup synchronization tool"
+  },
+  {
+    "key": "gitkraken",
+    "source": "deb",
+    "package": "gitkraken",
+    "bundle": "gitkraken",
+    "category": "dev",
+    "recommended": true,
+    "description": "Visual Git GUI client (WSL2 Linux .deb via WSLg) with commit graph and merge tools",
+    "download": {
+      "version": "12.8.0",
+      "arch": [
+        "amd64"
+      ],
+      "files": {
+        "linux/amd64": {
+          "url": "https://release.gitkraken.dev/gkd/production/normal/linux/x64/12.8.0/3NVbjuHg2UKgMKOD5JXzqMG7CpX/gitkraken-amd64.deb",
+          "sha256": "ff67f1afa490e2c02b98f3687f0554bb7be3b64fb4a3b9cd68288b2c66bf802a",
+          "size": 154358532
+        }
+      }
+    }
+  },
+  {
+    "key": "google-drive",
+    "source": "winget",
+    "package": "Google.GoogleDrive",
+    "bundle": "GoogleDriveFS.exe",
+    "category": "productivity",
+    "recommended": false,
+    "description": "Google Drive desktop client with virtual drive streaming"
+  },
+  {
+    "key": "gsudo",
+    "source": "winget",
+    "package": "gerardog.gsudo",
+    "bundle": "gsudo.exe",
+    "category": "utility",
+    "recommended": true,
+    "description": "Windows UAC elevation CLI (gsudo.exe / sudo.exe) for single-prompt winget upgrades"
+  },
+  {
+    "key": "handbrake",
+    "source": "winget",
+    "package": "HandBrake.HandBrake",
+    "bundle": "HandBrake.exe",
+    "category": "media",
+    "recommended": false,
+    "description": "Open-source multithreaded video transcoder"
+  },
+  {
+    "key": "mdhero",
+    "source": "deb",
+    "package": "md-hero",
+    "bundle": "mdhero",
+    "category": "productivity",
+    "recommended": false,
+    "description": "Cross-platform Markdown viewer and editor (WSL2 Linux .deb via WSLg; pinned to v0.2.10, needs libwebkit2gtk-4.1)",
+    "download": {
+      "version": "0.2.10",
+      "arch": [
+        "amd64"
+      ],
+      "files": {
+        "linux/amd64": {
+          "url": "https://github.com/vaibhav-kakde-in/mdhero/releases/download/v0.2.10/MDHero_0.2.10_amd64.deb",
+          "sha256": "f081fa3c1d242d6dab7e3785dfa8b2c0ef24ece7e42d7cf4fe7e75a320423084",
+          "size": 8417774
+        }
+      }
+    }
+  },
+  {
+    "key": "nomacs",
+    "source": "winget",
+    "package": "nomacs.nomacs.Beta",
+    "bundle": "nomacs.exe",
+    "category": "media",
+    "recommended": false,
+    "description": "Lightweight, fast image viewer supporting RAW and PSD formats"
+  },
+  {
+    "key": "nordvpn",
+    "source": "winget",
+    "package": "NordSecurity.NordVPN",
+    "bundle": "NordVPN.exe",
+    "category": "utility",
+    "recommended": false,
+    "description": "Desktop VPN client with NordLynx WireGuard protocol"
+  },
+  {
+    "key": "notepadplusplus",
+    "source": "winget",
+    "package": "Notepad++.Notepad++",
+    "bundle": "notepad++.exe",
+    "category": "dev",
+    "recommended": false,
+    "description": "Lightweight native Windows plain-text and code editor"
+  },
+  {
+    "key": "obsidian",
+    "source": "winget",
+    "package": "Obsidian.Obsidian",
+    "bundle": "Obsidian.exe",
+    "category": "dev",
+    "recommended": false,
+    "description": "Fast Markdown viewer and local-first knowledge base"
+  },
+  {
+    "key": "paintdotnet",
+    "source": "winget",
+    "package": "dotPDN.PaintDotNet",
+    "bundle": "paintdotnet.exe",
+    "category": "media",
+    "recommended": false,
+    "description": "Raster image and photo editor with layers and plugins"
+  },
+  {
+    "key": "pdfsam",
+    "source": "winget",
+    "package": "PDFsam.PDFsam",
+    "bundle": "PDFsam.exe",
+    "category": "productivity",
+    "recommended": false,
+    "description": "Desktop application to split, merge, extract pages, rotate, and mix PDF files"
+  },
+  {
+    "key": "peazip",
+    "source": "winget",
+    "package": "Giorgiotani.Peazip",
+    "bundle": "peazip.exe",
+    "category": "utility",
+    "recommended": false,
+    "description": "Cross-platform archive manager with Windows Explorer context menus"
+  },
+  {
+    "key": "powertoys",
+    "source": "winget",
+    "package": "Microsoft.PowerToys",
+    "bundle": "PowerToys.exe",
+    "category": "productivity",
+    "recommended": true,
+    "description": "Windows PowerToys (Awake keep-awake, FancyZones window tiling, PowerToys Run)"
+  },
+  {
+    "key": "rainmeter",
+    "source": "winget",
+    "package": "Rainmeter.Rainmeter",
+    "bundle": "Rainmeter.exe",
+    "category": "utility",
+    "recommended": false,
+    "description": "Desktop customization tool for hardware monitoring skins and widgets"
+  },
+  {
+    "key": "responsively",
+    "source": "winget",
+    "package": "Responsively.ResponsivelyApp",
+    "bundle": "ResponsivelyApp.exe",
+    "category": "dev",
+    "recommended": false,
+    "description": "Responsive web development browser for side-by-side device previews"
+  },
+  {
+    "key": "rufus",
+    "source": "winget",
+    "package": "Rufus.Rufus",
+    "bundle": "rufus.exe",
+    "category": "utility",
+    "recommended": false,
+    "description": "Bootable USB creator (ISO to USB) for Windows and Linux installers"
+  },
+  {
+    "key": "sharex",
+    "source": "winget",
+    "package": "ShareX.ShareX",
+    "bundle": "ShareX.exe",
+    "category": "productivity",
+    "recommended": false,
+    "description": "Screen capture, region recording, and file sharing tool"
+  },
+  {
+    "key": "sourcegit",
+    "source": "deb",
+    "package": "sourcegit",
+    "bundle": "sourcegit",
+    "category": "dev",
+    "recommended": false,
+    "description": "Open source (MIT) Git GUI client with commit graph (WSL2 Linux .deb via WSLg, pinned); gik -c sourcegit opens a repo in it",
+    "hooks": {
+      "install": "libicu",
+      "check": "libicu"
+    },
+    "download": {
+      "version": "2026.25",
+      "arch": [
+        "amd64"
+      ],
+      "files": {
+        "linux/amd64": {
+          "url": "https://github.com/sourcegit-scm/sourcegit/releases/download/v2026.25/sourcegit_2026.25-1_amd64.deb",
+          "sha256": "f935d1d65c6ecc947c1d4e49f8853907f6cb83f3d1f9bad3bebe593dfad421b7"
+        }
+      }
+    }
+  },
+  {
+    "key": "spotify",
+    "source": "winget",
+    "package": "Spotify.Spotify",
+    "bundle": "Spotify.exe",
+    "category": "media",
+    "recommended": false,
+    "description": "Music and podcast streaming client"
+  },
+  {
+    "key": "telegram",
+    "source": "winget",
+    "package": "Telegram.TelegramDesktop",
+    "bundle": "Telegram.exe",
+    "category": "communication",
+    "recommended": false,
+    "description": "Fast, secure desktop messaging app"
+  },
+  {
+    "key": "twinkle-tray",
+    "source": "winget",
+    "package": "xanderfrangos.twinkletray",
+    "bundle": "Twinkle Tray.exe",
+    "category": "utility",
+    "recommended": false,
+    "description": "Display brightness and DDC/CI monitor control in the Windows system tray"
+  },
+  {
+    "key": "vlc",
+    "source": "winget",
+    "package": "VideoLAN.VLC",
+    "bundle": "vlc.exe",
+    "category": "media",
+    "recommended": false,
+    "description": "Cross-platform multimedia player for audio, video, and network streams"
+  },
+  {
+    "key": "vscode",
+    "source": "winget",
+    "package": "Microsoft.VisualStudioCode",
+    "bundle": "Code.exe",
+    "category": "dev",
+    "recommended": true,
+    "description": "Visual Studio Code editor with Remote-WSL integration",
+    "hooks": {
+      "install": "vscode-remote-wsl",
+      "check": "vscode-remote-wsl"
+    }
+  },
+  {
+    "key": "vuescan",
+    "source": "winget",
+    "package": "Hamrick.VueScan",
+    "bundle": "vuescan.exe",
+    "category": "utility",
+    "recommended": false,
+    "description": "Document and film scanner software with flatbed and ADF support"
+  },
+  {
+    "key": "windows-terminal",
+    "source": "winget",
+    "package": "Microsoft.WindowsTerminal",
+    "bundle": "wt.exe",
+    "process": "WindowsTerminal.exe",
+    "category": "dev",
+    "recommended": true,
+    "description": "Fast, GPU-accelerated Windows Terminal for WSL 2"
+  },
+  {
+    "key": "winmerge",
+    "source": "winget",
+    "package": "WinMerge.WinMerge",
+    "bundle": "WinMergeU.exe",
+    "category": "dev",
+    "recommended": false,
+    "description": "Visual differencing and merging tool for Windows files and folders"
+  },
+  {
+    "key": "xnviewmp",
+    "source": "winget",
+    "package": "XnSoft.XnViewMP",
+    "bundle": "xnviewmp.exe",
+    "category": "media",
+    "recommended": false,
+    "description": "Photo viewer, image manager, and batch converter supporting 500+ formats"
+  },
+  {
+    "key": "zoom",
+    "source": "winget",
+    "package": "Zoom.Zoom.EXE",
+    "bundle": "Zoom.exe",
+    "category": "communication",
+    "recommended": false,
+    "description": "Video conferencing, meetings, and screen collaboration client"
+  }
+]

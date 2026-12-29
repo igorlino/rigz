@@ -1,0 +1,30 @@
+{
+  "$comment": "Triage rules for `rigz ai skill-eval`. First matching rule wins; `check` is a regex on the finding's check_name. Unmatched findings: critical/high/medium go to `fix`, low/info to `minor`. Buckets: fix, review, convention, minor.",
+  "rules": [
+    {
+      "check": "^Skill Enumeration",
+      "bucket": "review",
+      "note": "Expected when the skill audits or lists other skills. Confirm the matches are example paths, not reads of other skills."
+    },
+    {
+      "check": "^Session Persistence",
+      "bucket": "review",
+      "note": "Pattern match on prose. Confirm the skill creates no cron job, startup script or state file."
+    },
+    {
+      "check": "^Unknown \\(RP1\\)",
+      "bucket": "review",
+      "note": "Unpinned npx command. Pin a version, or mark it as a placeholder."
+    },
+    {
+      "check": "^body_recommended_section$",
+      "bucket": "convention",
+      "note": "Convention nudge from the quality scorer. Skip it when the content already exists under another heading."
+    },
+    {
+      "check": "^quality_reliability$",
+      "bucket": "convention",
+      "note": "Optional sections (prerequisites, limitations, troubleshooting). Add them only when they carry content."
+    }
+  ]
+}

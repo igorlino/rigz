@@ -1,0 +1,37 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "ai-caveman",
+  "groups": {
+    "ai": {
+      "commands": {
+        "caveman": {
+          "desc": "Install, configure, or remove Caveman concise prompt rules for Claude, Codex, Antigravity & Copilot",
+          "args": [
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install Caveman prompt instructions into Claude Code, Codex, Antigravity, Copilot, and agent skills"
+            },
+            {
+              "name": "-s, --status",
+              "desc": "Check installation status of Caveman rules across agents"
+            },
+            {
+              "name": "-u, --uninstall",
+              "desc": "Remove Caveman prompt rules from Claude Code, Codex, Antigravity, Copilot, and agent skills"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just ai caveman -i -s",
+          "desc": "Install Caveman rules for Claude, Codex, and Antigravity and show status"
+        }
+      ]
+    }
+  }
+}

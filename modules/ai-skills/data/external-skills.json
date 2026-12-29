@@ -1,0 +1,52 @@
+{
+  "$comment": "Skills that live in other repositories, each with one source. `rigz ai skills -i` (and so `rigz setup` and `rigz update`) installs them into ~/.agents/skills with the skills CLI: npx skills add <repo> --skill <name> -g -y -a universal. They are not copied into skills/, so they cannot drift from their source. An entry with \"optional\": true belongs to an opt-in bundle: it is installed only by name (rigz ai skills -i -s <name>) or through its bundle (rigz ai mcp -i), and then kept up to date like the others. An entry with \"telemetry\": false is installed with DISABLE_TELEMETRY=1, so the skills CLI reports nothing about it.",
+  "skills": [
+    {
+      "name": "biometric-1password",
+      "repo": "igorlino/agent-skills",
+      "for": "Reading 1Password secrets from an agent shell through the desktop app"
+    },
+    {
+      "name": "skill-assistant",
+      "repo": "igorlino/agent-skills",
+      "for": "Deciding on, surveying, writing, testing, auditing, fixing and retiring agent skills"
+    },
+    {
+      "name": "upstream-release-assistant",
+      "repo": "igorlino/agent-skills",
+      "for": "Noticing, testing and judging new releases of the tools a repository depends on"
+    },
+    {
+      "name": "sandbox-assistant",
+      "repo": "igorlino/agent-skills",
+      "for": "Choosing and proving isolation for a coding agent or an untrusted program"
+    },
+    {
+      "name": "prompt-cookbook-assistant",
+      "repo": "igorlino/agent-skills",
+      "for": "Writing, testing and reviewing the page of example prompts for a repository's skills and commands"
+    },
+    {
+      "name": "readme-banner-authoring",
+      "repo": "igorlino/agent-skills",
+      "for": "Designing and reviewing an SVG banner for a README"
+    },
+    {
+      "name": "rumdl",
+      "repo": "igorlino/agent-skills",
+      "for": "Adopting, tuning and reviewing the rumdl Markdown linter in a repository"
+    },
+    {
+      "name": "camoufox-assistant",
+      "repo": "igorlino/agent-skills",
+      "optional": true,
+      "telemetry": false,
+      "for": "Reading a page that blocks a plain fetch through the Camoufox MCP server; installed with the camoufox bundle (rigz ai mcp -i camoufox)"
+    },
+    {
+      "name": "gik-cli",
+      "repo": "igorlino/gik",
+      "for": "Resolving repo roots (gik -n), listing known repos (gik -l -j) and opening a repo in a git client with gik"
+    }
+  ]
+}

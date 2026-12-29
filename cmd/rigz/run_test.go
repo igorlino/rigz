@@ -1,0 +1,508 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/igorlino/rigz/internal/exit"
+	"github.com/igorlino/rigz/internal/module"
+	"github.com/igorlino/rigz/internal/platform"
+	"github.com/igorlino/rigz/internal/registry"
+)
+
+// hookRoot builds a root whose modules have real hooks, and returns the
+// variables of a run on it. base is required by mid, and mid by top.
+func hookRoot(t *testing.T, files map[string]string) (string, map[string]string) {
+	t.Helper()
+	bash, err := exec.LookPath("bash")
+	if err != nil {
+		t.Skip("no bash on this machine")
+	}
+	bashPath = bash
+	t.Cleanup(func() { bashPath = "/fake/bash" })
+	dir := t.TempDir()
+	all := map[string]string{
+		"modules/core/module.json": `{"id": "core", "groups": {
+			"core": {"title": "Core", "commands": {
+				"doctor": {"desc": "check", "builtin": true},
+				"setup": {"desc": "set up", "builtin": true},
+				"update": {"desc": "update", "builtin": true}}},
+			"tool": {"title": "Tools"}}}`,
+		"modules/base/module.json": `{"id": "base", "groups": {"tool": {"commands": {"base": {"desc": "b", "tags": ["needs-sudo"]}}}}}`,
+		"modules/base/base.sh":     "",
+		"modules/mid/module.json":  `{"id": "mid", "requires": ["base"], "dryRun": ["update"]}`,
+		"modules/top/module.json":  `{"id": "top", "requires": ["mid"]}`,
+		"modules/wsl/module.json":  `{"id": "wsl", "os": ["linux"]}`,
+	}
+	for name, content := range files {
+		all[name] = content
+	}
+	for name, content := range all {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(name, "/hooks/") {
+			content = "#!/usr/bin/env bash\n" + content + "\n"
+		}
+		if err := os.WriteFile(path, []byte(content), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	home := t.TempDir()
+	return dir, map[string]string{"RIGZ_ROOT": dir, "RIGZ_PLATFORM_OS": "macos", "HOME": home, "TRACE": filepath.Join(home, "trace")}
+}
+
+// tracing is a hook that writes its module and its name to the file TRACE.
+// The fake environment of a test does not reach a hook, so the path is in the text.
+func tracing(vars map[string]string, more string) string {
+	return `echo "$RIGZ_MODULE_ID:$RIGZ_HOOK" >>'` + vars["TRACE"] + "'\n" + more
+}
+
+func trace(t *testing.T, vars map[string]string) string {
+	t.Helper()
+	data, _ := os.ReadFile(vars["TRACE"])
+	return strings.Join(strings.Fields(string(data)), " ")
+}
+
+// put writes one more file of the root.
+func put(t *testing.T, dir, name, content string) {
+	t.Helper()
+	path := filepath.Join(dir, name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("#!/usr/bin/env bash\n"+content+"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// setup runs install, then configure, of each module in the order of requires.
+// A failed hook skips the rest of its module and the modules that require it.
+func TestSetupOrderAndFailure(t *testing.T) {
+	dir, vars := hookRoot(t, nil)
+	for _, id := range []string{"base", "mid", "top", "core"} {
+		put(t, dir, "modules/"+id+"/hooks/install.sh", tracing(vars, ""))
+		put(t, dir, "modules/"+id+"/hooks/configure.sh", tracing(vars, ""))
+	}
+	got := invoke(vars, nil, "setup")
+	want := "core:install core:configure base:install base:configure mid:install mid:configure top:install top:configure"
+	if got.code != exit.OK || trace(t, vars) != want {
+		t.Fatalf("code %d, ran %q, want %q\n%s%s", got.code, trace(t, vars), want, got.stdout, got.stderr)
+	}
+	if !strings.Contains(got.stdout, "==> mid (install)") || !strings.Contains(got.stdout, "Setup: 8 ok.") {
+		t.Errorf("stdout:\n%s", got.stdout)
+	}
+
+	os.Remove(vars["TRACE"])
+	put(t, dir, "modules/mid/hooks/install.sh", tracing(vars, "echo no network; exit 1"))
+	got = invoke(vars, nil, "setup")
+	want = "core:install core:configure base:install base:configure mid:install"
+	if got.code != exit.Failed || trace(t, vars) != want {
+		t.Fatalf("code %d, ran %q, want %q", got.code, trace(t, vars), want)
+	}
+	for _, text := range []string{"no network", "mid (install)", "failed: exited 1", "fix: rigz setup mid", "top (install)", "mid failed, and this module requires it", "1 skipped, 1 failed"} {
+		if !strings.Contains(got.stdout, text) {
+			t.Errorf("stdout lacks %q:\n%s", text, got.stdout)
+		}
+	}
+
+	// A word limits the run to one module, or to the modules of a group.
+	os.Remove(vars["TRACE"])
+	got = invoke(vars, nil, "setup", "top")
+	if got.code != exit.OK || trace(t, vars) != "top:install top:configure" {
+		t.Errorf("one module: code %d, ran %q", got.code, trace(t, vars))
+	}
+	os.Remove(vars["TRACE"])
+	got = invoke(vars, nil, "setup", "tool")
+	if got.code != exit.OK || trace(t, vars) != "base:install base:configure" {
+		t.Errorf("one group: code %d, ran %q", got.code, trace(t, vars))
+	}
+	got = invoke(vars, nil, "setup", "nothing")
+	if got.code != exit.Usage || !strings.Contains(got.stderr, "not a module and not a group") {
+		t.Errorf("an unknown word: code %d stderr %q", got.code, got.stderr)
+	}
+	got = invoke(vars, nil, "setup", "wsl")
+	if got.code != exit.Usage || !strings.Contains(got.stderr, "runs on linux only") {
+		t.Errorf("a module of the other system: code %d stderr %q", got.code, got.stderr)
+	}
+	got = invoke(vars, nil, "setup", "--fix")
+	if got.code != exit.Usage || !strings.Contains(got.stderr, "no flag --fix") {
+		t.Errorf("a flag of another command: code %d stderr %q", got.code, got.stderr)
+	}
+}
+
+// setup --uninstall runs the uninstall hooks in the reverse order.
+func TestSetupUninstall(t *testing.T) {
+	dir, vars := hookRoot(t, nil)
+	for _, id := range []string{"base", "mid", "top"} {
+		put(t, dir, "modules/"+id+"/hooks/uninstall.sh", tracing(vars, ""))
+	}
+	got := invoke(vars, nil, "setup", "--uninstall")
+	if got.code != exit.OK || trace(t, vars) != "top:uninstall mid:uninstall base:uninstall" {
+		t.Errorf("code %d, ran %q\n%s", got.code, trace(t, vars), got.stdout)
+	}
+}
+
+// update runs the update hooks; under --dry-run only the ones that have a dry run.
+func TestUpdateAndDryRun(t *testing.T) {
+	dir, vars := hookRoot(t, nil)
+	put(t, dir, "modules/base/hooks/update.sh", tracing(vars, ""))
+	put(t, dir, "modules/mid/hooks/update.sh", tracing(vars, `echo "dry=${RIGZ_DRY_RUN-no}"`))
+	got := invoke(vars, nil, "update")
+	if got.code != exit.OK || trace(t, vars) != "base:update mid:update" || !strings.Contains(got.stdout, "dry=no") {
+		t.Fatalf("code %d, ran %q\n%s", got.code, trace(t, vars), got.stdout)
+	}
+	os.Remove(vars["TRACE"])
+	got = invoke(vars, nil, "update", "-n")
+	if got.code != exit.OK || trace(t, vars) != "mid:update" {
+		t.Fatalf("dry run: code %d, ran %q", got.code, trace(t, vars))
+	}
+	for _, text := range []string{"dry=1", "base (update)", "would run, no dry run"} {
+		if !strings.Contains(got.stdout, text) {
+			t.Errorf("dry run: stdout lacks %q:\n%s", text, got.stdout)
+		}
+	}
+}
+
+// doctor keeps the output of a check and shows it for a failure; the exit code
+// follows the worst result.
+func TestDoctor(t *testing.T) {
+	dir, vars := hookRoot(t, nil)
+	put(t, dir, "modules/base/hooks/check.sh", "echo base-log")
+	put(t, dir, "modules/mid/hooks/check.sh", "echo mid-log; exit 5")
+	got := invoke(vars, nil, "doctor")
+	if got.code != exit.NeedsRestart {
+		t.Fatalf("code %d\n%s%s", got.code, got.stdout, got.stderr)
+	}
+	for _, text := range []string{"✅  base", "mid", "needs-restart", "mid-log", "2 modules checked: 1 needs-restart, 1 ok."} {
+		if !strings.Contains(got.stdout, text) {
+			t.Errorf("stdout lacks %q:\n%s", text, got.stdout)
+		}
+	}
+	if strings.Contains(got.stdout, "base-log") || strings.Contains(got.stdout, "wsl") {
+		t.Errorf("stdout shows the log of a good check, or a module of the other system:\n%s", got.stdout)
+	}
+	if got = invoke(vars, nil, "doctor", "-v", "base"); !strings.Contains(got.stdout, "base-log") || strings.Contains(got.stdout, "mid") {
+		t.Errorf("-v base:\n%s", got.stdout)
+	}
+	if got = invoke(vars, nil, "doctor", "-q"); strings.Contains(got.stdout, "base") || !strings.Contains(got.stdout, "mid") {
+		t.Errorf("-q:\n%s", got.stdout)
+	}
+
+	// A check that failed runs again after the fix.
+	state := filepath.Join(vars["HOME"], "fixed")
+	put(t, dir, "modules/mid/hooks/check.sh", "[[ -f '"+state+"' ]] || { echo not-set-up; exit 1; }")
+	put(t, dir, "modules/mid/hooks/configure.sh", tracing(vars, "touch '"+state+"'"))
+	put(t, dir, "modules/base/hooks/configure.sh", tracing(vars, ""))
+	got = invoke(vars, nil, "doctor")
+	if got.code != exit.Failed || !strings.Contains(got.stdout, "fix: rigz doctor --fix mid") || !strings.Contains(got.stdout, "rigz doctor --fix\n") {
+		t.Errorf("a failed check: code %d\n%s", got.code, got.stdout)
+	}
+	got = invoke(vars, nil, "doctor", "--fix")
+	if got.code != exit.OK || trace(t, vars) != "mid:configure" {
+		t.Errorf("--fix: code %d, ran %q\n%s", got.code, trace(t, vars), got.stdout)
+	}
+}
+
+// With --json the results are one document on stdout, and the text is on stderr.
+func TestDoctorJSON(t *testing.T) {
+	dir, vars := hookRoot(t, nil)
+	put(t, dir, "modules/base/hooks/check.sh", `printf '{"schema":1,"status":"failed","message":"no <brew>","fix":"brew install x"}' >"$RIGZ_RESULT"; exit 1`)
+	if err := os.MkdirAll(filepath.Join(vars["HOME"], ".config", "rigz"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(vars["HOME"], ".config", "rigz", "config.json"), []byte(`{"schema":1,"modules":{"disabled":["mid"]}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got := invoke(vars, nil, "doctor", "-j")
+	var doc document
+	if err := json.Unmarshal([]byte(got.stdout), &doc); err != nil {
+		t.Fatalf("stdout is not JSON: %v\n%s", err, got.stdout)
+	}
+	if got.code != exit.Failed || doc.Exit != exit.Failed || doc.Schema != 1 || doc.Command != "doctor" || len(doc.Results) != 1 {
+		t.Fatalf("code %d, document %+v", got.code, doc)
+	}
+	if r := doc.Results[0]; r.Module != "base" || r.Hook != "check" || r.Status != "failed" || r.Message != "no <brew>" || r.Fix != "brew install x" {
+		t.Errorf("result %+v", r)
+	}
+	if len(doc.Disabled) != 2 || doc.Disabled[0].ID != "mid" || doc.Disabled[1].ID != "top" {
+		t.Errorf("disabled %+v", doc.Disabled)
+	}
+	if !strings.Contains(got.stdout, "no <brew>") {
+		t.Errorf("the JSON escapes HTML:\n%s", got.stdout)
+	}
+}
+
+// rigz module lists, disables, enables and removes.
+func TestModuleCommands(t *testing.T) {
+	dir, vars := hookRoot(t, nil)
+	put(t, dir, "modules/top/hooks/uninstall.sh", tracing(vars, ""))
+	put(t, dir, "modules/mid/hooks/uninstall.sh", tracing(vars, "exit 1"))
+
+	got := invoke(vars, nil, "module", "list")
+	if got.code != exit.OK || !strings.Contains(got.stdout, "top") || !strings.Contains(got.stdout, "disabled: runs on linux only") {
+		t.Fatalf("list: code %d\n%s", got.code, got.stdout)
+	}
+	got = invoke(vars, nil, "module", "list", "-j")
+	var doc struct {
+		Modules []struct {
+			ID      string
+			Enabled bool
+			Hooks   []string
+		}
+	}
+	if err := json.Unmarshal([]byte(got.stdout), &doc); err != nil || len(doc.Modules) != 5 || doc.Modules[0].ID != "core" {
+		t.Fatalf("list -j: %v\n%s", err, got.stdout)
+	}
+
+	// A module that an enabled module requires is not removed.
+	got = invoke(vars, nil, "module", "remove", "base", "-y")
+	if got.code != exit.Refused || !strings.Contains(got.stderr, "mid, top") {
+		t.Errorf("remove base: code %d stderr %q", got.code, got.stderr)
+	}
+	// Without a terminal a removal needs --yes.
+	got = invoke(vars, nil, "module", "remove", "top")
+	if got.code != exit.NeedsPerson || trace(t, vars) != "" {
+		t.Errorf("remove without --yes: code %d, ran %q", got.code, trace(t, vars))
+	}
+	got = invoke(vars, nil, "module", "remove", "top", "--yes")
+	if got.code != exit.OK || trace(t, vars) != "top:uninstall" {
+		t.Fatalf("remove top: code %d, ran %q\n%s%s", got.code, trace(t, vars), got.stdout, got.stderr)
+	}
+	got = invoke(vars, nil, "module", "list")
+	if !strings.Contains(got.stdout, "disabled in the local file (enable it: rigz module enable top)") {
+		t.Errorf("list after the removal:\n%s", got.stdout)
+	}
+	// A module whose uninstall hook failed stays enabled.
+	got = invoke(vars, nil, "module", "remove", "mid", "-y")
+	if got.code != exit.Failed {
+		t.Errorf("remove mid: code %d", got.code)
+	}
+	if got = invoke(vars, nil, "setup", "mid"); got.code != exit.OK {
+		t.Errorf("mid is not enabled after its failed removal: code %d stderr %q", got.code, got.stderr)
+	}
+
+	// Disabling a module that others require asks first, because they stop loading too.
+	got = invoke(vars, nil, "module", "disable", "base")
+	if got.code != exit.NeedsPerson || !strings.Contains(got.stderr, "mid") {
+		t.Errorf("disable base: code %d stderr %q", got.code, got.stderr)
+	}
+	terminal, answers = true, "y\n"
+	got = invoke(vars, nil, "module", "disable", "base")
+	terminal, answers = false, ""
+	if got.code != exit.OK {
+		t.Fatalf("disable base in a terminal: code %d stderr %q", got.code, got.stderr)
+	}
+	// A command of a disabled module exits 2 and says why.
+	got = invoke(vars, nil, "tool", "base")
+	if got.code != exit.Usage || got.argv != nil || !strings.Contains(got.stderr, "module base, which is disabled") {
+		t.Errorf("a command of a disabled module: code %d argv %v stderr %q", got.code, got.argv, got.stderr)
+	}
+	if got = invoke(vars, nil, "module", "enable", "base"); got.code != exit.OK {
+		t.Errorf("enable: code %d", got.code)
+	}
+	if got = invoke(vars, nil, "tool", "base"); got.argv == nil {
+		t.Errorf("the command does not run after enable: %q", got.stderr)
+	}
+	env := strings.Join(got.environ, "\n")
+	for _, want := range []string{"RIGZ_MODULE_ID=base", "RIGZ_MODULE_DIR=" + filepath.Join(dir, "modules/base"), "RIGZ_BIN=/fake/rigz", "RIGZ_MODULES=core base mid", "RIGZ_STATE_DIR=" + filepath.Join(vars["HOME"], ".local/state/rigz/modules/base")} {
+		if !strings.Contains(env, want) {
+			t.Errorf("the environment of a command lacks %q:\n%s", want, env)
+		}
+	}
+	for _, args := range [][]string{{"module", "disable", "core"}, {"module", "remove", "core", "-y"}} {
+		if got = invoke(vars, nil, args...); got.code != exit.Refused {
+			t.Errorf("%v: code %d", args, got.code)
+		}
+	}
+	for _, args := range [][]string{{"module", "nothing"}, {"module", "enable"}, {"module", "enable", "nothing"}, {"module", "list", "-x"}} {
+		if got = invoke(vars, nil, args...); got.code != exit.Usage {
+			t.Errorf("%v: code %d", args, got.code)
+		}
+	}
+}
+
+// rigz step runs one command as root, for a module that declares needs-sudo.
+func TestStep(t *testing.T) {
+	_, vars := hookRoot(t, nil)
+	sudoOK := func(ok bool) {
+		zshAnswer = func([]string) error {
+			if ok {
+				return nil
+			}
+			return os.ErrPermission
+		}
+	}
+	defer func() { zshAnswer, attached, attachedCode, terminal, answers = nil, nil, 0, false, "" }()
+	with := func(more map[string]string) map[string]string {
+		out := map[string]string{}
+		for k, v := range vars {
+			out[k] = v
+		}
+		for k, v := range more {
+			out[k] = v
+		}
+		return out
+	}
+	run := func(v map[string]string) call {
+		attached = nil
+		return invoke(v, nil, "step", "--elevated", "--", "apt-get", "install", "-y", "a b")
+	}
+	approved := map[string]string{"RIGZ_MODULE_ID": "base", approvedVar: "1"}
+
+	// With a sudo ticket, the command runs with its arguments as a list.
+	sudoOK(true)
+	attachedCode = 7
+	got := run(with(approved))
+	if got.code != 7 || len(attached) != 1 || strings.Join(attached[0], "|") != "sudo|-n|--|apt-get|install|-y|a b" {
+		t.Errorf("with a ticket: code %d, ran %v, stderr %q", got.code, attached, got.stderr)
+	}
+	attachedCode = 0
+	// Without a ticket and without a terminal, nobody can type the password.
+	sudoOK(false)
+	if got = run(with(approved)); got.code != exit.NeedsPerson || attached != nil {
+		t.Errorf("no ticket, no terminal: code %d, ran %v", got.code, attached)
+	}
+	terminal = true
+	if got = run(with(approved)); got.code != exit.OK || strings.Join(attached[0], "|") != "sudo|--|apt-get|install|-y|a b" || !strings.Contains(got.stderr, "base runs as root: apt-get install -y a b") {
+		t.Errorf("no ticket, a terminal: code %d, ran %v, stderr %q", got.code, attached, got.stderr)
+	}
+	// The modules of a checkout need a yes before they run as root.
+	sudoOK(true)
+	answers = "n\n"
+	if got = run(with(map[string]string{"RIGZ_MODULE_ID": "base"})); got.code != exit.Refused || attached != nil {
+		t.Errorf("checkout, answer no: code %d, ran %v", got.code, attached)
+	}
+	answers = "y\n"
+	if got = run(with(map[string]string{"RIGZ_MODULE_ID": "base"})); got.code != exit.OK || len(attached) != 1 {
+		t.Errorf("checkout, answer yes: code %d, ran %v", got.code, attached)
+	}
+	terminal = false
+	if got = run(with(map[string]string{"RIGZ_MODULE_ID": "base"})); got.code != exit.NeedsPerson || attached != nil {
+		t.Errorf("checkout, no terminal: code %d, ran %v", got.code, attached)
+	}
+	// A script can ask whether root is ready, without a prompt.
+	sudoOK(true)
+	if got = invoke(vars, nil, "step", "--ready"); got.code != exit.OK {
+		t.Errorf("--ready with a ticket: code %d", got.code)
+	}
+	sudoOK(false)
+	if got = invoke(vars, nil, "step", "--ready"); got.code != exit.NeedsPerson {
+		t.Errorf("--ready without a ticket: code %d", got.code)
+	}
+	sudoOK(true)
+	// Under a dry run nothing is elevated.
+	if got = run(with(map[string]string{"RIGZ_MODULE_ID": "base", "RIGZ_DRY_RUN": "1"})); got.code != exit.OK || attached != nil || !strings.Contains(got.stdout, "would run as root: apt-get") {
+		t.Errorf("dry run: code %d, ran %v, stdout %q", got.code, attached, got.stdout)
+	}
+	// A module without the tag, a disabled module and no module at all run nothing.
+	for _, id := range []string{"mid", "wsl", "nothing", ""} {
+		if got = run(with(map[string]string{"RIGZ_MODULE_ID": id, approvedVar: "1"})); got.code != exit.Refused || attached != nil {
+			t.Errorf("module %q: code %d, ran %v", id, got.code, attached)
+		}
+	}
+	for _, args := range [][]string{{"step"}, {"step", "--elevated"}, {"step", "--elevated", "--"}, {"step", "ls"}, {"step", "--elevated", "ls", "-l"}} {
+		if got = invoke(with(approved), nil, args...); got.code != exit.Usage {
+			t.Errorf("%v: code %d", args, got.code)
+		}
+	}
+}
+
+// rigz does not run as root: it asks for sudo itself.
+func TestRefusesRoot(t *testing.T) {
+	dir := fakeRoot(t)
+	euid = 0
+	defer func() { euid = 501 }()
+	got := invoke(map[string]string{"RIGZ_ROOT": dir}, nil, "tool", "git")
+	if got.code != exit.Refused || got.argv != nil || !strings.Contains(got.stderr, "do not run rigz as root") {
+		t.Errorf("code %d argv %v stderr %q", got.code, got.argv, got.stderr)
+	}
+	if got = invoke(nil, nil, "--version"); got.code != exit.OK {
+		t.Errorf("--version as root: code %d", got.code)
+	}
+}
+
+// A core command without the mark "builtin" still runs its entry script.
+func TestBuiltinNeedsTheMark(t *testing.T) {
+	dir := fakeRoot(t)
+	got := invoke(map[string]string{"RIGZ_ROOT": dir}, nil, "doctor", "-s")
+	if len(got.argv) != 3 || got.argv[1] != filepath.Join(dir, "modules/core/doctor.sh") {
+		t.Errorf("ran %v", got.argv)
+	}
+}
+
+// A run asks for sudo once, before the first hook, when a module of the run can ask for root.
+func TestSudoUpFront(t *testing.T) {
+	dir, vars := hookRoot(t, nil)
+	put(t, dir, "modules/base/hooks/update.sh", `echo "approved=${RIGZ_ELEVATION_APPROVED-no}"`)
+	defer func() { zshAnswer, attached, terminal, answers = nil, nil, false, "" }()
+	zshAnswer = func([]string) error { return os.ErrPermission }
+
+	// Without a terminal nobody is asked, and the hooks still run.
+	got := invoke(vars, nil, "update")
+	if got.code != exit.OK || attached != nil || !strings.Contains(got.stdout, "approved=no") {
+		t.Errorf("no terminal: code %d, ran %v\n%s", got.code, attached, got.stdout)
+	}
+	// In a terminal the checkout is confirmed first, then sudo asks for the password.
+	terminal, answers = true, "y\n"
+	got = invoke(vars, nil, "update")
+	if got.code != exit.OK || len(attached) != 1 || strings.Join(attached[0], " ") != "sudo -v" || !strings.Contains(got.stdout, "approved=1") {
+		t.Errorf("terminal: code %d, ran %v\n%s", got.code, attached, got.stdout)
+	}
+	if !strings.Contains(got.stderr, "these can run commands as root: base") {
+		t.Errorf("stderr %q", got.stderr)
+	}
+	attached, answers = nil, "n\n"
+	got = invoke(vars, nil, "update")
+	if got.code != exit.Refused || attached != nil || strings.Contains(got.stdout, "approved") {
+		t.Errorf("answer no: code %d, ran %v\n%s", got.code, attached, got.stdout)
+	}
+	// A run without such a module, and a dry run, ask for nothing.
+	attached, answers = nil, ""
+	if got = invoke(vars, nil, "update", "mid"); got.code != exit.OK || attached != nil {
+		t.Errorf("no sudo module: code %d, ran %v", got.code, attached)
+	}
+}
+
+// The modules of this repository load on both systems, the binary knows every
+// command that a manifest marks as builtin, and every file in a hooks folder
+// has the name of a hook.
+func TestRepositoryModules(t *testing.T) {
+	root := filepath.Join("..", "..")
+	reg, err := registry.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, cmd := range reg.Groups[registry.CoreGroup].Commands {
+		if _, ok := builtins[name]; cmd.Builtin && !ok {
+			t.Errorf("the manifest marks %s as builtin, and the binary does not run it", name)
+		}
+	}
+	for _, system := range []string{platform.MacOS, platform.Linux} {
+		modules, err := module.Load([]registry.Root{registry.CoreRoot(root)}, system, nil, nil)
+		if err != nil {
+			t.Fatalf("%s: %v", system, err)
+		}
+		for _, m := range modules {
+			if !m.Enabled && !m.OtherSystem {
+				t.Errorf("%s: %s is disabled: %s", system, m.ID, m.Reason)
+			}
+		}
+	}
+	files, _ := filepath.Glob(filepath.Join(root, "modules", "*", module.HooksDir, "*"))
+	if len(files) == 0 {
+		t.Fatal("no hook in the repository")
+	}
+	for _, file := range files {
+		name := strings.TrimSuffix(filepath.Base(file), ".sh")
+		if !slices.Contains(module.Hooks, name) || !strings.HasSuffix(file, ".sh") {
+			t.Errorf("%s does not have the name of a hook", file)
+		}
+	}
+}

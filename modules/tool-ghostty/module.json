@@ -1,0 +1,41 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-ghostty",
+  "groups": {
+    "tool": {
+      "commands": {
+        "ghostty": {
+          "desc": "Install Ghostty or configure its terminal font-size (default: 28)",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Verify Ghostty installation and configured settings"
+            },
+            {
+              "name": "-f, --font-size <size>",
+              "desc": "Set font-size in Ghostty config (default: 28)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install Ghostty via Homebrew Cask if missing"
+            },
+            {
+              "name": "-s, --size <size>",
+              "desc": "Alias for --font-size"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just tool ghostty -f 28",
+          "desc": "Set Ghostty terminal font-size to 28"
+        }
+      ]
+    }
+  }
+}

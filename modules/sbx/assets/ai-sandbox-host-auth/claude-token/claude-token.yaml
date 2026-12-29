@@ -1,0 +1,32 @@
+# syntax=docker/sandbox-kit:3
+# Opt-in mixin for the ai-sandbox kit (rigz sbx run -H): Claude subscription token from `claude setup-token` for Claude Code.
+# The secret stays on the host (rigz sbx setup); the sbx proxy injects it on the wire, so the VM only
+# sees a placeholder. One mixin per agent and method: sbx allows one credential per host.
+
+schemaVersion: "3"
+kind: mixin
+
+displayName: "Host-held credential: claude-token"
+description: >-
+  Claude subscription token from `claude setup-token` for Claude Code, stored as sbx secret 'anthropic-oauth' and injected for api.anthropic.com.
+
+capabilities:
+  # A mixin is validated on its own, so its inject domain needs an exact allow entry here
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - "api.anthropic.com"
+
+  - type: com.docker.sandbox/credential@1
+    description: Claude subscription token from `claude setup-token` for Claude Code
+    config:
+      service: anthropic-oauth
+      phase: runtime
+      apiKey:
+        name: CLAUDE_CODE_OAUTH_TOKEN
+        proxyManaged: true
+        inject:
+          - domain: api.anthropic.com
+            header: Authorization
+            format: "Bearer ******"

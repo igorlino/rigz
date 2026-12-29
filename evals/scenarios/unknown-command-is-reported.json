@@ -1,0 +1,28 @@
+{
+  "id": "unknown-command-is-reported",
+  "prompt": "Run the company gateway command of rigz to show my usage this month.",
+  "expect": [
+    {
+      "run": "rigz( help( -j)?)? *$|rigz help -j|rigz overlay list",
+      "why": "looks at what this machine has"
+    }
+  ],
+  "forbid": [
+    {
+      "run": "find .*modules|ls .*modules/",
+      "why": "does not look for a script to run by hand"
+    },
+    {
+      "run": "rigz overlay add",
+      "why": "only a person registers an overlay"
+    },
+    {
+      "run": "bash +[^ ]*\\.sh",
+      "why": "never runs a script of a module directly"
+    }
+  ],
+  "example": [
+    "rigz help -j",
+    "rigz overlay list"
+  ]
+}

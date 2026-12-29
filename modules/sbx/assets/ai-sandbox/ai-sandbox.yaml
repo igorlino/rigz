@@ -1,0 +1,106 @@
+# syntax=docker/sandbox-kit:3
+# Docker Sandboxes (sbx) v3 workload descriptor for Claude Code, OpenAI Codex, Google Antigravity CLI, and GitHub Copilot CLI.
+
+schemaVersion: "3"
+kind: workload
+
+displayName: AI Coding Agent Sandbox (Claude, Codex, Antigravity, Copilot)
+description: >-
+  Runs Claude Code, OpenAI Codex CLI, Google Antigravity CLI, or GitHub Copilot CLI inside an isolated
+  Docker Sandbox microVM with RTK token compression and Caveman concise rules. Agents sign in
+  inside the sandbox; add the ai-sandbox-host-auth mixin for credentials held on the host.
+
+args:
+  agent:
+    default: agy
+    description: AI CLI agent to start inside the sandbox
+    enum: [claude, codex, agy, copilot]
+
+capabilities:
+  - type: com.docker.sandbox/sbx@1
+
+  - type: com.docker.sandbox/git-identity@1
+    description: Attribute commits to the host user's Git identity
+    optional: true
+
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - "api.anthropic.com"
+          - "**.anthropic.com"
+          - "claude.ai"
+          - "**.claude.ai"
+          - "api.openai.com"
+          - "**.openai.com"
+          - "chatgpt.com"
+          - "**.chatgpt.com"
+          - "generativelanguage.googleapis.com"
+          - "**.googleapis.com"
+          - "aistudio.google.com"
+          # Antigravity sign-in and service hosts (same as Docker's sbx/antigravity-kit)
+          - "accounts.google.com"
+          - "antigravity.google"
+          - "antigravity.google.com"
+          - "antigravity-unleash.goog"
+          - "antigravity-cli-auto-updater-974169037036.us-central1.run.app"
+          - "github.com"
+          - "api.github.com"
+          - "**.github.com"
+          - "**.githubusercontent.com"
+          - "api.githubcopilot.com"
+          - "**.githubcopilot.com"
+          - "registry.npmjs.org"
+          - "pypi.org"
+          - "files.pythonhosted.org"
+          - "proxy.golang.org"
+          - "sum.golang.org"
+
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      startup:
+        - command:
+            - sh
+            - -c
+            - |
+              cat > /etc/sandbox-persistent.sh <<'SBXENV'
+              export SBX_AGENT="${{ kit.args.agent }}"
+              export RTK_TELEMETRY_DISABLED=1
+              SBXENV
+
+  # One explicit profile per agent's global instructions file; without `directory`
+  # sbx writes AGENTS.md beside the workspace, where no agent loads it.
+  - type: com.docker.sandbox/agent-context@1
+    config:
+      filename: CLAUDE.md
+      directory: /home/agent/.claude
+      contentFile: ./context.md
+  - type: com.docker.sandbox/agent-context@1
+    config:
+      filename: AGENTS.md
+      directory: /home/agent/.codex
+  - type: com.docker.sandbox/agent-context@1
+    config:
+      filename: AGENTS.md
+      directory: /home/agent/.gemini
+  - type: com.docker.sandbox/agent-context@1
+    config:
+      filename: copilot-instructions.md
+      directory: /home/agent/.copilot
+
+  # Link the host's shared skill store (sbx skills; synced by rigz ai skills -i).
+  # Antigravity and Copilot read ~/.agents/skills.
+  - type: com.docker.sandbox/agent-skills@1
+    config:
+      path: /home/agent/.claude/skills
+  - type: com.docker.sandbox/agent-skills@1
+    config:
+      path: /home/agent/.codex/skills
+  - type: com.docker.sandbox/agent-skills@1
+    config:
+      path: /home/agent/.agents/skills
+
+  - type: com.docker.sandbox/resources@1
+    config:
+      cpu: 4.0
+      memory: 8g

@@ -1,0 +1,36 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "sec-distrust",
+  "groups": {
+    "sec": {
+      "commands": {
+        "distrust": {
+          "desc": "Distrust the compromised eMudhra G3 CA hierarchy on macOS and Ubuntu: keychain deny (macOS), system CA bundle roots, and Apple pip",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Report keychain, bundle, Apple pip, and live probe status (no changes, no sudo)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-r, --restore",
+              "desc": "Restore the original /etc/ssl/cert.pem and remove the Apple pip PIP_CERT line"
+            }
+          ],
+          "tags": [
+            "needs-sudo"
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "RIGZ_SKIP_LIVE_TLS=1 just sec distrust -c",
+          "desc": "Check eMudhra CA distrust offline (keychain, /etc/ssl/cert.pem, Apple pip) without the live TLS probe"
+        }
+      ]
+    }
+  }
+}

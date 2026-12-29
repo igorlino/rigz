@@ -1,0 +1,82 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "skill-eval",
+  "groups": {
+    "ai": {
+      "commands": {
+        "skill-eval": {
+          "desc": "Run SkillEvaluator static checks on a skill, folder or repo (default: cwd) in an offline Docker sandbox, with a summary",
+          "args": [
+            {
+              "name": "[skill-dir|folder|repo]",
+              "desc": "Skill, folder or repo to scan for SKILL.md files (default: current directory); several skills give one table"
+            },
+            {
+              "name": "-g, --group",
+              "desc": "Evaluate the folder as one group of skills: a plugin with .claude-plugin/plugin.json or agent_plugin.yaml, checked as a unit with findings tagged by skill"
+            },
+            {
+              "name": "-j, --json",
+              "desc": "Print the triage summary as JSON for agents and scripts"
+            },
+            {
+              "name": "-l, --llm",
+              "desc": "Add LLM security analysis through your provider env or GEMINI_API_KEY (Gemini; Haiku models refused); sends skill text to the model"
+            },
+            {
+              "name": "-o, --output <dir>",
+              "desc": "Report directory (default: a new run folder under ~/.local/state/rigz/modules/skill-eval/<skill>/, newest 10 kept)"
+            },
+            {
+              "name": "-R, --raw",
+              "desc": "Print SkillEvaluator's own terminal report instead of the triage summary"
+            }
+          ]
+        },
+        "skill-image": {
+          "desc": "Build, inspect, relock, or remove the SkillEvaluator sandbox image (hash-pinned, scanners baked in for offline runs)",
+          "args": [
+            {
+              "name": "-L, --lock <x.y.z>",
+              "desc": "Re-resolve and rewrite the hashed lock for this SkillEvaluator version (uv in a container), then rebuild"
+            },
+            {
+              "name": "-r, --rebuild",
+              "desc": "Rebuild from scratch (no cache)"
+            },
+            {
+              "name": "-S, --spector <x.y.z>",
+              "desc": "With --lock: SkillSpector release to pin (default: keep current)"
+            },
+            {
+              "name": "-s, --status",
+              "desc": "Show whether the image exists, when it was built, and the installed version"
+            },
+            {
+              "name": "-x, --remove",
+              "desc": "Remove the image"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just ai skill-eval -g ../my-plugin",
+          "desc": "evaluate a plugin's skills together as one group (needs .claude-plugin/plugin.json)"
+        },
+        {
+          "cmd": "just ai skill-eval -j ../my-repo",
+          "desc": "scan every SKILL.md in another repo and emit the table as JSON"
+        },
+        {
+          "cmd": "just ai skill-eval -l ~/.claude/skills/my-skill",
+          "desc": "add LLM security analysis (GEMINI_API_KEY uses Gemini; or set SKILL_EVAL_LLM_PROVIDER and its key)"
+        },
+        {
+          "cmd": "just ai skill-eval ~/.claude/skills/my-skill",
+          "desc": "run static SkillEvaluator checks offline in Docker, reports in ./skill-eval-reports"
+        }
+      ]
+    }
+  }
+}

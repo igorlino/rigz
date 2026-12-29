@@ -1,0 +1,109 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-phone",
+  "groups": {
+    "tool": {
+      "commands": {
+        "phone": {
+          "desc": "Copy or mirror a phone folder to this computer over SFTP with rclone: preview by default, login from 1Password",
+          "args": [
+            {
+              "name": "-a, --apply",
+              "desc": "Execute; without it every run is a preview that changes nothing"
+            },
+            {
+              "name": "--add <name>",
+              "desc": "Create a phone profile in ~/.config/rigz/phones.json; asks for the values that --host, --port, --remote, --dest, --op-user, --op-pass, --op-account and --transfers do not give"
+            },
+            {
+              "name": "--allow-delete",
+              "desc": "Let --mirror --apply delete local files that are no longer on the phone"
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Diagnose rclone, profile, destination, phone and login; compare every file by size; list leftover .partial files (--apply removes them)"
+            },
+            {
+              "name": "--copy",
+              "desc": "Copy files that are missing here or have another size (default mode; compares by name and size)"
+            },
+            {
+              "name": "--dest <path>",
+              "desc": "With --add: local folder, as /Volumes/Photos/Pixel on macOS, /mnt/d/Photos or D:\\Photos on WSL2"
+            },
+            {
+              "name": "--force",
+              "desc": "Let --mirror delete more than half of the local files; let --add replace a profile"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "--host <addr>",
+              "desc": "With --add: address of the phone"
+            },
+            {
+              "name": "-j, --json",
+              "desc": "Print one JSON object on stdout (ok, mode, profile, exit, error, log, plus counts) and never prompt"
+            },
+            {
+              "name": "-l, --list",
+              "desc": "List the phone profiles and whether each phone answers on its port"
+            },
+            {
+              "name": "-m, --mirror",
+              "desc": "Make the local folder match the phone, deletions included; the preview lists them (deleting needs --apply and --allow-delete)"
+            },
+            {
+              "name": "--op-account <addr>",
+              "desc": "With --add: 1Password account address, needed when the vault exists in several accounts"
+            },
+            {
+              "name": "--op-pass <ref>",
+              "desc": "With --add: op:// reference of the password"
+            },
+            {
+              "name": "--op-user <ref>",
+              "desc": "With --add: op:// reference of the user name"
+            },
+            {
+              "name": "-p, --profile <name>",
+              "desc": "Phone profile to use (not needed when only one exists)"
+            },
+            {
+              "name": "--pin",
+              "desc": "Read the phone's SSH host key and pin it in the profile, so another device at that address is refused"
+            },
+            {
+              "name": "--port <n>",
+              "desc": "With --add: SFTP port of the phone (default 2222)"
+            },
+            {
+              "name": "--remote <path>",
+              "desc": "With --add: folder on the phone, for example DCIM/Camera (the storage root is refused)"
+            },
+            {
+              "name": "--transfers <n>",
+              "desc": "With --add: parallel transfers, 1-8 (default 2)"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just tool phone -c -j",
+          "desc": "Check phone, login and every file size as JSON, for scripts and agents"
+        },
+        {
+          "cmd": "just tool phone -p pixel10 -a",
+          "desc": "Copy the missing phone files of profile pixel10 over SFTP; a rerun continues after an interruption"
+        },
+        {
+          "cmd": "just tool phone -p pixel10 -m",
+          "desc": "Preview a mirror of the phone folder, with the local files it would delete (changes nothing)"
+        }
+      ]
+    }
+  }
+}

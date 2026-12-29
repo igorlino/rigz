@@ -1,0 +1,742 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "apps",
+  "timeout": {
+    "check": 120
+  },
+  "groups": {
+    "apps": {
+      "commands": {
+        "bundle": {
+          "desc": "Manage full workstation package bundle (CLI tools, Casks, and Mac App Store) via the Brewfile",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Verify whether all Brewfile dependencies are satisfied (default action)"
+            },
+            {
+              "name": "-g, --generate",
+              "desc": "Regenerate the curated-apps block of the Brewfile from the app catalog"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Run brew bundle install using the Brewfile"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Preview brew bundle commands without executing"
+            },
+            {
+              "name": "-p, --path",
+              "desc": "Print path to the Brewfile"
+            }
+          ],
+          "builtin": true
+        },
+        "check": {
+          "systems": {
+            "linux": {
+              "desc": "Verify whether curated macOS desktop apps are installed in /Applications",
+              "args": [
+                {
+                  "name": "-a, --all",
+                  "desc": "Strictly check all curated apps including optional (recommended=false) apps",
+                  "type": "boolean"
+                },
+                {
+                  "name": "-C, --category <cat>",
+                  "desc": "Check only apps in a category",
+                  "values": [
+                    "dev",
+                    "productivity",
+                    "utility",
+                    "communication",
+                    "media"
+                  ]
+                },
+                {
+                  "name": "-h, --help",
+                  "desc": "Show help message"
+                },
+                {
+                  "name": "-j, --json",
+                  "desc": "Print machine-readable JSON: apps, retired apps, summary (exit code unchanged)"
+                },
+                {
+                  "name": "-k, --key <app>",
+                  "desc": "Check a specific app by key",
+                  "values": [
+                    "1password",
+                    "1password-cli",
+                    "copyq",
+                    "cpu-z",
+                    "docker",
+                    "exiftool",
+                    "foxit-reader",
+                    "freefilesync",
+                    "gitkraken",
+                    "google-drive",
+                    "gsudo",
+                    "handbrake",
+                    "mdhero",
+                    "nomacs",
+                    "nordvpn",
+                    "notepadplusplus",
+                    "obsidian",
+                    "paintdotnet",
+                    "pdfsam",
+                    "peazip",
+                    "powertoys",
+                    "rainmeter",
+                    "responsively",
+                    "rufus",
+                    "sharex",
+                    "sourcegit",
+                    "spotify",
+                    "telegram",
+                    "twinkle-tray",
+                    "vlc",
+                    "vscode",
+                    "vuescan",
+                    "windows-terminal",
+                    "winmerge",
+                    "xnviewmp",
+                    "zoom"
+                  ]
+                },
+                {
+                  "name": "-s, --source <src>",
+                  "desc": "Filter by install source",
+                  "values": [
+                    "deb",
+                    "winget"
+                  ]
+                },
+                {
+                  "name": "-t, --tier",
+                  "desc": "Filter by profile tier",
+                  "type": "string",
+                  "values": [
+                    "core",
+                    "optional"
+                  ]
+                }
+              ]
+            },
+            "macos": {
+              "desc": "Verify whether curated macOS desktop apps are installed in /Applications",
+              "args": [
+                {
+                  "name": "-a, --all",
+                  "desc": "Strictly check all curated apps including optional (recommended=false) apps",
+                  "type": "boolean"
+                },
+                {
+                  "name": "-C, --category <cat>",
+                  "desc": "Check only apps in a category",
+                  "values": [
+                    "dev",
+                    "productivity",
+                    "utility",
+                    "communication",
+                    "media"
+                  ]
+                },
+                {
+                  "name": "-h, --help",
+                  "desc": "Show help message"
+                },
+                {
+                  "name": "-j, --json",
+                  "desc": "Print machine-readable JSON: apps, retired apps, summary (exit code unchanged)"
+                },
+                {
+                  "name": "-k, --key <app>",
+                  "desc": "Check a specific app by key",
+                  "values": [
+                    "amphetamine",
+                    "alt-tab",
+                    "betterdisplay",
+                    "coteditor",
+                    "docker",
+                    "ghostty",
+                    "gitkraken",
+                    "peazip",
+                    "mdhero",
+                    "rectangle",
+                    "spotify",
+                    "telegram",
+                    "vscode",
+                    "sourcegit"
+                  ]
+                },
+                {
+                  "name": "-s, --source <src>",
+                  "desc": "Filter by install source",
+                  "values": [
+                    "cask",
+                    "dmg",
+                    "mas"
+                  ]
+                },
+                {
+                  "name": "-t, --tier",
+                  "desc": "Filter by profile tier",
+                  "type": "string",
+                  "values": [
+                    "core",
+                    "optional"
+                  ]
+                }
+              ]
+            }
+          },
+          "builtin": true
+        },
+        "install": {
+          "systems": {
+            "linux": {
+              "desc": "Install missing macOS desktop apps via Homebrew Cask, pinned disk image, or Mac App Store (mas)",
+              "args": [
+                {
+                  "name": "-a, --all",
+                  "desc": "Install all curated apps including optional (recommended=false) apps (default installs core apps)"
+                },
+                {
+                  "name": "-C, --category <cat>",
+                  "desc": "Install all apps in a category",
+                  "values": [
+                    "dev",
+                    "productivity",
+                    "utility",
+                    "communication",
+                    "media"
+                  ]
+                },
+                {
+                  "name": "-f, --force",
+                  "desc": "Reinstall even if .app bundle already exists"
+                },
+                {
+                  "name": "-h, --help",
+                  "desc": "Show help message"
+                },
+                {
+                  "name": "-k, --key <app>",
+                  "desc": "Install a specific app by key",
+                  "values": [
+                    "1password",
+                    "1password-cli",
+                    "copyq",
+                    "cpu-z",
+                    "docker",
+                    "exiftool",
+                    "foxit-reader",
+                    "freefilesync",
+                    "gitkraken",
+                    "google-drive",
+                    "gsudo",
+                    "handbrake",
+                    "mdhero",
+                    "nomacs",
+                    "nordvpn",
+                    "notepadplusplus",
+                    "obsidian",
+                    "paintdotnet",
+                    "pdfsam",
+                    "peazip",
+                    "powertoys",
+                    "rainmeter",
+                    "responsively",
+                    "rufus",
+                    "sharex",
+                    "sourcegit",
+                    "spotify",
+                    "telegram",
+                    "twinkle-tray",
+                    "vlc",
+                    "vscode",
+                    "vuescan",
+                    "windows-terminal",
+                    "winmerge",
+                    "xnviewmp",
+                    "zoom"
+                  ]
+                },
+                {
+                  "name": "-n, --dry-run",
+                  "desc": "Show commands without executing"
+                },
+                {
+                  "name": "-Q, --quit",
+                  "desc": "install -f: quit the app first when it is running (graceful close, then forced; gsudo.exe for an elevated Windows app); without -Q a running app is refused with exit 4"
+                },
+                {
+                  "name": "-s, --source <src>",
+                  "desc": "Filter by install source",
+                  "values": [
+                    "deb",
+                    "winget"
+                  ]
+                },
+                {
+                  "name": "-t, --tier",
+                  "desc": "Filter by profile tier",
+                  "type": "string",
+                  "values": [
+                    "core",
+                    "optional"
+                  ]
+                }
+              ],
+              "tags": [
+                "needs-sudo"
+              ]
+            },
+            "macos": {
+              "desc": "Install missing macOS desktop apps via Homebrew Cask, pinned disk image, or Mac App Store; exits 3 if mas apps are deferred",
+              "args": [
+                {
+                  "name": "-a, --all",
+                  "desc": "Install all curated apps including optional (recommended=false) apps (default installs core apps)"
+                },
+                {
+                  "name": "-C, --category <cat>",
+                  "desc": "Install all apps in a category",
+                  "values": [
+                    "dev",
+                    "productivity",
+                    "utility",
+                    "communication",
+                    "media"
+                  ]
+                },
+                {
+                  "name": "-f, --force",
+                  "desc": "Reinstall even if .app bundle already exists"
+                },
+                {
+                  "name": "-h, --help",
+                  "desc": "Show help message"
+                },
+                {
+                  "name": "-k, --key <app>",
+                  "desc": "Install a specific app by key",
+                  "values": [
+                    "amphetamine",
+                    "alt-tab",
+                    "betterdisplay",
+                    "coteditor",
+                    "docker",
+                    "ghostty",
+                    "gitkraken",
+                    "peazip",
+                    "mdhero",
+                    "rectangle",
+                    "spotify",
+                    "telegram",
+                    "vscode",
+                    "sourcegit"
+                  ]
+                },
+                {
+                  "name": "-n, --dry-run",
+                  "desc": "Show commands without executing"
+                },
+                {
+                  "name": "-Q, --quit",
+                  "desc": "install -f: quit the app first when it is running (a normal quit, then a forced one; unsaved work in it is lost); without -Q a running app is refused with exit 4"
+                },
+                {
+                  "name": "-s, --source <src>",
+                  "desc": "Install only apps from this source (mas: after an App Store sign-in, in a terminal)",
+                  "values": [
+                    "cask",
+                    "dmg",
+                    "mas"
+                  ]
+                },
+                {
+                  "name": "-t, --tier",
+                  "desc": "Filter by profile tier",
+                  "type": "string",
+                  "values": [
+                    "core",
+                    "optional"
+                  ]
+                }
+              ],
+              "detail": "Mac App Store (mas) apps need a terminal (mas installs through sudo) and an App Store sign-in that no command can detect. Without a terminal they are deferred: everything else installs, the deferred apps are listed, and the exit code is 3. Run rigz apps install -s mas in a terminal afterwards.",
+              "tags": [
+                "needs-sudo"
+              ]
+            }
+          },
+          "builtin": true
+        },
+        "list": {
+          "systems": {
+            "linux": {
+              "desc": "List curated macOS desktop apps with category, source (cask/mas), and install status",
+              "args": [
+                {
+                  "name": "-C, --category <cat>",
+                  "desc": "Filter apps by category",
+                  "values": [
+                    "dev",
+                    "productivity",
+                    "utility",
+                    "communication",
+                    "media"
+                  ]
+                },
+                {
+                  "name": "-h, --help",
+                  "desc": "Show help message"
+                },
+                {
+                  "name": "-j, --json",
+                  "desc": "Print machine-readable JSON: apps, retired apps, summary"
+                },
+                {
+                  "name": "-s, --source <src>",
+                  "desc": "Filter by install source",
+                  "values": [
+                    "deb",
+                    "winget"
+                  ]
+                },
+                {
+                  "name": "-t, --tier",
+                  "desc": "Filter by profile tier",
+                  "type": "string",
+                  "values": [
+                    "core",
+                    "optional"
+                  ]
+                }
+              ]
+            },
+            "macos": {
+              "desc": "List curated macOS desktop apps with category, tier, source (cask/mas), and install status",
+              "args": [
+                {
+                  "name": "-C, --category <cat>",
+                  "desc": "Filter apps by category",
+                  "values": [
+                    "dev",
+                    "productivity",
+                    "utility",
+                    "communication",
+                    "media"
+                  ]
+                },
+                {
+                  "name": "-h, --help",
+                  "desc": "Show help message"
+                },
+                {
+                  "name": "-j, --json",
+                  "desc": "Print machine-readable JSON: apps, retired apps, summary"
+                },
+                {
+                  "name": "-s, --source <src>",
+                  "desc": "Filter by install source",
+                  "values": [
+                    "cask",
+                    "dmg",
+                    "mas"
+                  ]
+                },
+                {
+                  "name": "-t, --tier",
+                  "desc": "Filter by profile tier",
+                  "type": "string",
+                  "values": [
+                    "core",
+                    "optional"
+                  ]
+                }
+              ]
+            }
+          },
+          "builtin": true
+        },
+        "uninstall": {
+          "systems": {
+            "linux": {
+              "desc": "Remove curated macOS desktop apps (Homebrew Cask, pinned disk image, or Mac App Store); needs -n or -c",
+              "args": [
+                {
+                  "name": "-C, --category <cat>",
+                  "desc": "Uninstall all apps in a category",
+                  "values": [
+                    "communication",
+                    "dev",
+                    "media",
+                    "productivity",
+                    "utility"
+                  ]
+                },
+                {
+                  "name": "-h, --help",
+                  "desc": "Show help message"
+                },
+                {
+                  "name": "-k, --key <app>",
+                  "desc": "Uninstall a specific app by key",
+                  "values": [
+                    "1password",
+                    "1password-cli",
+                    "copyq",
+                    "cpu-z",
+                    "docker",
+                    "exiftool",
+                    "foxit-reader",
+                    "freefilesync",
+                    "gitkraken",
+                    "google-drive",
+                    "gsudo",
+                    "handbrake",
+                    "mdhero",
+                    "nomacs",
+                    "nordvpn",
+                    "notepadplusplus",
+                    "obsidian",
+                    "paintdotnet",
+                    "pdfsam",
+                    "peazip",
+                    "powertoys",
+                    "rainmeter",
+                    "responsively",
+                    "rufus",
+                    "sharex",
+                    "sourcegit",
+                    "spotify",
+                    "telegram",
+                    "twinkle-tray",
+                    "vlc",
+                    "vscode",
+                    "vuescan",
+                    "windows-terminal",
+                    "winmerge",
+                    "xnviewmp",
+                    "zoom"
+                  ]
+                },
+                {
+                  "name": "-n, --dry-run",
+                  "desc": "Show commands without executing"
+                },
+                {
+                  "name": "-Q, --quit",
+                  "desc": "Quit the app first when it is running (graceful close, then forced; gsudo.exe for an elevated Windows app); without -Q a running app is refused with exit 4"
+                },
+                {
+                  "name": "-r, --retired",
+                  "desc": "Remove installed apps retired in the list of retired apps (replaces -n/-c)"
+                },
+                {
+                  "name": "-s, --source <src>",
+                  "desc": "Filter by install source",
+                  "values": [
+                    "deb",
+                    "winget"
+                  ]
+                }
+              ],
+              "tags": [
+                "needs-sudo"
+              ]
+            },
+            "macos": {
+              "desc": "Remove curated macOS desktop apps (Homebrew Cask, pinned disk image, or Mac App Store); needs -n, -c, or -s",
+              "args": [
+                {
+                  "name": "-C, --category <cat>",
+                  "desc": "Uninstall all apps in a category",
+                  "values": [
+                    "communication",
+                    "dev",
+                    "media",
+                    "productivity",
+                    "utility"
+                  ]
+                },
+                {
+                  "name": "-h, --help",
+                  "desc": "Show help message"
+                },
+                {
+                  "name": "-k, --key <app>",
+                  "desc": "Uninstall a specific app by key",
+                  "values": [
+                    "alt-tab",
+                    "amphetamine",
+                    "betterdisplay",
+                    "coteditor",
+                    "docker",
+                    "ghostty",
+                    "gitkraken",
+                    "mdhero",
+                    "peazip",
+                    "rectangle",
+                    "sourcegit",
+                    "spotify",
+                    "telegram",
+                    "vscode"
+                  ]
+                },
+                {
+                  "name": "-n, --dry-run",
+                  "desc": "Show commands without executing"
+                },
+                {
+                  "name": "-Q, --quit",
+                  "desc": "Quit the app first when it is running (a normal quit, then a forced one; unsaved work in it is lost); without -Q a running app is refused with exit 4"
+                },
+                {
+                  "name": "-r, --retired",
+                  "desc": "Remove installed apps retired in the list of retired apps (replaces -n/-c)"
+                },
+                {
+                  "name": "-s, --source <src>",
+                  "desc": "Filter by install source",
+                  "values": [
+                    "cask",
+                    "dmg",
+                    "mas"
+                  ]
+                }
+              ],
+              "tags": [
+                "needs-sudo"
+              ]
+            }
+          },
+          "builtin": true
+        },
+        "validate": {
+          "desc": "Lint the app catalog and check it against the manifest of the module and the Brewfile",
+          "args": [
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            }
+          ],
+          "builtin": true
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just apps bundle -i -n",
+          "desc": "Preview full Brewfile bundle installation"
+        },
+        {
+          "cmd": "just apps check -j -C dev",
+          "desc": "JSON status of developer apps plus retired apps, for scripts and agents"
+        },
+        {
+          "cmd": "just apps check -k amphetamine -C utility",
+          "desc": "Check if Amphetamine (Mac App Store) or utility apps are installed",
+          "os": [
+            "macos"
+          ]
+        },
+        {
+          "cmd": "just apps check -k powertoys -C utility",
+          "desc": "Check if PowerToys or utility apps are installed on the Windows host",
+          "os": [
+            "linux"
+          ]
+        },
+        {
+          "cmd": "just apps check -s cask -C dev",
+          "desc": "Check the developer apps that install as Homebrew casks",
+          "os": [
+            "macos"
+          ]
+        },
+        {
+          "cmd": "just apps check -t optional",
+          "desc": "Strictly verify optional (recommended=false) desktop apps",
+          "os": [
+            "linux"
+          ]
+        },
+        {
+          "cmd": "just apps install -k ghostty -C dev",
+          "desc": "Install Ghostty or all developer apps via Homebrew Cask",
+          "os": [
+            "macos"
+          ]
+        },
+        {
+          "cmd": "just apps install -k windows-terminal -C dev",
+          "desc": "Install Windows Terminal or all developer apps via winget.exe",
+          "os": [
+            "linux"
+          ]
+        },
+        {
+          "cmd": "just apps install -s mas",
+          "desc": "Install the Mac App Store apps deferred earlier (needs a terminal and an App Store sign-in)",
+          "os": [
+            "macos"
+          ]
+        },
+        {
+          "cmd": "just apps list -C dev",
+          "desc": "List developer desktop apps (Docker, Notepad++, VSCode, Windows Terminal)"
+        },
+        {
+          "cmd": "just apps list -s mas",
+          "desc": "List only the Mac App Store apps",
+          "os": [
+            "macos"
+          ]
+        },
+        {
+          "cmd": "just apps list -t core",
+          "desc": "List only core (recommended=true) desktop apps",
+          "os": [
+            "linux"
+          ]
+        },
+        {
+          "cmd": "just apps uninstall -C utility -n",
+          "desc": "Preview removing every utility app"
+        },
+        {
+          "cmd": "just apps uninstall -k mdhero -n",
+          "desc": "Preview removing MDHero",
+          "os": [
+            "macos"
+          ]
+        },
+        {
+          "cmd": "just apps uninstall -k obsidian -n",
+          "desc": "Preview removing Obsidian",
+          "os": [
+            "linux"
+          ]
+        },
+        {
+          "cmd": "just apps uninstall -r -n",
+          "desc": "Preview removing retired apps that a replacement superseded"
+        },
+        {
+          "cmd": "just apps uninstall -s dmg -n",
+          "desc": "Preview removing every app installed from a pinned disk image",
+          "os": [
+            "macos"
+          ]
+        }
+      ]
+    }
+  }
+}

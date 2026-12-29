@@ -1,0 +1,32 @@
+# syntax=docker/sandbox-kit:3
+# Opt-in mixin for the ai-sandbox kit (rigz sbx run -H): GitHub token for Copilot CLI (fine-grained PAT with "Copilot Requests", or gh auth token).
+# The secret stays on the host (rigz sbx setup); the sbx proxy injects it on the wire, so the VM only
+# sees a placeholder. One mixin per agent and method: sbx allows one credential per host.
+
+schemaVersion: "3"
+kind: mixin
+
+displayName: "Host-held credential: copilot-key"
+description: >-
+  GitHub token for Copilot CLI (fine-grained PAT with "Copilot Requests", or gh auth token), stored as sbx secret 'github' and injected for api.github.com.
+
+capabilities:
+  # A mixin is validated on its own, so its inject domain needs an exact allow entry here
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - "api.github.com"
+
+  - type: com.docker.sandbox/credential@1
+    description: GitHub token for Copilot CLI (fine-grained PAT with "Copilot Requests", or gh auth token)
+    config:
+      service: github
+      phase: runtime
+      apiKey:
+        name: COPILOT_GITHUB_TOKEN
+        proxyManaged: true
+        inject:
+          - domain: api.github.com
+            header: Authorization
+            format: "Bearer ******"

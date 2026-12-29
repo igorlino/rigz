@@ -1,0 +1,53 @@
+version: 2
+
+project_name: rigz
+
+builds:
+  - id: rigz
+    main: ./cmd/rigz
+    binary: rigz
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -X main.version={{ .Version }}
+    # WSL2 runs the Linux binary: there is no Windows build.
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+
+archives:
+  - id: rigz
+    formats: [tar.gz]
+    name_template: "rigz-{{ .Version }}-{{ .Os }}-{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+
+checksum:
+  name_template: "rigz-{{ .Version }}-checksums.txt"
+  algorithm: sha256
+  extra_files:
+    - glob: ./bootstrap/bootstrap.sh
+    - glob: ./bootstrap/bootstrap.ps1
+
+# A release is created as a draft. The release workflow attests the files and then publishes
+# it (.github/workflows/release.yml). Both bootstrap scripts are files of the release and
+# lines of the checksums file, so the install instructions can show the check before the run.
+release:
+  draft: true
+  replace_existing_draft: true
+  extra_files:
+    - glob: ./bootstrap/bootstrap.sh
+    - glob: ./bootstrap/bootstrap.ps1
+
+changelog:
+  use: github
+  sort: asc
+  filters:
+    exclude:
+      - "^docs(\\(.+\\))?:"
+      - "^test(\\(.+\\))?:"
+      - "^ci(\\(deps\\))?:"
+      - "^build\\(deps\\):"

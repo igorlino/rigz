@@ -1,0 +1,32 @@
+# syntax=docker/sandbox-kit:3
+# Opt-in mixin for the ai-sandbox kit (rigz sbx run -H): Gemini API key for Antigravity CLI (sbx-agent switches agy to modelProvider gemini).
+# The secret stays on the host (rigz sbx setup); the sbx proxy injects it on the wire, so the VM only
+# sees a placeholder. One mixin per agent and method: sbx allows one credential per host.
+
+schemaVersion: "3"
+kind: mixin
+
+displayName: "Host-held credential: agy-key"
+description: >-
+  Gemini API key for Antigravity CLI (sbx-agent switches agy to modelProvider gemini), stored as sbx secret 'google' and injected for generativelanguage.googleapis.com.
+
+capabilities:
+  # A mixin is validated on its own, so its inject domain needs an exact allow entry here
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - "generativelanguage.googleapis.com"
+
+  - type: com.docker.sandbox/credential@1
+    description: Gemini API key for Antigravity CLI (sbx-agent switches agy to modelProvider gemini)
+    config:
+      service: google
+      phase: runtime
+      apiKey:
+        name: GEMINI_API_KEY
+        proxyManaged: true
+        inject:
+          - domain: generativelanguage.googleapis.com
+            header: x-goog-api-key
+            format: "******"

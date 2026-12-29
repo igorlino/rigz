@@ -1,0 +1,35 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-sevenzip",
+  "groups": {
+    "tool": {
+      "commands": {
+        "sevenzip": {
+          "desc": "Install 7-Zip (7zz) and extract .7z/.zip archives, prompting for the password of encrypted ones",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Check that 7zz is installed"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install 7-Zip (7zz) via Homebrew if missing"
+            },
+            {
+              "name": "-o, --output <dir>",
+              "desc": "Extraction directory for -x (default: ./<archive name without extension>)"
+            },
+            {
+              "name": "-x, --extract <file>",
+              "desc": "Extract a .7z/.zip archive, prompting for a password when encrypted"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

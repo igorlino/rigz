@@ -1,0 +1,44 @@
+[
+  {
+    "key": "1password",
+    "id": "aeblfdkhhhdcdjpifhhbdiojplfjncoa",
+    "category": "security",
+    "recommended": true,
+    "description": "The official 1Password password manager integration"
+  },
+  {
+    "key": "requestflow-pro",
+    "id": "cfgjehpalgepkcfekgjgmklehchiidgi",
+    "category": "dev",
+    "recommended": false,
+    "description": "Intercept and modify HTTP requests and headers"
+  },
+  {
+    "key": "clutter-free",
+    "id": "iipjdmnoigaobkamfhnojmglcdbnfaaf",
+    "category": "productivity",
+    "recommended": false,
+    "description": "Prevent and close duplicate tabs to keep your browser tidy"
+  },
+  {
+    "key": "wave",
+    "id": "jbbplnpkjmmeebjpijfedlgcdilocofh",
+    "category": "a11y",
+    "recommended": false,
+    "description": "Evaluate web accessibility issues directly in the browser"
+  },
+  {
+    "key": "json-formatter",
+    "id": "bcjindcccaagfpapjjmafapmmgkkhgoa",
+    "category": "dev",
+    "recommended": true,
+    "description": "Format, highlight, and beautifully display JSON data"
+  },
+  {
+    "key": "react-devtools",
+    "id": "fmkadmapgofadopljbjfkapdkoienihi",
+    "category": "dev",
+    "recommended": false,
+    "description": "Inspect React component hierarchies in Chrome Developer Tools"
+  }
+]

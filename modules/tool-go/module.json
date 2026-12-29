@@ -1,0 +1,35 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-go",
+  "groups": {
+    "tool": {
+      "commands": {
+        "go": {
+          "desc": "Verify or install Go toolchain, GOPATH/GOBIN setup, and Go developer tools (govulncheck)",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Verify Go installation, GOPATH/bin in PATH, and govulncheck (default action)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install Go and govulncheck via Homebrew if missing"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "With -r: print what would be written"
+            },
+            {
+              "name": "-r, --registry",
+              "desc": "Write the registry and credential files for Go that a module of an overlay brings"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

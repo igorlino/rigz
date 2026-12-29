@@ -1,0 +1,84 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "sec-audit",
+  "requires": [
+    "sec-distrust",
+    "tool-vscode"
+  ],
+  "timeout": {
+    "check": 90
+  },
+  "groups": {
+    "sec": {
+      "commands": {
+        "audit": {
+          "desc": "Run local security audits: ecosystem dependencies, git secrets, workstation hygiene, TLS/CA trust, and macOS posture",
+          "args": [
+            {
+              "name": "-a, --all",
+              "desc": "Run every audit scope (default action)"
+            },
+            {
+              "name": "-d, --deps",
+              "desc": "Run native ecosystem dependency audits (npm/pnpm/yarn, govulncheck, pip-audit/uv, cargo audit) and zizmor on GitHub Actions"
+            },
+            {
+              "name": "-f, --fix",
+              "desc": "Auto-remediate vulnerable dependencies or workstation file permissions (chmod 600/700)"
+            },
+            {
+              "name": "-g, --secrets",
+              "desc": "Scan git working tree and commit history for leaked secrets (gitleaks / regex fallback; alias: --git)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install recommended audit tools via Homebrew (gitleaks, govulncheck, zizmor)"
+            },
+            {
+              "name": "-j, --json",
+              "desc": "Emit structured JSON report"
+            },
+            {
+              "name": "-m, --macos",
+              "desc": "Verify FileVault, Application Firewall, Gatekeeper, and SIP"
+            },
+            {
+              "name": "-s, --scope <scope>",
+              "desc": "Run one audit scope (aliases: git=secrets, workstation=perms, actions=deps)",
+              "values": [
+                "all",
+                "deps",
+                "secrets",
+                "perms",
+                "tls",
+                "macos"
+              ]
+            },
+            {
+              "name": "-t, --tls",
+              "desc": "Audit TLS verification bypasses (env/dotfiles), CA bundles, and compromised CA distrust"
+            },
+            {
+              "name": "-w, --perms",
+              "desc": "Audit workstation credential permissions (0600), SSH keys, and shell config token leaks (alias: --workstation)"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just sec audit -s perms -f",
+          "desc": "Audit and auto-fix sensitive credential file permissions (chmod 600/700)"
+        },
+        {
+          "cmd": "just sec audit -t -j",
+          "desc": "Audit TLS verification bypasses and CA trust stores and emit JSON"
+        }
+      ]
+    }
+  }
+}

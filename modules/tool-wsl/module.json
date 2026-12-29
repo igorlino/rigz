@@ -1,0 +1,68 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-wsl",
+  "os": [
+    "linux"
+  ],
+  "groups": {
+    "tool": {
+      "commands": {
+        "wsl": {
+          "desc": "Check, apply, or bootstrap WSL2 / Ubuntu developer defaults (wsl.conf, .wslconfig, browser shims, zsh, Linuxbrew), back up / restore the WSL home, or bootstrap a fresh Windows host",
+          "args": [
+            {
+              "name": "-a, --apply",
+              "desc": "Apply WSL2 developer defaults (browser shims, ~/.zshrc PATH/brew, wsl.conf)"
+            },
+            {
+              "name": "-B, --backup",
+              "desc": "Archive the WSL home (ssh, git, shell, agent configs) plus repo/apt/brew manifests and bootstrap.ps1 to the Windows host"
+            },
+            {
+              "name": "-b, --bootstrap",
+              "desc": "Install Ubuntu apt prerequisites (zsh, build-essential, bwrap), Linuxbrew, just, and set zsh"
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Show current WSL2 / Ubuntu developer posture (default action)"
+            },
+            {
+              "name": "-d, --dest <dir>",
+              "desc": "With --backup, write archives to this directory (default: <Windows profile>/wtoolz-backup)"
+            },
+            {
+              "name": "-D, --distro <distro>",
+              "desc": "With --restore of a full .tar, the imported distro name (default: Ubuntu-restored)"
+            },
+            {
+              "name": "-f, --full",
+              "desc": "With --backup, also run wsl.exe --export for a full distro image"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-R, --restore <file>",
+              "desc": "Restore a --backup .tar.gz into $HOME and clone missing repos, or wsl --import a full .tar"
+            },
+            {
+              "name": "-W, --win-bootstrap",
+              "desc": "Stage and run bootstrap/bootstrap.ps1 elevated on the Windows host (WSL, features, apps, fonts)"
+            },
+            {
+              "name": "-w, --wslconfig",
+              "desc": "Add missing recommended keys to the Windows %UserProfile%\\.wslconfig (never overwrites existing keys)"
+            }
+          ],
+          "os": [
+            "linux"
+          ],
+          "tags": [
+            "needs-sudo"
+          ]
+        }
+      }
+    }
+  }
+}

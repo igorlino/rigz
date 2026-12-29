@@ -1,0 +1,4 @@
+/rigz
+/dist/
+# Local list of names that must never enter this repository: see scripts/check-names.sh.
+/.private-names

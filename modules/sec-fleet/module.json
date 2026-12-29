@@ -1,0 +1,70 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "sec-fleet",
+  "groups": {
+    "sec": {
+      "commands": {
+        "fleet": {
+          "desc": "Scan local workspace repositories by git remote filter, language stack, or regex pattern",
+          "args": [
+            {
+              "name": "-a, --all",
+              "desc": "Include repositories with zero matches in output"
+            },
+            {
+              "name": "-D, --domain <substr>",
+              "desc": "Filter repositories by git remote URL substring or GitHub owner/org"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-j, --json",
+              "desc": "Emit structured JSON array (compact, token-efficient for agents)"
+            },
+            {
+              "name": "-l, --lang <stack>",
+              "desc": "Filter or scan by language/ecosystem",
+              "values": [
+                "python",
+                "node",
+                "go",
+                "java",
+                "rust",
+                "terraform",
+                "docker"
+              ]
+            },
+            {
+              "name": "-m, --markdown",
+              "desc": "Emit structured Markdown assessment report"
+            },
+            {
+              "name": "-p, --pattern <regex>",
+              "desc": "Search tracked files across fleet repos with git grep -E"
+            },
+            {
+              "name": "-R, --remote",
+              "desc": "Compare local clones against GitHub repositories via gh CLI"
+            },
+            {
+              "name": "-r, --root <dir>",
+              "desc": "Root workspace directory to scan (default: current directory $PWD)"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just sec fleet -l node -m",
+          "desc": "Scan workspace Node.js repositories and output a Markdown report"
+        },
+        {
+          "cmd": "just sec fleet -p TODO -j",
+          "desc": "Search tracked files across fleet repositories and emit compact JSON"
+        }
+      ]
+    }
+  }
+}

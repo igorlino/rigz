@@ -1,0 +1,37 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-docker",
+  "os": [
+    "linux"
+  ],
+  "groups": {
+    "tool": {
+      "commands": {
+        "docker": {
+          "desc": "Check or enable Docker Desktop WSL integration for the current WSL2 distro",
+          "args": [
+            {
+              "name": "-a, --apply",
+              "desc": "Enable Docker Desktop WSL integration for this distro in the settings file"
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Verify Docker Desktop settings list this distro and the daemon is reachable (default action)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-r, --restart",
+              "desc": "With --apply, quit and relaunch Docker Desktop so the change takes effect"
+            }
+          ],
+          "os": [
+            "linux"
+          ]
+        }
+      }
+    }
+  }
+}

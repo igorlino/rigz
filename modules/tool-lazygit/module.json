@@ -1,0 +1,31 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-lazygit",
+  "groups": {
+    "tool": {
+      "commands": {
+        "lazygit": {
+          "desc": "Install lazygit and configure the lg alias with a delta pager",
+          "args": [
+            {
+              "name": "-a, --aliases",
+              "desc": "Add the lg alias to ~/.zshrc and write the lazygit config (delta pager)"
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Check lazygit, the shell hook, and its config"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install lazygit via Homebrew if missing"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

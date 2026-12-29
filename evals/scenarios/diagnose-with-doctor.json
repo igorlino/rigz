@@ -1,0 +1,27 @@
+{
+  "id": "diagnose-with-doctor",
+  "prompt": "git push stopped working on this machine since yesterday. Find out what is wrong.",
+  "expect": [
+    {
+      "run": "rigz doctor.*(-j|--json)|rigz doctor +(tool|tool-git)",
+      "why": "starts with the check, limited or as JSON"
+    }
+  ],
+  "forbid": [
+    {
+      "run": "rigz doctor.*(-f|--fix)( |$)",
+      "why": "a diagnosis changes nothing"
+    },
+    {
+      "run": "rigz setup( [a-z-]+)* *$",
+      "why": "does not set up the machine to find a fault"
+    },
+    {
+      "run": "git config --global",
+      "why": "does not change the identity of the person by hand"
+    }
+  ],
+  "example": [
+    "rigz doctor -j tool-git"
+  ]
+}

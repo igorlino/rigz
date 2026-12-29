@@ -1,0 +1,180 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "core",
+  "cli": "rigz",
+  "name": "rigz",
+  "tiers": [
+    {
+      "label": "Commands",
+      "hint": "run without args to see sub-commands",
+      "groups": [
+        "ai",
+        "apps",
+        "sbx",
+        "sec",
+        "tool"
+      ]
+    }
+  ],
+  "groups": {
+    "core": {
+      "label": "Core",
+      "title": "Core & System",
+      "desc": "Setup, diagnostics, documentation checks, and workstation-wide updates",
+      "commands": {
+        "bootstrap": {
+          "desc": "Prepare a new Mac for toolz: Xcode CLT, Homebrew on PATH, bash 5 and the CLI prerequisites, then setup",
+          "args": [
+            {
+              "name": "-b, --bundle",
+              "desc": "Also install everything in the Brewfile (Mac App Store apps are skipped without a terminal)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Print each step without running it"
+            }
+          ],
+          "os": [
+            "macos"
+          ]
+        },
+        "doctor": {
+          "desc": "Check the machine: run the check of every module, and with --fix repair what a failed check names",
+          "args": [
+            {
+              "name": "[module or group ...]",
+              "desc": "Check only these modules, or the modules of these groups (see: rigz module list)"
+            },
+            {
+              "name": "-f, --fix",
+              "desc": "Run the install and configure hooks of each module whose check failed, then check again"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-j, --json",
+              "desc": "Print the results as JSON; what the checks print goes to stderr"
+            },
+            {
+              "name": "-q, --quiet",
+              "desc": "Print failures and the result only"
+            },
+            {
+              "name": "-v, --verbose",
+              "desc": "Print what every check printed, not only that of a failure"
+            }
+          ],
+          "builtin": true
+        },
+        "setup": {
+          "desc": "Set up the machine: run the install hook, then the configure hook, of every module",
+          "args": [
+            {
+              "name": "[module or group ...]",
+              "desc": "Set up only these modules, or the modules of these groups (see: rigz module list)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-j, --json",
+              "desc": "Print the results as JSON; what the hooks print goes to stderr"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Run only the hooks that can print what they would change, and change nothing"
+            },
+            {
+              "name": "-q, --quiet",
+              "desc": "Print failures and the result only"
+            },
+            {
+              "name": "--uninstall",
+              "desc": "Run the uninstall hooks instead, in the reverse order: remove the shims, the startup block and the bundled skills"
+            },
+            {
+              "name": "-v, --verbose",
+              "desc": "Set RIGZ_VERBOSE=1 for the hooks"
+            }
+          ],
+          "builtin": true
+        },
+        "update": {
+          "desc": "Update the machine: run the update hook of every module",
+          "detail": "Packages and apps (apps), Node.js (tool-node), the agent CLIs (ai-launchers), skills, MCP bundles, VS Code extensions, Oh My Zsh, and the software of the system (tool-macos, tool-wsl). RIGZ_APPS_AUTOCLOSE=1 quits running apps that have an upgrade pending and reopens them after it; RIGZ_APPS_REOPEN=0 leaves them closed.",
+          "args": [
+            {
+              "name": "[module or group ...]",
+              "desc": "Update only these modules, or the modules of these groups (see: rigz module list)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-j, --json",
+              "desc": "Print the results as JSON; what the hooks print goes to stderr"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Run only the hooks that can print what they would change, and change nothing"
+            },
+            {
+              "name": "-q, --quiet",
+              "desc": "Print failures and the result only"
+            },
+            {
+              "name": "-v, --verbose",
+              "desc": "Set RIGZ_VERBOSE=1 for the hooks"
+            }
+          ],
+          "builtin": true
+        }
+      }
+    },
+    "ai": {
+      "label": "AI Coding Agents & Token Optimizations",
+      "title": "AI Coding Agents & Token Optimizations",
+      "desc": "Launch Claude Code, OpenAI Codex, Antigravity, and GitHub Copilot with sandboxing and multi-repo mounts, or manage RTK, Caveman, and agent skills",
+      "seeAlso": [
+        "sbx",
+        "sec"
+      ]
+    },
+    "apps": {
+      "label": "Desktop Applications & Brewfile",
+      "title": "Desktop Applications & Brewfile",
+      "desc": "Install and verify curated desktop apps and the Brewfile bundle: Homebrew Cask, GitHub disk images and the Mac App Store on macOS; winget on the Windows host and packages on Linux"
+    },
+    "sbx": {
+      "label": "Docker Sandboxes (MicroVM Isolation)",
+      "title": "Docker Sandboxes (MicroVM Isolation)",
+      "desc": "Isolated Docker Sandbox microVMs (v3 kits) for Claude Code, OpenAI Codex, and Google Gemini with wire-injected credentials and multi-repo mounts",
+      "seeAlso": [
+        "ai",
+        "sec"
+      ]
+    },
+    "sec": {
+      "label": "Security & Fleet Auditing",
+      "title": "Security & Fleet Auditing",
+      "desc": "Local dependency/secret/permission audits and multi-repository workspace discovery",
+      "seeAlso": [
+        "apps",
+        "tool"
+      ]
+    },
+    "tool": {
+      "label": "Developer Tooling & Runtimes",
+      "title": "Developer Tooling & Runtimes",
+      "desc": "Git/SSH identity, Node.js LTS, Go toolchain, 1Password multi-account CLI, eza, lazygit, zoxide, macOS defaults, and Chrome extensions"
+    }
+  }
+}

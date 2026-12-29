@@ -1,0 +1,182 @@
+[
+  {
+    "key": "amphetamine",
+    "source": "mas",
+    "package": "937984704",
+    "bundle": "Amphetamine.app",
+    "category": "utility",
+    "recommended": true,
+    "description": "Keep Mac awake via menu bar triggers and timers"
+  },
+  {
+    "key": "alt-tab",
+    "source": "cask",
+    "package": "alt-tab",
+    "bundle": "AltTab.app",
+    "category": "productivity",
+    "recommended": true,
+    "description": "Windows-style alt-tab window switcher with previews"
+  },
+  {
+    "key": "betterdisplay",
+    "source": "cask",
+    "package": "betterdisplay",
+    "bundle": "BetterDisplay.app",
+    "category": "utility",
+    "recommended": true,
+    "description": "Display management, HiDPI scaling, and brightness control"
+  },
+  {
+    "key": "peazip",
+    "source": "dmg",
+    "package": "peazip/PeaZip",
+    "bundle": "PeaZip.app",
+    "category": "utility",
+    "recommended": true,
+    "description": "Cross-platform archive manager with Finder Quick Actions",
+    "hooks": {
+      "install": "peazip-quick-actions",
+      "uninstall": "peazip-quick-actions",
+      "check": "peazip-quick-actions"
+    },
+    "default_handler": {
+      "bundle_id": "com.peazip.peazip",
+      "utis": [
+        "public.zip-archive",
+        "org.7-zip.7-zip-archive",
+        "public.tar-archive",
+        "org.gnu.gnu-zip-archive",
+        "org.gnu.gnu-zip-tar-archive",
+        "public.bzip2-archive",
+        "org.tukaani.xz-archive"
+      ],
+      "extensions": [
+        "zip",
+        "7z",
+        "tar",
+        "gz",
+        "tgz",
+        "bz2",
+        "xz"
+      ]
+    },
+    "download": {
+      "version": "11.5.0",
+      "files": {
+        "macos/arm64": {
+          "url": "https://github.com/peazip/PeaZip/releases/download/11.5.0/peazip-11.5.0.DARWIN.aarch64.dmg",
+          "sha256": "1c1bb33df03f4757bb7f15af1a3256e87183af5e141657e5b815bbf54babbc07",
+          "size": 25047241
+        },
+        "macos/amd64": {
+          "url": "https://github.com/peazip/PeaZip/releases/download/11.5.0/peazip-11.5.0.DARWIN.x86_64.dmg",
+          "sha256": "52678f5ad02e7af20de1f55da322fa2888faa4469c3571b151afa0437cca43c1",
+          "size": 25924214
+        }
+      }
+    }
+  },
+  {
+    "key": "rectangle",
+    "source": "cask",
+    "package": "rectangle",
+    "bundle": "Rectangle.app",
+    "category": "productivity",
+    "recommended": true,
+    "description": "Move and resize windows in macOS using keyboard shortcuts",
+    "hooks": {
+      "install": "rectangle-launch-at-login"
+    }
+  },
+  {
+    "key": "telegram",
+    "source": "cask",
+    "package": "telegram",
+    "bundle": "Telegram.app",
+    "category": "communication",
+    "recommended": true,
+    "description": "Fast, secure desktop messaging app"
+  },
+  {
+    "key": "spotify",
+    "source": "cask",
+    "package": "spotify",
+    "bundle": "Spotify.app",
+    "category": "media",
+    "recommended": true,
+    "description": "Music and podcast streaming client"
+  },
+  {
+    "key": "coteditor",
+    "source": "cask",
+    "package": "coteditor",
+    "bundle": "CotEditor.app",
+    "category": "dev",
+    "recommended": true,
+    "description": "Lightweight native macOS plain-text and code editor"
+  },
+  {
+    "key": "docker",
+    "source": "cask",
+    "package": "docker-desktop",
+    "bundle": "Docker.app",
+    "category": "dev",
+    "recommended": true,
+    "description": "Docker Desktop container runtime and engine"
+  },
+  {
+    "key": "ghostty",
+    "source": "cask",
+    "package": "ghostty",
+    "bundle": "Ghostty.app",
+    "category": "dev",
+    "recommended": true,
+    "description": "Fast, GPU-accelerated native terminal emulator"
+  },
+  {
+    "key": "gitkraken",
+    "source": "cask",
+    "package": "gitkraken",
+    "bundle": "GitKraken.app",
+    "category": "dev",
+    "recommended": true,
+    "description": "Visual Git GUI client with commit graph and merge tools"
+  },
+  {
+    "key": "vscode",
+    "source": "cask",
+    "package": "visual-studio-code",
+    "bundle": "Visual Studio Code.app",
+    "category": "dev",
+    "recommended": true,
+    "description": "Visual Studio Code editor"
+  },
+  {
+    "key": "mdhero",
+    "source": "cask",
+    "package": "mdhero",
+    "bundle": "MDHero.app",
+    "category": "dev",
+    "recommended": true,
+    "description": "Cross-platform Markdown viewer and editor",
+    "default_handler": {
+      "bundle_id": "com.mdhero.app",
+      "utis": [
+        "net.daringfireball.markdown"
+      ],
+      "extensions": [
+        "md",
+        "markdown"
+      ]
+    }
+  },
+  {
+    "key": "sourcegit",
+    "source": "cask",
+    "package": "sourcegit",
+    "bundle": "SourceGit.app",
+    "category": "dev",
+    "recommended": false,
+    "description": "Open source (MIT) Git GUI client with commit graph; gik -c sourcegit opens a repo in it"
+  }
+]

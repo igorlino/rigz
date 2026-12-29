@@ -1,0 +1,48 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "ai-rtk",
+  "groups": {
+    "ai": {
+      "commands": {
+        "rtk": {
+          "desc": "Install, configure, or remove rtk and AI agent hooks (Claude, Codex, Antigravity, Copilot)",
+          "args": [
+            {
+              "name": "-d, --disable-telemetry",
+              "desc": "Disable rtk telemetry via config.toml and ~/.zshrc"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install rtk via Homebrew (or official script) if missing"
+            },
+            {
+              "name": "-S, --setup",
+              "desc": "Configure AI agent hooks (Claude Code, Codex, Antigravity, Copilot) via rtk init -g"
+            },
+            {
+              "name": "-s, --status",
+              "desc": "Show rtk version, telemetry status, and token savings"
+            },
+            {
+              "name": "-u, --uninstall",
+              "desc": "Remove rtk binary, agent hooks, telemetry config, and shell settings"
+            }
+          ],
+          "tags": [
+            "needs-sudo"
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just ai rtk -i -S -d",
+          "desc": "Install rtk, wire Claude/Codex/Antigravity hooks, and disable telemetry"
+        }
+      ]
+    }
+  }
+}

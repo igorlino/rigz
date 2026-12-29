@@ -1,0 +1,83 @@
+# shellcheck shell=bash
+# lib/platform.sh — the one place that asks which system this is.
+#
+# A script asks these functions and never calls uname itself, so that the words for a system
+# are the same everywhere (the words of the `os` field: macos, linux) and a test can set them.
+# WSL2 is linux; platform_is_wsl says that a Windows host is behind it.
+#
+# RIGZ_PLATFORM_OS (macos or linux), RIGZ_PLATFORM_ARCH (amd64 or arm64) and RIGZ_PLATFORM_WSL
+# (1 or 0) replace the probes, for tests only.
+# This file must parse and run under bash 3.2: the bootstrap sources it.
+
+# Prints macos or linux. Fails on any other system, with nothing printed.
+platform_os() {
+    if [ -n "${RIGZ_PLATFORM_OS:-}" ]; then
+        printf '%s\n' "$RIGZ_PLATFORM_OS"
+        return 0
+    fi
+    case "$(uname -s)" in
+        Darwin) echo macos ;;
+        Linux) echo linux ;;
+        *) return 1 ;;
+    esac
+}
+
+platform_is_macos() {
+    [ "$(platform_os 2>/dev/null)" = macos ]
+}
+
+platform_is_linux() {
+    [ "$(platform_os 2>/dev/null)" = linux ]
+}
+
+# True inside WSL: Linux with a Windows host.
+platform_is_wsl() {
+    if [ -n "${RIGZ_PLATFORM_WSL:-}" ]; then
+        [ "$RIGZ_PLATFORM_WSL" = 1 ]
+        return
+    fi
+    platform_is_linux || return 1
+    [ -n "${WSL_DISTRO_NAME:-}" ] || [ -n "${WSL_INTEROP:-}" ] && return 0
+    local version=""
+    # Read first: grep -q on a file is safe, but /proc/version can be missing.
+    [ -r /proc/version ] && version="$(cat /proc/version 2>/dev/null || true)"
+    case "$version" in
+        *[Mm]icrosoft* | *WSL*) return 0 ;;
+    esac
+    return 1
+}
+
+# Prints amd64 or arm64, the words of Go and of the release archives. Fails on any other machine.
+platform_arch() {
+    if [ -n "${RIGZ_PLATFORM_ARCH:-}" ]; then
+        printf '%s\n' "$RIGZ_PLATFORM_ARCH"
+        return 0
+    fi
+    case "$(uname -m)" in
+        x86_64 | amd64) echo amd64 ;;
+        aarch64 | arm64) echo arm64 ;;
+        *) return 1 ;;
+    esac
+}
+
+# Prints the folder where a program keeps its cache when it follows the custom of the system:
+# ~/Library/Caches on macOS, XDG_CACHE_HOME or ~/.cache on Linux.
+platform_cache_home() {
+    if platform_is_macos; then
+        printf '%s\n' "$HOME/Library/Caches"
+    else
+        printf '%s\n' "${XDG_CACHE_HOME:-$HOME/.cache}"
+    fi
+}
+
+# Prints the folder where a program keeps its settings when it follows the custom of the system:
+# XDG_CONFIG_HOME when set, else ~/Library/Application Support on macOS and ~/.config on Linux.
+platform_config_home() {
+    if [ -n "${XDG_CONFIG_HOME:-}" ]; then
+        printf '%s\n' "$XDG_CONFIG_HOME"
+    elif platform_is_macos; then
+        printf '%s\n' "$HOME/Library/Application Support"
+    else
+        printf '%s\n' "$HOME/.config"
+    fi
+}

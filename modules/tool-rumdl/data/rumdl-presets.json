@@ -1,0 +1,17 @@
+{
+  "$comment": "Rule presets for `rigz tool rumdl -p`. enable/disable map to rumdl's --enable/--disable. `just check` lints with .rumdl.toml, which must keep every rule of the links preset on (modules/tool-rumdl/tests/test-tool-rumdl.sh checks this).",
+  "presets": {
+    "links": {
+      "desc": "broken links only: dead relative links, bad anchors, broken reference links",
+      "enable": ["MD011", "MD042", "MD051", "MD052", "MD053", "MD057"]
+    },
+    "style": {
+      "desc": "markdownlint-compatible defaults without the line-length rule",
+      "disable": ["MD013"]
+    },
+    "all": {
+      "desc": "every rule rumdl has, including its own extras",
+      "enable": ["all"]
+    }
+  }
+}

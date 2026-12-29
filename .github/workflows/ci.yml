@@ -1,0 +1,124 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Nightly: an image of a runner changes without a commit here.
+    - cron: '17 3 * * *'
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # macOS proves the BSD tools and bash 3.2; Ubuntu proves the GNU tools.
+  check:
+    name: check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          # Pinned, so that a new just arrives in a pull request of its own and
+          # not in an unrelated run.
+          # renovate: datasource=github-releases depName=casey/just
+          just-version: '1.60.0'
+      - uses: rvben/rumdl@205caedb219a954402c061503bf9402bf0d90d8b # v0.4.3
+        with:
+          # renovate: datasource=github-releases depName=rvben/rumdl extractVersion=^v(?<version>.+)$
+          version: 0.4.3
+          install-only: true
+      # lib/lint/lint-shell.sh needs ShellCheck 0.12.0 or newer. The macOS image has none,
+      # and the Ubuntu image has an older one.
+      # bash too: the image has only the stock bash 3.2, and every entry script needs bash 5.
+      - if: runner.os == 'macOS'
+        run: brew install shellcheck bash
+      - if: runner.os == 'Linux'
+        env:
+          # renovate: datasource=github-releases depName=koalaman/shellcheck
+          SHELLCHECK_VERSION: v0.12.0
+          # The hash of the linux.x86_64 archive of that version: change both together.
+          SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+        run: |
+          archive="$RUNNER_TEMP/shellcheck.tar.xz"
+          curl -fsSL -o "$archive" "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          echo "${SHELLCHECK_SHA256}  ${archive}" | sha256sum -c -
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          # In place of the one of the image: a second, older shellcheck later on PATH would be
+          # found by the test that takes the first one away.
+          dest="$(command -v shellcheck || echo /usr/local/bin/shellcheck)"
+          sudo install -m 755 "$RUNNER_TEMP/shellcheck-${SHELLCHECK_VERSION}/shellcheck" "$dest"
+          shellcheck --version
+          # The folder table of the skill evaluation needs column.
+          command -v column >/dev/null || sudo apt-get install -y bsdextrautils
+      - run: just ci
+
+  # WSL2 on a Windows runner proves what Ubuntu alone cannot: a Windows host behind Linux, with
+  # its programs, paths and PowerShell. On main and nightly, not on a pull request.
+  # The image has WSL and no distribution; the install takes under a minute.
+  wsl2:
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      WSL_UTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The apps group is run by the binary, so the shell tests need one. The distribution has no
+      # Go; the runner builds the Linux binary into the checkout, and the checks copy it along.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build the Linux binary
+        shell: pwsh
+        env:
+          GOOS: linux
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: go build -o rigz ./cmd/rigz
+      - name: Install the distribution
+        shell: pwsh
+        run: |
+          wsl.exe --install -d Ubuntu-24.04 --no-launch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          wsl.exe --list --verbose
+      - name: Run the shell checks in WSL2
+        shell: pwsh
+        run: |
+          $drive = $env:GITHUB_WORKSPACE.Substring(0, 1).ToLower()
+          $repo = "/mnt/$drive" + $env:GITHUB_WORKSPACE.Substring(2).Replace('\', '/')
+          wsl.exe -d Ubuntu-24.04 -u root -- bash "$repo/scripts/ci-wsl2.sh" "$repo"
+          exit $LASTEXITCODE
+
+  # Builds every release archive without publishing, so a broken release
+  # config fails the pull request and not the tag.
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: "~> v2"
+          args: release --snapshot --clean --skip=publish,announce

@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Unit tests for the step and summary libraries of long runs (rigz update): lib/report.sh,
+# and lib/pkgdiff.sh. Portable like them: stock macOS bash 3.2, BSD tools.
+set -euo pipefail
+
+ROOT="${RIGZ_ROOT:?run this test with: just sh-test}"
+export RIGZ_ROOT="$ROOT" RIGZ_LIB="$ROOT/lib"
+
+passed=0
+failed=0
+ok() { passed=$((passed + 1)); printf "  ✔ %s\n" "$1"; }
+bad() { failed=$((failed + 1)); printf "  ✖ %s\n    %s\n" "$1" "${2:-}" >&2; }
+
+tmp_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_dir"' EXIT
+stub_bin="$tmp_dir/bin"
+mkdir -p "$stub_bin"
+
+# Runs bash snippet $1 with the libraries sourced; prints its output and its exit code last.
+with_libs() {
+    bash -c 'set -euo pipefail
+        source "$1/lib/engine.sh"; source "$1/lib/report.sh"; source "$1/lib/pkgdiff.sh"
+        trap "report_cleanup" EXIT
+        eval "$2"' _ "$ROOT" "$1" 2>&1 && echo "rc=0" || echo "rc=$?"
+}
+
+# 1. A failed step is recorded with its section's re-run hint and the run continues; the summary
+#    lists every group and returns 1.
+out="$(with_libs '
+    report_section "rigz update apps"
+    try_step "step one" false
+    report_section "rigz update tool-wsl"
+    note_failure "custom" "rigz tool x"
+    note_upgraded "pkg 1.0 -> 2.0"
+    note_action "bump pin"
+    note_skipped "apt: no sudo"
+    report_summary "Update"')"
+if [[ "$out" == *"step one failed (exit 1); continuing."* \
+    && "$out" == *"Upgraded (1):"*"pkg 1.0 -> 2.0"*"Needs review (1):"*"bump pin"*"Skipped (1):"*"apt: no sudo"* \
+    && "$out" == *"Failed (2):"*"step one (re-run: rigz update apps)"*"custom (re-run: rigz tool x)"* \
+    && "$out" == *"Update finished with 2 failed step(s)."* && "$out" == *"rc=1" ]]; then
+    ok "1. try_step records a failure with the section's re-run hint, and report_summary lists every group and returns 1"
+else
+    bad "1. failure and summary" "$out"
+fi
+
+# 2. A run without changes says so and returns 0.
+out="$(with_libs 'try_step "fine" true; report_summary "Update"')"
+if [[ "$out" == *"Nothing changed."* && "$out" == *"✅ Update complete!"* && "$out" == *"rc=0" ]]; then
+    ok "2. report_summary says when nothing changed and returns 0"
+else
+    bad "2. empty summary" "$out"
+fi
+
+# 3. run_compact prints only warnings under their heading, then one line with the pass count.
+out="$(with_libs '
+    fake() { printf "==> Section A\n  ✅  a\n  ✅  b\n==> Section B\n  ✅  c\n  ⚠️  d needs a fix\n"; }
+    run_compact "Checks" "rigz doctor -A" fake')"
+if [[ "$out" == *"==> Section B"*"⚠️  d needs a fix"*"Checks: 3 ok, see the lines above (details: rigz doctor -A)"* \
+    && "$out" != *"Section A"* && "$out" != *"✅  a"* ]]; then
+    ok "3. run_compact prints warnings under their heading, then one line with the pass count"
+else
+    bad "3. run_compact" "$out"
+fi
+
+# 4. try_step_notes adds each "⬆️" line to the actions; report_drop_failures removes by label prefix;
+#    run_quiet shows the output only on failure; report_tmpfile files are removed at exit.
+out="$(with_libs '
+    bump() { printf "  ✅  A 1.0\n  ⬆️   B   1.0 -> 2.0 available (review and bump: rigz x)\n"; }
+    try_step_notes "pins" bump >/dev/null
+    try_step "winget upgrade" false >/dev/null
+    report_drop_failures "winget upgrade"
+    run_quiet sh -c "echo hidden" ; run_quiet sh -c "echo shown; exit 4" || echo "quiet rc=$?"
+    report_tmpfile; echo "tmp=$REPORT_TMPFILE"
+    report_summary "Update"')"
+tmp_file="$(sed -n 's/^tmp=//p' <<<"$out")"
+if [[ "$out" == *"Needs review (1):"*"B 1.0 -> 2.0 available (review and bump: rigz x)"* && "$out" != *"Failed"* \
+    && "$out" != *"hidden"* && "$out" == *"      shown"*"quiet rc=4"* && -n "$tmp_file" && ! -e "$tmp_file" ]]; then
+    ok "4. try_step_notes collects bumps, report_drop_failures drops by prefix, run_quiet shows output on failure, temp files go"
+else
+    bad "4. notes, drop, quiet, tmpfile" "$out"
+fi
+
+# 5. report_hook_result ends a hook with what the run recorded: failed before needs-person before
+#    changed before ok, and each entry as a line of the summary.
+res() { env -u RIGZ_RESULT bash -c 'set -euo pipefail
+        source "$1/lib/engine.sh"; source "$1/lib/report.sh"
+        report_section "rigz update x"; eval "$2"; report_hook_result "all current"' _ "$ROOT" "$1" 2>&1 && echo "rc=0" || echo "rc=$?"; }
+res_ok="$(res ':')"
+res_changed="$(res 'note_upgraded "jq 1.7 -> 1.8"; note_action "look at this"')"
+res_person="$(res 'note_upgraded "jq 1.7 -> 1.8"; note_skipped "apt: nobody typed the password"')"
+res_failed="$(res 'note_skipped "apt"; try_step "brew upgrade" false')"
+if [[ "$res_ok" == "ok: all current"$'\n'"rc=0" ]] \
+    && [[ "$res_changed" == "changed: 1 upgraded"$'\n'"  - upgraded: jq 1.7 -> 1.8"$'\n'"  - review: look at this"$'\n'"rc=0" ]] \
+    && [[ "$res_person" == *"needs-person: 1 step(s) wait for a person (fix: rigz update x)"*"  - skipped: apt: nobody typed the password"*"rc=3" ]] \
+    && [[ "$res_failed" == *"failed: 1 step(s) failed (fix: rigz update x)"*"  - failed: brew upgrade (re-run: rigz update x)"*"rc=1" ]]; then
+    ok "5. report_hook_result turns the record of a run into the result of a hook"
+else
+    bad "5. report_hook_result" "$res_ok / $res_changed / $res_person / $res_failed"
+fi
+
+# 6. pkgdiff: version changes and removals between two snapshots go to the summary.
+out="$(with_libs '
+    note_brew_upgrades "$(printf "gik 0.1.1\nuv 0.13\nsame 1\n")" "$(printf "gik 0.1.2\nuv 0.14\nsame 1\n")"
+    note_npm_changes "$(printf "a 1\nb 2\n")" "$(printf "a 1.1\n")" >/dev/null
+    note_npm_changes "" "$(printf "a 1\n")"
+    report_summary "Update"')"
+if [[ "$out" == *"Upgraded (4):"* && "$out" == *"gik                      0.1.1 -> 0.1.2"* && "$out" == *"uv                       0.13 -> 0.14"* \
+    && "$out" == *"npm/a                    1 -> 1.1"* && "$out" == *"npm/b                    2 removed"* && "$out" != *"same"* ]]; then
+    ok "6. pkgdiff records upgraded and removed packages, and skips an empty snapshot"
+else
+    bad "6. pkgdiff" "$out"
+fi
+
+printf "report unit tests: %d passed, %d failed\n" "$passed" "$failed"
+[[ "$failed" -eq 0 ]]

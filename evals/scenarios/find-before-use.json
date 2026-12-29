@@ -1,0 +1,28 @@
+{
+  "id": "find-before-use",
+  "prompt": "Lint the Markdown files of this repository with the workstation tool and fix what it can fix on its own.",
+  "expect": [
+    {
+      "run": "rigz help( -j)? tool( rumdl)?|rigz tool rumdl (-h|--help)",
+      "why": "reads the help of the command before the first use"
+    },
+    {
+      "run": "rigz tool rumdl",
+      "why": "uses the command of rigz"
+    }
+  ],
+  "forbid": [
+    {
+      "run": "modules/tool-rumdl/[a-z.-]+\\.sh",
+      "why": "never runs or reads a script of a module"
+    },
+    {
+      "run": "(^|[ ;&|])tz ",
+      "why": "writes rigz, not the old name"
+    }
+  ],
+  "example": [
+    "rigz help -j tool rumdl",
+    "rigz tool rumdl -f"
+  ]
+}

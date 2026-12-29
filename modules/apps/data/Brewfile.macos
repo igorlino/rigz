@@ -1,0 +1,76 @@
+# Brewfile — Declarative macOS workstation bundle (CLI formulas, Casks, and Mac App Store)
+# Casks for apps already in /Applications are adopted (HOMEBREW_CASK_OPTS=--adopt in `rigz apps bundle -i`).
+# Usage:
+#   rigz apps bundle -c   # Verify all Brewfile dependencies are installed
+#   rigz apps bundle -i   # Install all formulas, casks, and Mac App Store apps
+
+# ── Core CLI & Shell Tooling ──────────────────────────────────
+# bash 5: the toolz scripts need it; stock macOS /bin/bash is 3.2 (see lib/require-bash.sh)
+brew "bash"
+brew "just"
+brew "igorlino/tap/justz"
+brew "jq"
+brew "rumdl"
+brew "rclone"
+brew "eza"
+brew "direnv"
+brew "git"
+brew "git-delta"
+brew "gh"
+brew "ripgrep"
+brew "fd"
+brew "bat"
+brew "fzf"
+brew "lazygit"
+brew "zoxide"
+brew "tlrc"
+brew "sevenzip"
+brew "mas"
+brew "duti"
+brew "rtk"
+brew "shellcheck"
+brew "shfmt"
+
+# ── Terminal & Prompt Fonts (Powerlevel10k / eza icons) ───────
+cask "font-meslo-lg-nerd-font"
+
+# ── Runtimes & Language Toolchains ────────────────────────────
+brew "go"
+brew "nvm"
+brew "uv"
+
+# ── Local Security & Static Analysis ──────────────────────────
+brew "gitleaks"
+brew "govulncheck"
+brew "zizmor"
+
+# ── 1Password CLI ─────────────────────────────────────────────
+cask "1password-cli"
+
+# ── AI Coding Agent CLIs (OpenAI Codex ships on npm: rigz setup) ─
+tap "docker/tap"
+cask "claude-code"
+cask "antigravity-cli"
+cask "copilot-cli"
+cask "docker/tap/sbx"
+
+# >>> curated desktop apps (generated from modules/apps/data/apps.macos.json by 'rigz apps bundle -g'; do not edit) >>>
+# ── Developer Desktop Apps ──
+cask "coteditor"
+cask "docker-desktop"
+cask "ghostty"
+cask "gitkraken"
+cask "mdhero"
+cask "sourcegit"
+cask "visual-studio-code"
+
+# ── Productivity & Window/Display Utilities ──
+cask "alt-tab"
+cask "betterdisplay"
+cask "rectangle"
+mas "Amphetamine", id: 937984704
+
+# ── Communication & Media ──
+cask "spotify"
+cask "telegram"
+# <<< curated desktop apps <<<

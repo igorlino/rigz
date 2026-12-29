@@ -1,0 +1,339 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "sbx",
+  "requires": [
+    "ai-skills"
+  ],
+  "groups": {
+    "sbx": {
+      "commands": {
+        "build": {
+          "desc": "Build the local v3 AI sandbox kit image to validate descriptor and Dockerfile",
+          "args": [
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Print the docker buildx command without executing"
+            },
+            {
+              "name": "-t, --tag <image:tag>",
+              "desc": "Override target image tag (default: local/ai-sandbox:latest)"
+            },
+            {
+              "name": "-u, --update-pins",
+              "desc": "Bump the pinned Codex, Copilot, Antigravity, and RTK versions in the kit Dockerfile, then prebuild the image"
+            }
+          ]
+        },
+        "clean": {
+          "desc": "Remove the Docker Sandbox for the current repository and free its 10 GiB volume",
+          "args": [
+            {
+              "name": "-a, --agent <agent>",
+              "desc": "Agent sandbox to remove",
+              "values": [
+                "claude",
+                "codex",
+                "agy",
+                "copilot",
+                "all"
+              ]
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Print sbx rm commands without executing"
+            }
+          ]
+        },
+        "doctor": {
+          "desc": "Check Docker Sandbox host prerequisites, OCI buildx capability, sbx diagnose, and network policy",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Run all Docker Sandbox prerequisite checks (default action)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install the user-space sbx CLI and microVM runtime into ~/.docker/sbx and ~/.local/bin/sbx"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Print install/uninstall commands without executing"
+            },
+            {
+              "name": "-u, --uninstall",
+              "desc": "Remove the user-space sbx installation (~/.docker/sbx and ~/.local/bin/sbx)"
+            }
+          ]
+        },
+        "kit-builder": {
+          "desc": "Create the repo-scoped OCI-capable buildx builder required by v3 sandbox kits",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Check whether the OCI-capable buildx builder exists"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Print buildx commands without executing"
+            }
+          ]
+        },
+        "kvm": {
+          "desc": "Show, grant, or revoke access to /dev/kvm for Docker Sandbox microVMs (a grant lasts until WSL restarts)",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Show who can use /dev/kvm and how (default action); exit 1 without access"
+            },
+            {
+              "name": "-g, --grant",
+              "desc": "Grant this user access until WSL restarts (sudo setfacl; needs the acl package)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "With -g or -r, print the command without running it"
+            },
+            {
+              "name": "-r, --revoke",
+              "desc": "Remove the temporary grant"
+            }
+          ],
+          "os": [
+            "linux"
+          ],
+          "tags": [
+            "needs-sudo"
+          ]
+        },
+        "prune": {
+          "desc": "List stopped Docker Sandboxes across the machine (pass -f, --force to remove them)",
+          "args": [
+            {
+              "name": "-a, --all",
+              "desc": "Include all stopped sandboxes regardless of age"
+            },
+            {
+              "name": "-f, --force",
+              "desc": "Actually remove stopped sandboxes (defaults to --dry-run)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "List stopped sandboxes without removing them (default)"
+            }
+          ]
+        },
+        "run": {
+          "desc": "Start or reconnect to an isolated Docker Sandbox for the current directory (supports multi-repo mounts)",
+          "args": [
+            {
+              "name": "-a, --agent <agent>",
+              "desc": "AI CLI to start inside the sandbox",
+              "values": [
+                "claude",
+                "codex",
+                "agy",
+                "copilot"
+              ]
+            },
+            {
+              "name": "-b, --builtin",
+              "desc": "Use the built-in sbx agent instead of the repo's v3 kit (agy runs Docker's docker.io/sbx/antigravity-kit)"
+            },
+            {
+              "name": "-d, --dir <path[:ro]>",
+              "desc": "Mount an additional repository/directory (repeatable; append :ro for read-only)"
+            },
+            {
+              "name": "-e, --env <KEY=VAL>",
+              "desc": "Pass an environment variable into the sandbox (repeatable)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-H, --host-auth",
+              "desc": "Use credentials held on the host (rigz sbx setup) instead of signing in inside the sandbox (claude without a stored key/token: /login in the VM, OAuth tokens kept on the host)"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Print the resolved sbx run command without executing"
+            },
+            {
+              "name": "-Y, --yolo",
+              "desc": "Skip the agent's permission prompts (the microVM is the boundary; workspace mounts stay writable)"
+            }
+          ]
+        },
+        "setup": {
+          "desc": "Store host-held agent credentials for rigz sbx run -H (wire-injected; never enter the VM)",
+          "args": [
+            {
+              "name": "-a, --agent <agent>",
+              "desc": "Agent to configure",
+              "values": [
+                "claude",
+                "codex",
+                "agy",
+                "copilot"
+              ]
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install the user-space sbx CLI and microVM runtime (~/.docker/sbx + ~/.local/bin/sbx)"
+            },
+            {
+              "name": "-l, --list",
+              "desc": "List stored sbx secrets and pre-approved bindings"
+            },
+            {
+              "name": "-m, --method <method>",
+              "desc": "Credential to store: key (default), token (claude setup-token), oauth (codex ChatGPT sign-in, used with -b), gh (copilot via gh auth token)",
+              "values": [
+                "key",
+                "token",
+                "oauth",
+                "gh"
+              ]
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Print the commands without executing"
+            },
+            {
+              "name": "-r, --ref <op://ref>",
+              "desc": "1Password reference for key/token methods (default per agent and method)"
+            },
+            {
+              "name": "-x, --remove",
+              "desc": "Remove the stored secret and binding for the agent and method"
+            }
+          ]
+        },
+        "stop": {
+          "desc": "Stop the Docker Sandbox for the current repository while preserving its state",
+          "args": [
+            {
+              "name": "-a, --agent <agent>",
+              "desc": "Agent sandbox to stop",
+              "values": [
+                "claude",
+                "codex",
+                "agy",
+                "copilot",
+                "all"
+              ]
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Print sbx stop commands without executing"
+            }
+          ]
+        },
+        "verify": {
+          "desc": "Verify the sandbox kit headlessly (mounts, agent, RTK, Caveman, skills, git identity, network) and the repo sandbox sign-in",
+          "args": [
+            {
+              "name": "-a, --agent <agent>",
+              "desc": "AI CLI agent to verify inside the sandbox",
+              "values": [
+                "claude",
+                "codex",
+                "agy",
+                "copilot"
+              ]
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Print verification commands without executing"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just sbx build -u -n",
+          "desc": "Preview bumping the sandbox's pinned agent and RTK versions to the latest releases"
+        },
+        {
+          "cmd": "just sbx clean -a agy -n",
+          "desc": "Preview removing the current repository's Antigravity Docker Sandbox"
+        },
+        {
+          "cmd": "just sbx doctor -i -n",
+          "desc": "Preview installing the user-space sbx CLI and microVM runtime into ~/.docker/sbx",
+          "os": [
+            "linux"
+          ]
+        },
+        {
+          "cmd": "just sbx kvm -g -n",
+          "desc": "Preview the command that grants this user access to /dev/kvm until WSL restarts",
+          "os": [
+            "linux"
+          ]
+        },
+        {
+          "cmd": "just sbx prune -f -a",
+          "desc": "Remove all stopped Docker Sandboxes across the machine"
+        },
+        {
+          "cmd": "just sbx run -a agy -d ../shared-lib:ro",
+          "desc": "Start an isolated Antigravity microVM with a sibling repository mounted read-only"
+        },
+        {
+          "cmd": "just sbx setup -a claude -m token -r 'op://Private/Claude Code token/credential'",
+          "desc": "Store a Claude subscription token (claude setup-token) from 1Password for rigz sbx run -a claude -H"
+        },
+        {
+          "cmd": "just sbx setup -a copilot -m gh",
+          "desc": "Use the GitHub CLI's OAuth token for Copilot in sandboxes started with -H"
+        },
+        {
+          "cmd": "just sbx stop -a all -n",
+          "desc": "Preview stopping all agent sandboxes for the current repository"
+        },
+        {
+          "cmd": "just sbx verify -a agy -n",
+          "desc": "Preview headless verification of the v3 sandbox kit for Antigravity"
+        }
+      ]
+    }
+  }
+}

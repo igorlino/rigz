@@ -1,0 +1,86 @@
+# Brewfile — Declarative WSL2/Ubuntu workstation bundle (Linuxbrew CLI formulas + Windows host winget catalog)
+# Usage:
+#   rigz apps bundle -c   # Verify all Brewfile dependencies are installed
+#   rigz apps bundle -i   # Install all Linuxbrew formulas
+#   rigz apps install     # Install curated Windows host desktop apps via winget.exe
+
+# ── Core CLI & Shell Tooling ──────────────────────────────────
+brew "just"
+brew "jq"
+brew "eza"
+brew "direnv"
+brew "git"
+brew "git-delta"
+brew "gh"
+brew "ripgrep"
+brew "fd"
+brew "bat"
+brew "fzf"
+brew "lazygit"
+brew "zoxide"
+brew "tlrc"
+brew "sevenzip"
+brew "rclone"
+brew "rtk"
+brew "shellcheck"
+brew "shfmt"
+
+# ── Runtimes & Language Toolchains ────────────────────────────
+brew "go"
+brew "nvm"
+brew "uv"
+
+# ── Local Security & Static Analysis ──────────────────────────
+brew "gitleaks"
+brew "govulncheck"
+brew "zizmor"
+
+# ── AI Coding Agent CLIs (Native Linuxbrew Casks — SHA-256 verified, zero npm postinstall scripts) ──
+cask "antigravity-cli"
+cask "claude-code"
+cask "codex"
+cask "copilot-cli"
+
+# >>> curated desktop apps (generated from modules/apps/data/apps.linux.json by 'rigz apps bundle -g'; do not edit) >>>
+# ── Developer Desktop Apps (Windows Host via winget & WSLg .deb) ──
+# winget "AgileBits.1Password.CLI" # 1password-cli: op.exe
+# winget "Docker.DockerDesktop" # docker: Docker Desktop.exe
+# winget "Microsoft.VisualStudioCode" # vscode: Code.exe
+# winget "Microsoft.WindowsTerminal" # windows-terminal: wt.exe
+# winget "Notepad++.Notepad++" # notepadplusplus: notepad++.exe
+# winget "Obsidian.Obsidian" # obsidian: Obsidian.exe
+# winget "Responsively.ResponsivelyApp" # responsively: ResponsivelyApp.exe
+# winget "WinMerge.WinMerge" # winmerge: WinMergeU.exe
+# deb "gitkraken" # gitkraken: gitkraken
+# deb "sourcegit" # sourcegit: sourcegit
+
+# ── Productivity & Utilities (Windows Host via winget) ──
+# winget "AgileBits.1Password" # 1password: 1Password.exe
+# winget "CPUID.CPU-Z" # cpu-z: cpuz.exe
+# winget "Foxit.FoxitReader.Inno" # foxit-reader: FoxitPDFReader.exe
+# winget "FreeFileSync.FreeFileSync" # freefilesync: FreeFileSync.exe
+# winget "Giorgiotani.Peazip" # peazip: peazip.exe
+# winget "Google.GoogleDrive" # google-drive: GoogleDriveFS.exe
+# winget "Hamrick.VueScan" # vuescan: vuescan.exe
+# winget "Microsoft.PowerToys" # powertoys: PowerToys.exe
+# winget "NordSecurity.NordVPN" # nordvpn: NordVPN.exe
+# winget "PDFsam.PDFsam" # pdfsam: PDFsam.exe
+# winget "Rainmeter.Rainmeter" # rainmeter: Rainmeter.exe
+# winget "Rufus.Rufus" # rufus: rufus.exe
+# winget "ShareX.ShareX" # sharex: ShareX.exe
+# winget "gerardog.gsudo" # gsudo: gsudo.exe
+# winget "hluk.CopyQ" # copyq: copyq.exe
+# deb "md-hero" # mdhero: mdhero
+# winget "xanderfrangos.twinkletray" # twinkle-tray: Twinkle Tray.exe
+
+# ── Communication & Media (Windows Host via winget) ──
+# winget "HandBrake.HandBrake" # handbrake: HandBrake.exe
+# winget "OliverBetz.ExifTool" # exiftool: exiftool.exe
+# winget "Spotify.Spotify" # spotify: Spotify.exe
+# winget "Telegram.TelegramDesktop" # telegram: Telegram.exe
+# winget "VideoLAN.VLC" # vlc: vlc.exe
+# winget "XnSoft.XnViewMP" # xnviewmp: xnviewmp.exe
+# winget "Zoom.Zoom.EXE" # zoom: Zoom.exe
+# winget "dotPDN.PaintDotNet" # paintdotnet: paintdotnet.exe
+# winget "nomacs.nomacs.Beta" # nomacs: nomacs.exe
+# <<< curated desktop apps <<<

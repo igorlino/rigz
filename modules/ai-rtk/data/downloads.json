@@ -1,0 +1,15 @@
+{
+  "downloads": {
+    "rtk-install": {
+      "version": "v1.4.0",
+      "files": {
+        "any": {
+          "url": "https://raw.githubusercontent.com/rtk-ai/rtk/v1.4.0/install.sh",
+          "sha256": "421809b558208d823054754db0dafcbf2b47cdf1fee8b78dc7232066048dd844",
+          "size": 7412,
+          "name": "rtk-install.sh"
+        }
+      }
+    }
+  }
+}

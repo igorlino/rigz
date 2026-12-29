@@ -1,0 +1,57 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-node",
+  "groups": {
+    "tool": {
+      "commands": {
+        "node": {
+          "desc": "Install and configure nvm, manage Node.js versions (LTS or specific), enable Corepack, and check .npmrc",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Verify nvm, Node.js LTS, npm, Corepack, and .npmrc permissions (default action)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install nvm via Homebrew, create ~/.nvm symlinks, and wire NVM_DIR into ~/.zshrc"
+            },
+            {
+              "name": "-L, --list",
+              "desc": "List installed Node.js versions and aliases via nvm"
+            },
+            {
+              "name": "-l, --lts",
+              "desc": "Install and activate latest Node.js LTS via nvm"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "With -r: print what would be written"
+            },
+            {
+              "name": "-p, --corepack",
+              "desc": "Enable Corepack (pnpm / yarn package manager shims)"
+            },
+            {
+              "name": "-r, --registry",
+              "desc": "Write the registry and credential files for Node that a module of an overlay brings"
+            },
+            {
+              "name": "-V, --version <ver>",
+              "desc": "Install and activate a specific Node.js version via nvm (e.g. 20, 22, lts/*)"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just tool node -i -l -V 22 -p",
+          "desc": "Install nvm, install Node.js LTS or v22, and enable Corepack"
+        }
+      ]
+    }
+  }
+}

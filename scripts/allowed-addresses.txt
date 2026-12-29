@@ -1,0 +1,7 @@
+# E-mail-shaped text that may appear in this repository. One per line, lower case.
+# A line that starts with @ allows every address at that domain; only a domain that is
+# reserved for examples belongs here. An address of a person does not belong here.
+@domain.tld
+@example.com
+@example.org
+git@github.com

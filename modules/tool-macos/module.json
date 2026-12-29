@@ -1,0 +1,33 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-macos",
+  "os": [
+    "macos"
+  ],
+  "groups": {
+    "tool": {
+      "commands": {
+        "macos": {
+          "desc": "Check or apply developer-friendly macOS Finder, keyboard repeat, and system defaults",
+          "args": [
+            {
+              "name": "-a, --apply",
+              "desc": "Apply sensible macOS developer defaults and restart Finder"
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Inspect current macOS developer defaults without changing them (default action)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            }
+          ],
+          "os": [
+            "macos"
+          ]
+        }
+      }
+    }
+  }
+}

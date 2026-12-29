@@ -1,0 +1,19 @@
+# ShellCheck policy for this repository. `just check` runs lib/lint/lint-shell.sh,
+# which fails on every finding: errors, warnings, notes and style.
+# A code that is noise for the whole repository is disabled here, with its reason.
+# One justified case gets an inline `# shellcheck disable=SCxxxx` with a comment.
+
+# Sourced files are not followed: each file is checked by itself.
+# Following them (external-sources=true, or -x) makes ShellCheck 0.12.0 take about a minute
+# each on some scripts (modules/tool-node/node.sh, and the long setup and update scripts), against
+# under 0.1 s without it. A library that shares variables with its caller says so in an
+# inline directive.
+external-sources=false
+
+# SC1091: "not following" a sourced file. Expected, see above.
+disable=SC1091
+
+# SC2016: "expressions don't expand in single quotes".
+# Single quotes are deliberate here: jq and awk programs, and hints that show the
+# user a command with a literal $VAR or $(...) to copy.
+disable=SC2016

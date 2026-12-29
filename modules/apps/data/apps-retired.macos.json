@@ -1,0 +1,10 @@
+[
+  {
+    "key": "quickmd",
+    "source": "cask",
+    "package": "b451c/quickmd/quickmd",
+    "bundle": "QuickMD.app",
+    "replaced_by": "mdhero",
+    "reason": "macOS-only; MDHero covers macOS, Windows, and Linux"
+  }
+]

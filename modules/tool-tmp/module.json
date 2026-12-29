@@ -1,0 +1,33 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-tmp",
+  "os": [
+    "linux"
+  ],
+  "groups": {
+    "tool": {
+      "commands": {
+        "tmp": {
+          "desc": "Check /tmp and $TMPDIR capacity (tmpfs headroom, root disk, Windows host drive), name the cause of a full disk, and print fixes",
+          "args": [
+            {
+              "name": "-a, --analyse",
+              "desc": "Name the cause, list the largest entries with owner and age, annotate regenerable ones, and print fixes (read-only)"
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Check /tmp and $TMPDIR capacity and which volume is under pressure (default action)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            }
+          ],
+          "os": [
+            "linux"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-op",
+  "timeout": {
+    "check": 60
+  },
+  "groups": {
+    "tool": {
+      "commands": {
+        "op": {
+          "desc": "1Password CLI workflow with multi-account vault auto-routing, agent-safe verify, op run, and op inject",
+          "args": [
+            {
+              "name": "-a, --account <acct>",
+              "desc": "Override auto-routing with a specific 1Password account shorthand, URL, or UUID"
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Verify op CLI installation and check configured accounts (default action)"
+            },
+            {
+              "name": "-e, --exec",
+              "desc": "Run command after '--' with op:// reference file injected via 'op run'"
+            },
+            {
+              "name": "-f, --env-file <file>",
+              "desc": "1Password reference file for --exec (default: .op.refs or .op.env)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --inject <tpl>",
+              "desc": "Render an op:// template file via 'op inject' (requires -o/--out)"
+            },
+            {
+              "name": "-l, --list",
+              "desc": "List all configured 1Password accounts with URL, email, and user UUID"
+            },
+            {
+              "name": "-o, --out <file>",
+              "desc": "Output file path for --inject or --read (created with 0600 permissions)"
+            },
+            {
+              "name": "-r, --read <op://ref>",
+              "desc": "Resolve a 1Password secret reference (auto-routes account by vault name)"
+            },
+            {
+              "name": "-s, --signin",
+              "desc": "Verify active biometric/desktop session across configured accounts"
+            },
+            {
+              "name": "-V, --verify <op://ref>",
+              "desc": "Agent-safe verification: prints byte length and resolved account, never the secret"
+            },
+            {
+              "name": "-w, --warm",
+              "desc": "Warm biometric session before a batch of reads"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just tool op -V op://Private/GitHub/token -e -f .op.refs",
+          "desc": "Verify a 1Password reference by byte-length or execute a command with injected secrets"
+        },
+        {
+          "cmd": "just tool op -i config.tpl.yml -o config.yml -a my.1password.com",
+          "desc": "Render a 1Password template to a 0600 file or target a specific account"
+        }
+      ]
+    }
+  }
+}

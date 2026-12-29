@@ -1,0 +1,65 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "ai-skills",
+  "timeout": {
+    "check": 60
+  },
+  "groups": {
+    "ai": {
+      "commands": {
+        "skills": {
+          "desc": "Manage bundled and global agent skills for Claude Code, Codex, Antigravity, and Copilot",
+          "args": [
+            {
+              "name": "-a, --add <repo>",
+              "desc": "Install a community skill globally via npx skills add"
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Validate SKILL.md frontmatter, line budget, global drift, the ~/.claude/skills link, and duplicate Codex copies"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install/sync bundled skills, and the external ones of modules/ai-skills/data/external-skills.json (npx skills add), into ~/.agents (read by Antigravity, Copilot and Codex), link ~/.claude/skills to it, drop duplicate Codex copies, and sync the sbx skill store"
+            },
+            {
+              "name": "-l, --list",
+              "desc": "List bundled and external skills and their global install status across agents (default action)"
+            },
+            {
+              "name": "-s, --skill <skill>",
+              "desc": "Scope install, check, or uninstall to a single bundled or external skill",
+              "values": [
+                "biometric-1password",
+                "camoufox-assistant",
+                "caveman",
+                "gik-cli",
+                "prompt-cookbook-assistant",
+                "readme-banner-authoring",
+                "rigz-cli",
+                "rumdl",
+                "sandbox-assistant",
+                "skill-assistant",
+                "upstream-release-assistant"
+              ]
+            },
+            {
+              "name": "-u, --uninstall",
+              "desc": "Remove bundled and external skills from global agent directories"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just ai skills -i -c -s biometric-1password",
+          "desc": "Install the external biometric-1password skill (from igorlino/agent-skills) into ~/.agents/skills and verify it"
+        }
+      ]
+    }
+  }
+}

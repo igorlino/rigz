@@ -1,0 +1,43 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-omz",
+  "groups": {
+    "tool": {
+      "commands": {
+        "omz": {
+          "desc": "Install, verify, or update Oh My Zsh, Powerlevel10k theme, and custom zsh plugins",
+          "args": [
+            {
+              "name": "-c, --check",
+              "desc": "Verify Oh My Zsh, Powerlevel10k, custom plugins, and ~/.zshrc setup (default action)"
+            },
+            {
+              "name": "-f, --font",
+              "desc": "Install MesloLGS NF on the Windows host (WSL2) and set it as the Windows Terminal default font, or install to ~/.local/share/fonts (Linux)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install Oh My Zsh, Powerlevel10k, custom plugins, and configure ~/.zshrc"
+            },
+            {
+              "name": "-p, --plugins",
+              "desc": "Install custom plugins (zsh-autosuggestions, zsh-syntax-highlighting, zsh-autocomplete)"
+            },
+            {
+              "name": "-t, --theme",
+              "desc": "Install Powerlevel10k theme and configure ZSH_THEME in ~/.zshrc"
+            },
+            {
+              "name": "-u, --update",
+              "desc": "Update Oh My Zsh, Powerlevel10k, and all custom plugins via git pull"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

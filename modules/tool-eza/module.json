@@ -1,0 +1,31 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-eza",
+  "groups": {
+    "tool": {
+      "commands": {
+        "eza": {
+          "desc": "Install eza and configure shell aliases (~/.config/eza/aliases.zsh)",
+          "args": [
+            {
+              "name": "-a, --aliases",
+              "desc": "Generate ~/.config/eza/aliases.zsh and link to ~/.zshrc"
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Check if eza and aliases are installed"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install eza via Homebrew if missing"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

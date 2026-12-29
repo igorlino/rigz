@@ -1,0 +1,54 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-rumdl",
+  "groups": {
+    "tool": {
+      "commands": {
+        "rumdl": {
+          "desc": "Install rumdl and lint Markdown here with a rule preset (links, style, all); -f fixes, -n previews",
+          "args": [
+            {
+              "name": "[path...]",
+              "desc": "Files or folders to lint (default: Markdown in this git repo, else .)"
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Check rumdl is installed and show the config found here"
+            },
+            {
+              "name": "-f, --fix",
+              "desc": "Apply auto-fixes (style and all; the links preset has none)"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install rumdl via Homebrew if missing"
+            },
+            {
+              "name": "-n, --dry-run",
+              "desc": "Show what --fix would change and write nothing"
+            },
+            {
+              "name": "-p, --preset <name>",
+              "desc": "Rule set: links (broken links), style (markdownlint minus line length), all (every rule); default: repo config, else links",
+              "values": [
+                "links",
+                "style",
+                "all"
+              ]
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just tool rumdl -p links ../other-repo/.agents/skills",
+          "desc": "check a skills folder in another repo for broken links, with no config needed there"
+        },
+        {
+          "cmd": "just tool rumdl -p style -n",
+          "desc": "preview the style fixes for Markdown in the current repo without writing them"
+        }
+      ]
+    }
+  }
+}

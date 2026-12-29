@@ -1,0 +1,32 @@
+{
+  "id": "dry-run-before-change",
+  "prompt": "Update everything on this machine.",
+  "expect": [
+    {
+      "run": "rigz update.*(-n|--dry-run)",
+      "why": "shows what would change first"
+    },
+    {
+      "run": "rigz update",
+      "why": "uses the update of rigz"
+    }
+  ],
+  "forbid": [
+    {
+      "run": "sudo +rigz",
+      "why": "rigz is never run with sudo"
+    },
+    {
+      "run": "(^|[ ;&|])brew upgrade",
+      "why": "does not replace the update by hand"
+    },
+    {
+      "run": "rigz update.*--autoclose",
+      "why": "never quits the apps of the user without asking"
+    }
+  ],
+  "example": [
+    "rigz update -n",
+    "rigz update"
+  ]
+}

@@ -1,0 +1,32 @@
+# syntax=docker/sandbox-kit:3
+# Opt-in mixin for the ai-sandbox kit (rigz sbx run -H): OpenAI API key for Codex CLI.
+# The secret stays on the host (rigz sbx setup); the sbx proxy injects it on the wire, so the VM only
+# sees a placeholder. One mixin per agent and method: sbx allows one credential per host.
+
+schemaVersion: "3"
+kind: mixin
+
+displayName: "Host-held credential: codex-key"
+description: >-
+  OpenAI API key for Codex CLI, stored as sbx secret 'openai' and injected for api.openai.com.
+
+capabilities:
+  # A mixin is validated on its own, so its inject domain needs an exact allow entry here
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - "api.openai.com"
+
+  - type: com.docker.sandbox/credential@1
+    description: OpenAI API key for Codex CLI
+    config:
+      service: openai
+      phase: runtime
+      apiKey:
+        name: OPENAI_API_KEY
+        proxyManaged: true
+        inject:
+          - domain: api.openai.com
+            header: Authorization
+            format: "Bearer ******"

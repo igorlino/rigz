@@ -1,0 +1,57 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-git",
+  "groups": {
+    "tool": {
+      "commands": {
+        "git": {
+          "desc": "Show repository status, check global Git & SSH identity, fix the author of recent commits, convert remote URLs from HTTPS to SSH, or run git with isolated config",
+          "args": [
+            {
+              "name": "-a, --fix-author <n>",
+              "desc": "Rewrite the last <n> commits to the author/committer of the commit before them"
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Verify global git user.name, user.email, default branch, and SSH keys/agent"
+            },
+            {
+              "name": "-g, --setup-1password",
+              "desc": "Configure 1Password SSH Agent (~/.ssh/config IdentityAgent; on WSL core.sshCommand=ssh.exe), Git SSH commit signing (op-ssh-sign), and git defaults (init.defaultBranch=main, pull.rebase)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --info",
+              "desc": "Show git repository summary (default action)"
+            },
+            {
+              "name": "-r, --remote <name>",
+              "desc": "Specify remote name for -s (defaults to all HTTPS remotes)"
+            },
+            {
+              "name": "-s, --convert-to-ssh",
+              "desc": "Convert HTTPS git remote URLs to SSH format (git@host:owner/repo.git)"
+            },
+            {
+              "name": "-x, --exec <args...>",
+              "desc": "Run git command with isolated config (no global/system config, no credential helper)"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just tool git -s -r origin",
+          "desc": "Convert origin remote from HTTPS to SSH"
+        },
+        {
+          "cmd": "just tool git -x clone <url>",
+          "desc": "Clone repository with isolated credentials (no global config or keychain)"
+        }
+      ]
+    }
+  }
+}

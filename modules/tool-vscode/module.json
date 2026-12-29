@@ -1,0 +1,225 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-vscode",
+  "timeout": {
+    "check": 90
+  },
+  "groups": {
+    "tool": {
+      "commands": {
+        "vscode": {
+          "systems": {
+            "linux": {
+              "desc": "Manage VS Code installation, curated extensions, extension updates, and smart security/DX settings",
+              "args": [
+                {
+                  "name": "-c, --check",
+                  "desc": "Verify VS Code CLI, curated extensions, uncurated extensions, and smart settings (default)"
+                },
+                {
+                  "name": "-d, --days <n>",
+                  "desc": "Temporary grant length in days, 1-90 (default 30; renewing replaces the expiry)"
+                },
+                {
+                  "name": "-e, --ext <target>",
+                  "desc": "Install curated extension by short name, extension ID, category, or 'all'",
+                  "values": [
+                    "ai",
+                    "all",
+                    "claude-code",
+                    "codex",
+                    "containers",
+                    "devops",
+                    "docs",
+                    "dx",
+                    "eslint",
+                    "git",
+                    "gitlens",
+                    "go",
+                    "java",
+                    "lang",
+                    "mermaid",
+                    "pdf",
+                    "peacock",
+                    "playwright",
+                    "prettier",
+                    "python",
+                    "remote-containers",
+                    "remote-wsl",
+                    "test",
+                    "yaml"
+                  ]
+                },
+                {
+                  "name": "-h, --help",
+                  "desc": "Show help message"
+                },
+                {
+                  "name": "-i, --install",
+                  "desc": "Install Visual Studio Code via Homebrew Cask if missing and link 'code' CLI"
+                },
+                {
+                  "name": "-l, --list",
+                  "desc": "List curated extensions (with install status) and any uncurated installed extensions"
+                },
+                {
+                  "name": "-r, --reason <text>",
+                  "desc": "Why the temporary grant is needed (required with -t)"
+                },
+                {
+                  "name": "-s, --settings",
+                  "desc": "Apply smart security, privacy, and DX settings to VS Code settings.json"
+                },
+                {
+                  "name": "-t, --temp <id>",
+                  "desc": "Temporarily allow and install an uncurated extension ID (repeatable; needs -r; expires, see -d)"
+                },
+                {
+                  "name": "-u, --update",
+                  "desc": "Update all installed VS Code extensions via 'code --update-extensions'"
+                },
+                {
+                  "name": "-V, --validate",
+                  "desc": "Lint the extension catalog and check it against the manifest of the module"
+                },
+                {
+                  "name": "-x, --remove <target>",
+                  "desc": "Uninstall extension by short name, extension ID, or 'uncurated' (skips active temporary grants); also drops its grant entry",
+                  "values": [
+                    "claude-code",
+                    "codex",
+                    "containers",
+                    "eslint",
+                    "gitlens",
+                    "go",
+                    "java",
+                    "mermaid",
+                    "pdf",
+                    "peacock",
+                    "playwright",
+                    "prettier",
+                    "python",
+                    "remote-containers",
+                    "remote-wsl",
+                    "uncurated",
+                    "yaml"
+                  ]
+                },
+                {
+                  "name": "-y, --yes",
+                  "desc": "Skip the -t confirmation prompt (humans and tests only; agents must never pass it)"
+                }
+              ]
+            },
+            "macos": {
+              "desc": "Manage VS Code installation, curated extensions, extension updates, and smart security/DX settings",
+              "args": [
+                {
+                  "name": "-c, --check",
+                  "desc": "Verify VS Code CLI, curated extensions, uncurated extensions, and smart settings (default)"
+                },
+                {
+                  "name": "-d, --days <n>",
+                  "desc": "Temporary grant length in days, 1-90 (default 30; renewing replaces the expiry)"
+                },
+                {
+                  "name": "-e, --ext <target>",
+                  "desc": "Install curated extension by short name, extension ID, category, or 'all'",
+                  "values": [
+                    "ai",
+                    "all",
+                    "claude-code",
+                    "codex",
+                    "containers",
+                    "devops",
+                    "docs",
+                    "dx",
+                    "eslint",
+                    "git",
+                    "gitlens",
+                    "go",
+                    "java",
+                    "lang",
+                    "mermaid",
+                    "pdf",
+                    "peacock",
+                    "playwright",
+                    "prettier",
+                    "python",
+                    "remote-containers",
+                    "test",
+                    "yaml"
+                  ]
+                },
+                {
+                  "name": "-h, --help",
+                  "desc": "Show help message"
+                },
+                {
+                  "name": "-i, --install",
+                  "desc": "Install Visual Studio Code via Homebrew Cask if missing and link 'code' CLI"
+                },
+                {
+                  "name": "-l, --list",
+                  "desc": "List curated extensions (with install status) and any uncurated installed extensions"
+                },
+                {
+                  "name": "-r, --reason <text>",
+                  "desc": "Why the temporary grant is needed (required with -t)"
+                },
+                {
+                  "name": "-s, --settings",
+                  "desc": "Apply smart security, privacy, and DX settings to VS Code settings.json"
+                },
+                {
+                  "name": "-t, --temp <id>",
+                  "desc": "Temporarily allow and install an uncurated extension ID (repeatable; needs -r; expires, see -d)"
+                },
+                {
+                  "name": "-u, --update",
+                  "desc": "Update all installed VS Code extensions via 'code --update-extensions'"
+                },
+                {
+                  "name": "-V, --validate",
+                  "desc": "Lint the extension catalog and check it against the manifest of the module"
+                },
+                {
+                  "name": "-x, --remove <target>",
+                  "desc": "Uninstall extension by short name, extension ID, or 'uncurated' (skips active temporary grants); also drops its grant entry",
+                  "values": [
+                    "claude-code",
+                    "codex",
+                    "containers",
+                    "eslint",
+                    "gitlens",
+                    "go",
+                    "java",
+                    "mermaid",
+                    "pdf",
+                    "peacock",
+                    "playwright",
+                    "prettier",
+                    "python",
+                    "remote-containers",
+                    "uncurated",
+                    "yaml"
+                  ]
+                },
+                {
+                  "name": "-y, --yes",
+                  "desc": "Skip the -t confirmation prompt (humans and tests only; agents must never pass it)"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just tool vscode -e all -x uncurated -s",
+          "desc": "Install curated VS Code extensions, prune uncurated ones, and apply smart security/DX settings"
+        }
+      ]
+    }
+  }
+}

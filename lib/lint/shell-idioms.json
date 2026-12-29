@@ -1,0 +1,19 @@
+{
+  "idioms": [
+    {
+      "lesson": "paste-stdin-operand",
+      "pattern": "(^|[^[:alnum:]_./-])paste( +-(s|s?d *('[^']*'|\"[^\"]*\"|[^ '\")|;&<-][^ '\")|;&<]*)))+ *(\\)|\\||;|&|<|#|$)",
+      "message": "paste has no - operand, so macOS paste reads nothing from the pipe or here-string: write paste -sd' ' -"
+    },
+    {
+      "lesson": "no-sudo-in-scripts",
+      "pattern": "^[^#'\"]*(^|[;&|(!{]|\\$\\(|(^|[[:space:]])(if|then|else|elif|do|while|exec)[[:space:]])[[:space:]]*sudo([[:space:]]|$)",
+      "message": "a script calls sudo: pass the command to run_elevated (lib/engine.sh), and give a command of the module the tag needs-sudo"
+    },
+    {
+      "lesson": "no-download-into-shell",
+      "pattern": "^[^#]*(curl|wget)[[:space:]][^|#]*\\|[[:space:]]*((ba|z|da)?sh|tar)([[:space:]]|$)|^[^#]*(ba|z|da)?sh[[:space:]]+-c[[:space:]]+[\"']?\\$\\((curl|wget)[[:space:]]",
+      "message": "a download goes into a shell or tar unchecked: pin it in data/downloads.json of the module and take the file from fetch_pinned (lib/engine.sh)"
+    }
+  ]
+}
