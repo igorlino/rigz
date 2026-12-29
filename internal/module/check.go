@@ -249,6 +249,11 @@ func Verify(dir string, overlay bool) []string {
 		for _, entry := range entries {
 			names = append(names, entry.Name())
 		}
+		if overlay {
+			for _, found := range datalist.Unclaimed(names, listUses(dir)) {
+				bad("data/%s has the name of a list of %s, and \"uses\" does not name %s: rigz does not read the file", found.Name, found.Owner, found.Owner)
+			}
+		}
 		for _, found := range datalist.Find(names, listUses(dir)) {
 			file := filepath.Join(dir, "data", found.Name)
 			data, err := os.ReadFile(file)

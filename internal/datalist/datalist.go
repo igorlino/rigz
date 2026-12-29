@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -547,6 +548,31 @@ type Found struct {
 func Find(names, uses []string) []Found {
 	var out []Found
 	for _, owner := range uses {
+		for _, spec := range known[owner] {
+			for _, name := range names {
+				if spec.Matches(name) {
+					out = append(out, Found{Owner: owner, Spec: spec, Name: name})
+				}
+			}
+		}
+	}
+	return out
+}
+
+// Unclaimed lists the data files that have the name of a list of a module
+// that uses does not name: rigz does not read such a file, so its author
+// would wait for an effect that never comes. Owner is the module to name.
+func Unclaimed(names, uses []string) []Found {
+	var out []Found
+	owners := make([]string, 0, len(known))
+	for owner := range known {
+		owners = append(owners, owner)
+	}
+	sort.Strings(owners)
+	for _, owner := range owners {
+		if slices.Contains(uses, owner) {
+			continue
+		}
 		for _, spec := range known[owner] {
 			for _, name := range names {
 				if spec.Matches(name) {

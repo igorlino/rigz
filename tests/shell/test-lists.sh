@@ -133,6 +133,15 @@ else
     bad "7. uses" "got: ${got:0:200} | err: $err"
 fi
 
+# 6b. The check of the module fails on such a file: its author would wait for an effect that
+# never comes.
+out="$("$RIGZ" module check "$tmp/two/modules/two-picks" 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -ne 0 && "$out" == *"has the name of a list of tool-vscode, and \"uses\" does not name tool-vscode"* ]]; then
+    ok "7b. rigz module check fails on a list file whose owner the module does not name"
+else
+    bad "7b. unread file" "rc=$rc $out"
+fi
+
 # 7. rigz module check reads the files, and the summary of an overlay names them.
 out="$("$RIGZ" module check "$tmp/one" 2>&1)" && rc=0 || rc=$?
 jq '.entries += [{id: "no.key"}]' "$one/$vs" > "$tmp/v.json" && mv "$tmp/v.json" "$one/$vs"

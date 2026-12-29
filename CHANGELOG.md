@@ -34,6 +34,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - An installed `rigz` did not carry the skill `rigz-cli`, so `rigz setup` installed no guide for agents and the skill of the old tool stayed.
   The check of `ai-skills` fails now when the skill is not there.
+- `rigz module check` passed a module of an overlay with a list file that `rigz` would not read, because the module did not name the owner of the list in `uses`.
+  It fails now and names the module to add.
 - `rigz migrate` left the entry of the old tool in the shim list of `justz`, and `justz shim doctor` then reported a fault.
   It removes the entry now, also on a machine that migrated before; the shims of `rigz` stay.
 - `rigz migrate` did not see the help shim `tzh` that `justz` writes today, so the old one stayed and the new one was refused.
