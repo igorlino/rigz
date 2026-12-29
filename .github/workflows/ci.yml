@@ -61,7 +61,7 @@ jobs:
           # renovate: datasource=github-releases depName=igorlino/justz
           JUSTZ_VERSION: v0.14.0
           # The hash of the linux-amd64 archive of that version: change both together.
-          JUSTZ_SHA256: 0fbd6ea40e65a5c5c830ffae165f94410ba547f2ff9e8ec58dbcfd56d6b153ff
+          JUSTZ_SHA256: 3e22d2f0120c9b27f746f409ba790f22a177805847cc4f4aad144cc3cd5913b8
         run: |
           archive="$RUNNER_TEMP/shellcheck.tar.xz"
           curl -fsSL -o "$archive" "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
