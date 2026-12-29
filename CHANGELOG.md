@@ -21,11 +21,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - An overlay can ask for a command name of its own (`cli` in a module, such as `acme`): `rigz` under that name, with the help and the bare command names of `justz`.
   `rigz overlay add` shows it for approval, and `rigz overlay names` writes or checks it.
   The name completes in zsh, and `rigz help -j` lists it under `names`.
-- Completion in zsh for `rigz`, and for the old names `tz` and `tzh` on a migrated machine: groups, commands and flags, with those of the overlays.
+- Completion in zsh for `rigz`, and for the old names `tz` and `tzh` on a migrated machine: groups, commands and flags, with those of the overlays, the words of `overlay`, `module` and `pkg`, and the modules after `doctor`, `setup` and `update`.
   The startup block of `rigz` loads it; it needs `justz`.
 - `rigz bootstrap -o <folder or git address>` adds an overlay before `rigz setup`.
 - `rigz setup` installs `justz`, which the help with examples and the command names need.
 - `templates/overlay`: a justfile with `check`, `lint`, `test`, `dev` and `status` for the author of an overlay, and its `config/commands.json`, so that a bare `just` there shows a page in the style of `rigz help`.
+  The justfile imports the recipes of `rigz`, so a command of `rigz` runs in the folder of an overlay too (`just ai claude`).
 - `rigz tool devcontainer` checks the `devcontainer.json` of a repository for `rigz`, prints the lines that add the Feature, and installs the dev container CLI.
 
 ### Changed

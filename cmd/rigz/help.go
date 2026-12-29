@@ -52,6 +52,10 @@ func runHelp(args []string, e env) int {
 		fmt.Fprintf(e.stderr, "rigz: cannot write the help files: %v\n", err)
 		return exit.Failed
 	}
+	// The recipes that the justfile of an overlay imports are kept in step
+	// here: the help is what a person runs after a change. A failure is not
+	// one of the help.
+	_, _ = gen.EnsureImport(dir, state, system, s.roots[1:], skip)
 	// justz finds the project from the working directory, and the help does not depend on it.
 	if err := e.chdir(project); err != nil {
 		fmt.Fprintf(e.stderr, "rigz: %v\n", err)

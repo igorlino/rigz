@@ -44,6 +44,21 @@ if command -v justz >/dev/null 2>&1 && command -v just >/dev/null 2>&1; then
     else
         bad "2. modules" "groups=$groups | cmds=$cmds | flags=${flags:0:120} | help=$help | old=$old"
     fi
+    # 2b. The first word is one that rigz runs: a group or a command of the core, and not the
+    # name of a command without its group. The commands of the binary have their words, and
+    # doctor takes a module.
+    first="$("$RIGZ" __complete -- a 2>&1 | cut -f1 | paste -sd' ' -)"
+    ov="$("$RIGZ" __complete -- overlay '' 2>&1 | cut -f1 | paste -sd' ' -)"
+    mod="$("$RIGZ" __complete -- module disable tool-g 2>&1 | cut -f1 | paste -sd' ' -)"
+    doc="$("$RIGZ" __complete -- doctor tool-z 2>&1 | cut -f1 | paste -sd' ' -)"
+    dflag="$("$RIGZ" __complete -- doctor - 2>&1 | cut -f1 | paste -sd' ' -)"
+    add="$("$RIGZ" __complete -- overlay add '' 2>&1)"
+    if [[ "$first" == "ai apps" && "$ov" == "add list update remove names" && " $mod " == *" tool-git "* && "$doc" == tool-zoxide \
+        && " $dflag " == *" --fix "* && " $dflag " != *" tool-"* && "$add" == ":files" ]]; then
+        ok "2b. the first word is one that rigz runs; overlay, module and doctor complete their words"
+    else
+        bad "2b. binary" "first=$first | ov=$ov | mod=$mod | doc=$doc | dflag=${dflag:0:80} | add=$add"
+    fi
 else
     echo "  ⏭ 2. the groups, commands and flags of the modules (skipped, needs just and justz)"
 fi

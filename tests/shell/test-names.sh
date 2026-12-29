@@ -153,15 +153,22 @@ else
 fi
 
 # 9. The files for the author of an overlay are a project of justz of their own. A bare just shows
-# the page of rigz and then the recipes of the folder, both as justz presents them.
+# the page of rigz and then the recipes of the folder, both as justz presents them. The justfile
+# imports the recipes of rigz, so a command of rigz runs in the folder too, and a group without
+# a command shows its page: it never runs the first command of the group.
 mkdir -p "$tmp/author/modules"
 cp -R "$ROOT/templates/overlay/." "$tmp/author/"
+"$RIGZ" help >/dev/null 2>&1 || true
 out="$(cd "$tmp/author" && just 2>&1)" || true
-chk="$(cd "$tmp/author" && justz check 2>&1)" || true
-if [[ "$out" == *"doctor "*"my-overlay"*"check "*"status "* && "$out" != *"Available recipes"* && "$chk" == *"no problems"* ]]; then
-    ok "9. the justfile for the author of an overlay shows the page of rigz, then its own recipes in the same style"
+ran="$(cd "$tmp/author" && just overlay list 2>&1)" || true
+grp="$(cd "$tmp/author" && just tool 2>&1)" || true
+one="$(cd "$tmp/author" && just tool git -h 2>&1)" || true
+alone="$(cd "$tmp/author" && XDG_STATE_HOME="$tmp/none" just --summary 2>&1)" || true
+if [[ "$out" == *"doctor "*"my-overlay"*"check "*"status "* && "$out" != *"Available recipes"* && "$ran" == *"one"* \
+    && "$grp" == *"Usage: rigz tool <command>"* && "$one" == *"rigz tool git"* && "$alone" == *"check"* && "$alone" != *"doctor"* ]]; then
+    ok "9. the justfile for the author of an overlay shows both pages in one style, and runs the commands of rigz"
 else
-    bad "9. template" "$(head -n 8 <<<"$out") | $(tail -n 3 <<<"$chk")"
+    bad "9. template" "$(head -n 6 <<<"$out") | ran=${ran:0:80} | grp=${grp:0:80} | one=${one:0:80} | alone=$alone"
 fi
 
 printf "names tests: %d passed, %d failed\n" "$passed" "$failed"

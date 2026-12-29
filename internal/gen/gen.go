@@ -146,6 +146,27 @@ func Ensure(root, stateDir, system string, more []registry.Root, skip map[string
 // because a shim of justz points at it; its content is written again when the
 // manifests changed.
 func EnsureNamed(root, stateDir, system string, more []registry.Root, skip map[string]bool, name string) (string, error) {
+	return ensureAt(root, filepath.Join(stateDir, "names", name), system, more, skip, Options{CLI: name})
+}
+
+// ImportDir is the folder, below the state folder, of the files that another
+// justfile imports.
+const ImportDir = "import"
+
+// EnsureImport writes the recipes of rigz for a justfile that imports them:
+// the justfile of the checkout of an overlay, so that "just ai claude" in that
+// folder is "rigz ai claude". The place does not move, because the importing
+// file names it. The main file has no setting and no default recipe: those
+// are the business of the file that imports it.
+func EnsureImport(root, stateDir, system string, more []registry.Root, skip map[string]bool) (string, error) {
+	return ensureAt(root, filepath.Join(stateDir, ImportDir), system, more, skip, Options{CLI: "rigz", Import: true})
+}
+
+func ensureAt(root, dir, system string, more []registry.Root, skip map[string]bool, opts Options) (string, error) {
+	name := opts.CLI
+	if opts.Import {
+		name += "\x00import"
+	}
 	sum := sha256.New()
 	sum.Write([]byte(format))
 	fmt.Fprintf(sum, "%s\x00%s\x00%s\x00", formatVersion, system, name)
@@ -175,14 +196,13 @@ func EnsureNamed(root, stateDir, system string, more []registry.Root, skip map[s
 		}
 	}
 	want := hex.EncodeToString(sum.Sum(nil))
-	dir := filepath.Join(stateDir, "names", name)
 	mark := filepath.Join(dir, ".manifests")
 	if have, err := os.ReadFile(mark); err == nil && string(have) == want {
 		if _, err := os.Stat(filepath.Join(dir, "justfile")); err == nil {
 			return dir, nil
 		}
 	}
-	out, err := files(manifests, root, system, Options{CLI: name})
+	out, err := files(manifests, root, system, opts)
 	if err != nil {
 		return "", err
 	}
@@ -367,7 +387,7 @@ var ownCommands = []struct{ name, desc string }{
 // format changes when this package writes other files from the same manifests.
 // It is part of the name of a generated folder, so that a new rigz does not
 // use the files that an older one wrote.
-const format = "gen-2\n"
+const format = "gen-3\n"
 
 // OwnCommand is a command that the binary runs without a manifest.
 type OwnCommand struct{ Name, Desc string }
@@ -395,9 +415,9 @@ func isOwn(commands []command, name string) bool {
 // ownRecipe writes the recipe of a command of the binary. The help is that of
 // justz, in the folder of these files, so that it prints the name of the
 // overlay; every other command is rigz itself.
-func ownRecipe(b *bytes.Buffer, c struct{ name, desc string }) {
+func ownRecipe(b *bytes.Buffer, c struct{ name, desc string }, opts Options) {
 	fmt.Fprintf(b, "\n[doc(%s)]\n[group(%s)]\n[no-cd]\n", quote(c.desc), quote(registry.CoreGroup))
-	if c.name == "help" {
+	if c.name == "help" && !opts.Import {
 		fmt.Fprintf(b, "help *args:\n    @cd {{ quote(justfile_directory()) }} && exec justz help \"$@\"\n")
 		return
 	}
@@ -410,6 +430,8 @@ func ownRecipe(b *bytes.Buffer, c struct{ name, desc string }) {
 // flags and exit codes.
 type Options struct {
 	CLI string
+	// Import makes the main file one that another justfile imports.
+	Import bool
 }
 
 // recipe writes the recipe of one command. The script runs in the folder of
@@ -452,10 +474,18 @@ func files(manifests []manifest, root, system string, opts Options) (map[string]
 	}
 	files := map[string][]byte{}
 	var main bytes.Buffer
-	main.WriteString(settings(root, opts))
-	if opts.CLI != "" {
-		main.WriteString("\n# The bare name shows the commands.\n[private]\ndefault:\n    @cd {{ quote(justfile_directory()) }} && exec justz help\n")
+	if opts.Import {
+		// The settings and the default recipe are those of the importing file.
+		main.WriteString(header + "# Imported by the justfile of an overlay: it must set positional-arguments.\n")
 	} else {
+		main.WriteString(settings(root, opts))
+	}
+	switch {
+	case opts.Import:
+		// No default recipe: the importing file has its own.
+	case opts.CLI != "":
+		main.WriteString("\n# The bare name shows the commands.\n[private]\ndefault:\n    @cd {{ quote(justfile_directory()) }} && exec justz help\n")
+	default:
 		main.WriteString("\n# A bare `just` lists the commands.\n[private]\ndefault:\n    @just --justfile {{ quote(justfile()) }} --list --unsorted\n")
 	}
 
@@ -511,7 +541,7 @@ func files(manifests []manifest, root, system string, opts Options) (map[string]
 			{
 				for _, c := range ownCommands {
 					if _, taken := cmds[c.name]; taken && !isOwn(g.commands, c.name) {
-						ownRecipe(&main, c)
+						ownRecipe(&main, c, opts)
 					}
 				}
 			}
@@ -519,6 +549,9 @@ func files(manifests []manifest, root, system string, opts Options) (map[string]
 		}
 		var b bytes.Buffer
 		b.WriteString(settings(root, opts))
+		// just runs the first recipe of a module for a bare group. That must
+		// never be a command: the page of the group is.
+		fmt.Fprintf(&b, "\n[private]\n[no-cd]\ndefault:\n    @rigz %s\n", g.name)
 		for _, c := range g.commands {
 			recipe(&b, g.name, c, opts)
 		}

@@ -5,6 +5,14 @@
 # the PATH. What they run is rigz, or the command name that the overlay asks for.
 # It needs rigz, just and justz on PATH.
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+set positional-arguments
+# A recipe of this file wins over a command of rigz with the same name.
+set allow-duplicate-recipes
+
+# The commands of rigz, so that "just ai claude" in this folder is "rigz ai claude". rigz writes
+# the file when its help runs; on a machine without rigz there is none, and only the recipes
+# below exist.
+import? x'${XDG_STATE_HOME:-~/.local/state}/rigz/import/justfile'
 
 # A bare `just` shows the commands of rigz, which run from any folder as "rigz ...", and then the
 # recipes of this folder, both as justz presents them.

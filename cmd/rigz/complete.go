@@ -59,13 +59,56 @@ func runComplete(args []string, e env) int {
 	if err != nil || e.chdir(project) != nil {
 		return exit.OK
 	}
+	// The words of a command of the binary are known here, not in a manifest.
+	if shim == "jz" && len(args) >= 2 {
+		if _, ok := ownWords[args[0]]; ok {
+			completeBinary(e, s, args)
+			return exit.OK
+		}
+	}
 	argv := append([]string{justz, "__complete", "--shim", shim, "--"}, args...)
-	if out, code, err := e.runCapture(argv, e.environ()); err == nil && code == 0 {
-		// The generated files hold the commands of the binary too.
-		_, _ = e.stdout.Write(out)
+	out, code, err := e.runCapture(argv, e.environ())
+	if err != nil || code != 0 {
+		return completeOwn(e, first, prefix)
+	}
+	if first {
+		// justz also offers the name of a command without its group, which a
+		// shim of justz runs and rigz does not. The first word of rigz is a
+		// group or a command of the core.
+		valid := map[string]bool{}
+		for _, name := range s.reg.GroupNames() {
+			valid[name] = true
+		}
+		for _, name := range s.reg.Groups[registry.CoreGroup].CommandNames() {
+			valid[name] = true
+		}
+		for _, c := range gen.OwnCommands() {
+			valid[c.Name] = true
+		}
+		for _, line := range strings.SplitAfter(string(out), "\n") {
+			word, _, _ := strings.Cut(strings.TrimRight(line, "\n"), "\t")
+			if valid[word] {
+				fmt.Fprint(e.stdout, line)
+			}
+		}
 		return exit.OK
 	}
-	return completeOwn(e, first, prefix)
+	_, _ = e.stdout.Write(out)
+	// doctor, setup and update take modules and groups after the flags.
+	if shim == "jz" && len(args) >= 2 && (args[0] == "doctor" || args[0] == "setup" || args[0] == "update") {
+		last := args[len(args)-1]
+		if !strings.HasPrefix(last, "-") {
+			for _, m := range s.modules {
+				offer(e, last, m.ID, "module")
+			}
+			for _, name := range s.reg.GroupNames() {
+				if name != registry.CoreGroup {
+					offer(e, last, name, "every module of the group")
+				}
+			}
+		}
+	}
+	return exit.OK
 }
 
 // completeOwn lists the commands that the binary runs without a manifest, for
@@ -80,6 +123,56 @@ func completeOwn(e env, first bool, prefix string) int {
 		}
 	}
 	return exit.OK
+}
+
+// ownWords are the words after a command of the binary: its commands, or its
+// flags.
+var ownWords = map[string][][2]string{
+	"overlay": {{"add", "show what an overlay brings, ask, and register it"}, {"list", "the overlays, their origin and their state"},
+		{"update", "take the content of the origin again"}, {"remove", "run the uninstall hooks of its modules, then forget it"},
+		{"names", "write the command name of each overlay that asks for one"}},
+	"module": {{"list", "the modules, their state and their hooks"}, {"enable", "load the module again"},
+		{"disable", "stop loading the module"}, {"remove", "run its uninstall hook, then disable it"},
+		{"check", "check a module, or every module of a folder"}},
+	"pkg":     {{"fetch", "download a pinned file and print its path"}, {"version", "print the pinned version of a download"}, {"list", "the pinned downloads"}},
+	"shell":   {{"init", "print what the startup file of zsh evaluates"}},
+	"migrate": {{"-n", "print what would be done"}, {"--dry-run", "print what would be done"}, {"-y", "do not ask"}, {"--yes", "do not ask"}, {"-j", "print JSON"}, {"--json", "print JSON"}},
+	"help":    {},
+}
+
+func offer(e env, prefix, word, desc string) {
+	if strings.HasPrefix(word, prefix) {
+		fmt.Fprintf(e.stdout, "%s\t%s\n", word, desc)
+	}
+}
+
+// completeBinary answers for the words after a command of the binary: its
+// commands, and after one that takes a module or an overlay, their names.
+func completeBinary(e env, s *session, args []string) {
+	last := args[len(args)-1]
+	if len(args) == 2 {
+		for _, w := range ownWords[args[0]] {
+			offer(e, last, w[0], w[1])
+		}
+		return
+	}
+	if len(args) != 3 {
+		return
+	}
+	switch {
+	case args[0] == "module" && (args[1] == "enable" || args[1] == "disable" || args[1] == "remove"):
+		for _, m := range s.modules {
+			offer(e, last, m.ID, "module")
+		}
+	case args[0] == "overlay" && (args[1] == "update" || args[1] == "remove"):
+		for _, o := range s.overlays {
+			offer(e, last, o.Name, "overlay")
+		}
+	case args[0] == "shell" && args[1] == "init":
+		offer(e, last, "zsh", "the shell")
+	case args[0] == "overlay" && args[1] == "add", args[0] == "module" && args[1] == "check":
+		fmt.Fprintln(e.stdout, ":files")
+	}
 }
 
 type discard struct{}
