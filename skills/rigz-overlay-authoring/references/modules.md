@@ -1,0 +1,228 @@
+# Modules: manifest, command, hook, setting, test
+
+`rigz` prints no schema of a manifest, so the facts an author needs are here.
+The whole contract is in the design document of `rigz`: <https://github.com/igorlino/rigz/blob/main/docs/design.md>.
+When this file and `rigz module check` disagree, the check is right.
+
+## Contents
+
+- [The manifest](#the-manifest)
+- [A command](#a-command)
+- [Hooks](#hooks)
+- [Settings and secrets](#settings-and-secrets)
+- [Tests](#tests)
+- [A command name](#a-command-name)
+- [Extension points](#extension-points)
+- [In place of a module of rigz](#in-place-of-a-module-of-rigz)
+
+## The manifest
+
+`modules/<id>/module.json`.
+Only `id` is needed.
+
+| Key | Meaning |
+| --- | --- |
+| `id` | The name of the folder. Small letters, digits and dashes, with the prefix of the overlay |
+| `groups` | The commands, by group: `groups.<group>.commands.<command>` |
+| `requires` | Ids of modules that this one needs. A missing one disables the module |
+| `uses` | Ids that one path of a command needs, and the owners of the lists that `data/` changes |
+| `os` | `macos` or `linux`, when the module is for one system |
+| `host` | `desktop` for a module that needs a screen, `windows` for one that needs the Windows host of WSL2 |
+| `extends` | Ids of the extension points that the module claims |
+| `provides` | Ids of modules of `rigz` that this module stands in for |
+| `cli` | In one module of the overlay: the command name that the overlay asks for |
+| `dryRun`, `timeout` | Properties of hooks: which keep the promise of `--dry-run`, and a time limit in seconds |
+
+- A key that the schema does not know is a fault in `rigz module check`.
+  There is no `settings` key and no `hooks` key: a hook is found by its file.
+- `lists`, `name` and `tiers` are for modules of `rigz` only.
+- JSON has no comments; a note for a reader goes in `detail` of a command.
+
+## A command
+
+```json
+{
+  "id": "acme-gateway",
+  "groups": {
+    "acme": {
+      "label": "Tools of Acme",
+      "commands": {
+        "status": {
+          "desc": "Print the host of the gateway",
+          "args": [
+            { "name": "-h, --help", "desc": "Show help" },
+            { "name": "-j, --json", "desc": "Print JSON" }
+          ],
+          "tags": ["read-only"]
+        }
+      }
+    }
+  }
+}
+```
+
+A command needs `desc`.
+It can have `args`, `detail` (a longer text for the help of the command), `os`, `host`, `requires`, `uses` and `tags`.
+Examples are a list of the group, beside `commands`: `"examples": [{ "cmd": "just acme status -j", "desc": "The host as JSON" }]`.
+Write `just <group> <command>` in `cmd`; the help prints it as a call of `rigz`.
+The tags are `read-only`, `idempotent`, `destructive`, `asks-first`, `needs-sudo`, `needs-terminal`, `long-running` and `needs-restart`; an agent reads them to decide what is safe to run.
+
+The entry script is `modules/<id>/<command>.sh`, with the executable bit; a part for one system is `<command>.<os>.sh`.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+: "${RIGZ_LIB:?run this command through rigz}"
+# shellcheck source=lib/require-bash.sh
+source "$RIGZ_LIB/require-bash.sh"
+
+# modules/acme-gateway/status.sh
+# Print the host of the gateway.
+```
+
+- Give the group a `label`: the first page of the help prints it.
+  Use a group of your own, never one of `rigz`.
+- Every flag in `args` must be read by the script, and the check fails on one that is not.
+- The reserved flags keep their meaning in every command: `-h` help, `-n` dry run, `-j` JSON, `-y` yes, `-q` quiet, `-v` verbose, `-c` check.
+  The check fails on `-n, --name`.
+- The exit codes are those of `rigz`: `0` done, `1` failed, `2` wrong usage, `3` a person is needed, `4` refused, `5` a restart is needed.
+  A command that needs a sign-in or a password ends with `3` and prints the command for the person; it does not wait for input that nobody gives.
+- A script gets `RIGZ_ROOT`, `RIGZ_LIB`, `RIGZ_MODULE_DIR`, `RIGZ_DATA_DIR` and `RIGZ_STATE_DIR` from `rigz`.
+  It never computes a path from its own place, and it never reads a file of another module by a path: it names that module in `requires` or `uses` and asks `module_dir <id>` (in `$RIGZ_LIB/engine.sh`).
+- Four rules of `rigz` that `rigz module check` does not find in a script of an overlay, so hold them yourself: no `uname` (the manifest says the system, in `os` and `<command>.<os>.sh`); no edit of a startup file such as `~/.zshrc`; no download piped into a shell; no `sudo` (a command with the tag `needs-sudo` calls `run_elevated` of `$RIGZ_LIB/engine.sh`).
+- A hint that the script prints names `rigz <group> <command>`, not a path of a script.
+
+## Hooks
+
+A hook is the file `hooks/<hook>.sh`.
+`rigz setup`, `rigz doctor` and `rigz update` call every enabled module through the same five.
+
+| Hook | Called by | Meaning |
+| --- | --- | --- |
+| `check` | `rigz doctor` | Report the state; change nothing. 30 seconds at most |
+| `install` | `rigz setup`, `rigz doctor --fix` | Bring the module to a working state |
+| `configure` | The same two, after `install` | Configuration for the person |
+| `update` | `rigz update` | Upgrade what the module owns |
+| `uninstall` | `rigz module remove`, `rigz overlay remove` | Remove what the module installed and configured |
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+: "${RIGZ_LIB:?run this hook through rigz}"
+# shellcheck source=lib/engine.sh
+source "$RIGZ_LIB/engine.sh"
+
+hook_run "the gateway has a host" "the gateway has no host" "rigz acme status" \
+    "$BASH" "$RIGZ_MODULE_DIR/status.sh"
+```
+
+- A hook reports through the library: `hook_run <ok text> <failed text> <fix> <program> [args...]` runs a program and reports by its exit code, and `hook_exit <status> <text> [fix]` ends the hook with `ok`, `changed`, `failed`, `needs-person` or `needs-restart`.
+  What a hook prints is a log; `rigz` reads only the report.
+- The fix is a command that the person can run, and `rigz doctor` prints it.
+- A hook is safe to run twice: the second `install` reports `ok` and changes nothing.
+- Write an `uninstall` for every `install`.
+  Without it, removing the overlay leaves what it installed.
+- A hook that keeps the promise of `--dry-run` (it reads `RIGZ_DRY_RUN`, prints what it would do and changes nothing) is named in `dryRun` of the manifest.
+  A hook that is not named there does not run under `--dry-run`.
+- `rigz doctor <module id>` runs the `check` hook; for a module without one it checks nothing and ends with `0`.
+- Each hook is a line in what `rigz overlay add` shows the person, and a new hook needs a new approval.
+  Add one when the module has a state to bring about, not for a command that the person could run.
+
+## Settings and secrets
+
+There is no settings key.
+A setting is a variable with the prefix of the overlay, with its default in the script.
+
+```bash
+# SOURCE this file. gateway_host prints the host: the variable, then the file of the person,
+# then the default.
+gateway_host() {
+    local file="${XDG_CONFIG_HOME:-$HOME/.config}/rigz/acme.env" value="${ACME_GATEWAY_HOST:-}"
+    if [[ -z "$value" && -f "$file" ]]; then
+        value="$(sed -n 's/^ACME_GATEWAY_HOST=//p' "$file" | tail -n 1)"
+    fi
+    printf '%s\n' "${value:-gateway.example.com}"
+}
+```
+
+- The prefix is that of the overlay (`ACME_`), never `RIGZ_`.
+- A value that differs per company has its default in the overlay.
+  A value that differs per person is in `~/.config/rigz/<prefix>.env` (`acme.env`), which the overlay reads and does not write without asking.
+- Read the file as data, one name at a time.
+  Do not `source` it: a file that is sourced is code.
+- No secret is in the repository, also not in a private one.
+  Keep a reference (`op://vault/item/field`), read the value when the command runs, and never pass it as an argument: an argument is visible in the list of processes.
+- A file that the overlay writes with a credential in it has mode `0600`.
+- A download has a version and a `sha256`.
+
+## Tests
+
+A test is `modules/<id>/tests/test-<topic>.sh`, or `test-<topic>.<os>.sh` for one system; the `test` recipe of the justfile runs them.
+
+- A test uses a temporary home folder and stand-ins for the programs of the company.
+  It reaches no network and no password manager.
+
+- A test cannot call `rigz <group> <command>` in that temporary home: the configuration there has no overlay, so `rigz` ends with `2`, "unknown command".
+  Put the logic in functions in `lib/` of the module, keep the entry script thin, and let the test source the functions:
+
+  ```bash
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+  tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+  export HOME="$tmp" XDG_CONFIG_HOME="$tmp/config"
+  # shellcheck source=/dev/null
+  source "$here/lib/host.sh"
+  [[ "$(gateway_host)" == gateway.example.com ]]
+  ```
+
+- The command as a whole is tried by the person, after `rigz overlay add --dev`.
+  Say in the result which part a test covers and which part only that try covers.
+
+- In CI, `rigz module check .` and the tests run without a registration.
+  A run of a command through `rigz` does not, because the registration needs a terminal.
+
+## A command name
+
+`"cli": "acme"` in one module asks for the command `acme`, so that a person who uses the overlay need not learn `rigz`.
+
+- It is `rigz` under another name, with the same checks, flags and exit codes.
+  `acme` shows the commands with your groups first, `acme status` runs a command by its bare name, and `acmeh status` shows the help of one command.
+- A name is 2 to 24 small letters, digits and dashes, and not `rigz`, `just`, `justz` or `jz`.
+  An overlay has one name; of two overlays that ask for the same one, the first keeps it.
+- It is a new program on the `PATH`, so `rigz overlay add` shows it and asks, and an overlay that gets a name later needs a new approval.
+- `rigz overlay add`, `update` and `remove` write and remove the name; `rigz overlay names -c` checks it and writes nothing.
+  Nobody edits the files behind it.
+- `rigz` never takes a name from another program.
+  Before you propose a name, look for it: `command -v <name>`.
+- It needs `just` and `justz` on the machine; `rigz setup` installs both.
+- The completion is for zsh only.
+
+## Extension points
+
+A point is a place where `rigz` lets one module decide.
+The module names the point in `extends` and has the file `ext/<point>.sh`.
+
+| Id | Decides | Owners |
+| --- | --- | --- |
+| `ai.launch-route` | How an agent starts: direct, or through a gateway | One |
+| `sbx.kit` | The sandbox kit | One |
+| `sec.fleet-host` | The git host of the fleet scan | One |
+| `pkg.credentials` | The credential files of a private registry | Many |
+
+- Each point asks for functions with fixed names.
+  They are in the script of `rigz` that calls the point, which this skill does not copy: read the section "Extension points" of the design document, which needs the network, and do not guess them.
+  Without it, stop at the manifest and say what is missing.
+- Of two modules on a point with one owner, the later one is left out.
+- An extension point is a line in what the person approves.
+- When no point fits, the overlay cannot do it.
+  Report the case; a point is added to `rigz` for a real need that makes sense without the name of a company.
+
+## In place of a module of rigz
+
+An overlay replaces a module of `rigz` in one way only.
+
+1. The overlay has a module with its own id, the same command names, and the id of the module of `rigz` in `provides`.
+2. The person disables the module of `rigz`: `rigz module disable <id>`.
+   An overlay cannot do this for them.
+
+Until step 2, your module is the later one with the same commands, and it is left out with that reason.
+Prefer a list entry, a hook or an extension point: a stand-in must follow every later change of the module it replaces.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Guards the texts that name commands of rigz against drift from the manifests of the modules:
-# README.md, AGENTS.md, the rigz-cli skill, and the scenarios in evals/.
+# README.md, AGENTS.md, the rigz-cli and rigz-overlay-authoring skills, and the scenarios in evals/.
 #
 #   1. Every `rigz <group> <cmd>` and `rigz <command>` in a code line exists.
 #   2. Every flag after such a command is declared in the manifest of the command. Flags after a
@@ -8,11 +8,15 @@
 #   3. No `rigz ...` code line passes free text in double quotes (zsh history expansion breaks on !).
 #   4. The skill names no command of the old tool.
 #   5. Every scenario in evals/ has its fields, and its patterns are regular expressions.
+#   6. The files in assets/ of the rigz-overlay-authoring skill are those of templates/overlay.
 set -euo pipefail
 
 ROOT="${RIGZ_ROOT:?run this test with: just sh-test}"
 SKILL_DIR="$ROOT/skills/rigz-cli"
-DOCS=("$ROOT/README.md" "$ROOT/AGENTS.md" "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md)
+# The skill for authors of an overlay names commands of rigz too.
+OVERLAY_SKILL_DIR="$ROOT/skills/rigz-overlay-authoring"
+DOCS=("$ROOT/README.md" "$ROOT/AGENTS.md" "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md
+    "$OVERLAY_SKILL_DIR/SKILL.md" "$OVERLAY_SKILL_DIR"/references/*.md)
 
 passed=0
 failed=0
@@ -165,6 +169,18 @@ if [[ ${#scenarios[@]} -ge 8 && -z "$wrong" ]]; then
     ok "5. the ${#scenarios[@]} scenarios are well formed, and the example of each one passes its own rules"
 else
     bad "5. the scenarios (${#scenarios[@]} found, at least 8 wanted)" "$wrong"
+fi
+
+# The skill for authors carries the two files of templates/overlay, because an installed rigz has
+# no checkout: a copy that differs would teach an old justfile.
+differ=""
+for f in justfile config/commands.json; do
+    cmp -s "$ROOT/templates/overlay/$f" "$OVERLAY_SKILL_DIR/assets/$f" || differ+="    $f"$'\n'
+done
+if [[ -z "$differ" ]]; then
+    ok "6. the overlay skill carries the files of templates/overlay as they are"
+else
+    bad "6. a file of skills/rigz-overlay-authoring/assets differs from templates/overlay (copy it again)" "$differ"
 fi
 
 printf "skill and docs tests: %d passed, %d failed\n" "$passed" "$failed"

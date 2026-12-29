@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- A second skill, `rigz-overlay-authoring`, for a coding agent that writes or changes an overlay: where a change belongs, the manifest, the lists, a command name, a move from an old workstation repository, and a release.
+  It is optional: `rigz ai skills -i -s rigz-overlay-authoring` installs it.
 - A dev container Feature (`features/src/rigz`): it installs `rigz` and sets up the shell, `git`, Node.js, the agent CLIs and the skills for the user of the container, without `sudo`.
   It is not in a registry yet.
 - `rigz bootstrap` takes modules or groups, and limits `rigz setup` to them.
@@ -49,6 +51,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `rigz module check` of an installed `rigz` failed on every overlay with a script: the binary did not carry the policy file of the shell lint, so ShellCheck stopped with no fault to show.
 - An installed `rigz` did not carry the skill `rigz-cli`, so `rigz setup` installed no guide for agents and the skill of the old tool stayed.
   The check of `ai-skills` fails now when the skill is not there.
 - `rigz overlay add` with the address of a private repository said only that `git clone` failed.

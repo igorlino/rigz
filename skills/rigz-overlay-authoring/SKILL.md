@@ -1,0 +1,147 @@
+---
+name: rigz-overlay-authoring
+description: >
+  Use when creating, changing or reviewing an overlay of `rigz`: a repository with modules that
+  `rigz` loads beside its own, for one person, one team or one company. Covers deciding whether a
+  change belongs in `rigz`, in an overlay or in the local file of one machine; laying out the
+  repository; a module with a command, a hook or an extension point; adding, replacing or leaving
+  out entries of a curated list (apps, Brewfile lines, VS Code and Chrome extensions, MCP bundles,
+  external skills); a command name of its own such as `acme`; moving an old workstation repository
+  into an overlay; and giving an overlay to others. Do not use for running or troubleshooting
+  `rigz` commands (use `rigz-cli`), for the style of a justfile (use `justfile-authoring`), or for
+  a change to `rigz` itself.
+compatibility: Needs `rigz` on PATH; `just` and `justz` 0.14.0 or newer for the justfile of the overlay.
+metadata:
+  author: rigz
+  domain: workstation
+  scope: optional
+  version: "1.0.0"
+---
+
+# Overlay authoring for `rigz`
+
+An overlay is a repository with the shape of `rigz`: `modules/<id>/module.json`, and beside it scripts and data.
+`rigz` loads its modules after its own, once a person has approved them.
+This file teaches where a change belongs and which mistakes cost time.
+Checked on macOS with the `rigz` that follows 0.1.1 and `justz` 0.14.0; not run on WSL2.
+
+Take every fact about this machine from `rigz` (`rigz module list -j`, `rigz overlay list`, `rigz help -j`), as the `rigz-cli` skill says.
+If that skill is not installed, the same commands still answer.
+These three change nothing on the machine; `rigz` only renews its own generated files in its state folder.
+
+## First: does it need an overlay
+
+| The wish | Where it goes |
+| --- | --- |
+| Leave one module out on this machine | Nowhere: `rigz module disable <id>` |
+| Try one VS Code extension for some weeks | Nowhere: a grant for a time, [references/lists.md](references/lists.md#vs-code-allowed-for-good-or-for-a-time) |
+| Of use to somebody without your accounts and hosts | `rigz` itself, as a change there. Not this skill |
+| Names a host, an account, a team or a product of one company | The overlay of that company, whole |
+| The apps, extensions and commands of one person | A personal overlay, private |
+| A variant of what `rigz` does: another launch route, registry or git host | An extension point that the overlay owns, [references/modules.md](references/modules.md#extension-points) |
+| A module that some people must not read | A second overlay. An overlay has no private part |
+
+Never propose a fork of `rigz`: a fork is merged with every release, an overlay is loaded by it.
+An overlay cannot change a script of `rigz` and cannot add an extension point.
+When no point fits, say so and name the case; do not copy the script into the overlay.
+
+## What only the person does
+
+- `rigz overlay add`, also with `--dev`, and the new approval in `rigz overlay update` need a terminal and end with `3` without one.
+  No flag answers.
+  Build and check the folder, then hand over the exact command.
+- Never write `~/.config/rigz/overlays.json` or a file below `~/.local/state/rigz` to get around this.
+  The approval is what keeps changed code from running as the person.
+- A new remote repository, a push and a tag are seen by others: ask first, and say whether the remote is private.
+- When nobody answers, do everything up to the check, stop before the registration, and put the assumptions first in the result: the prefix, the kind of repository, the command name.
+
+## The path
+
+1. **Read the machine.**
+   `rigz overlay list` shows what is registered; `rigz module list -j` shows the ids that are taken and the modules that own lists.
+   Another overlay on this machine, such as a personal one, also changes what the list commands show, and other people do not have it.
+
+2. **Choose one prefix** for every module id and every setting (`acme-`, `ACME_`), so that no id meets one of `rigz` or of another overlay.
+   An id is the name of its folder.
+
+3. **Lay out the repository.**
+
+   ```text
+   my-overlay/
+     README.md             what it brings, and the tested version of rigz
+     justfile              copy of assets/justfile
+     config/commands.json  copy of assets/config/commands.json; "name" is the name of the overlay
+     modules/
+       acme-lists/         data only
+       acme-gateway/       a command, a hook, a test
+   ```
+
+   Copy [assets/justfile](assets/justfile) and [assets/config/commands.json](assets/config/commands.json) as they are.
+   They are for the author and for CI: nobody who uses the overlay runs them, and the justfile is never on the `PATH`.
+   The folder need not be a git repository for the try-out; it must be one, with a tag, before others get it.
+
+4. **One module per concern**, so that a person can disable it alone.
+   Lists that belong together can share one data module.
+   Write only the modules that the request needs: when a wanted entry is in the list of `rigz` already, or a key to leave out is not there, no data module is the right result, with the reason in the report.
+   For a list, read [references/lists.md](references/lists.md) before the first entry.
+   For a command, a hook, a setting or a test, read [references/modules.md](references/modules.md).
+
+5. **Check.**
+   `rigz module check <overlay folder>` reads the manifests, the data and the scripts of every module, and runs none; the `lint` recipe does the same, one module at a time.
+   It must end with `0`; each fault names the file and the reason.
+   Then `just check` in the folder, which adds the tests.
+
+6. **Hand over the try-out**, in this order, for the person to run:
+
+   ```bash
+   rigz overlay add --dev <overlay folder>   # asks; lists what the overlay brings
+   rigz doctor <module id>                   # only for a module with hooks/check.sh
+   rigz overlay names -c                     # only when the overlay asks for a command name
+   ```
+
+   Tell them to read the list that `rigz overlay add` prints: a line they did not expect is a fault of the overlay.
+
+7. **Give it to others** only from a tag of a git repository: [references/sharing.md](references/sharing.md).
+
+## Mistakes that the check does not find
+
+`rigz module check` finds a wrong key, a file without `uses`, a flag that no script reads and a reserved flag with another meaning.
+It does not find these.
+
+- **A key that `rigz` already has.**
+  An entry with the key of an entry of the list takes its place, whole, and no longer gets the changes of `rigz`.
+  List the keys first (`rigz tool vscode -l`, `rigz tool chrome -l`, `rigz apps list`) and choose another key unless you mean to replace.
+- **A `skip` with a typing mistake.**
+  A key that the list does not have is one line of output when the list is read, and no fault.
+  Run the list command after the change and read its first lines.
+- **A command in a group of `rigz`.**
+  Give the commands a group of their own.
+  A later release of `rigz` with the same command name in that group disables your whole module.
+- **A script that works around `rigz`.**
+  `uname`, `sudo`, an edit of `~/.zshrc` and a download piped into a shell pass the check and break the promises that the person approved: [references/modules.md](references/modules.md#a-command).
+- **A secret in a private repository.**
+  Private is not a vault.
+  Keep a reference (`op://vault/item/field`) and read the value when the command runs; never pass it as an argument.
+- **A value of one person in the repository.**
+  It is a setting with a default in the overlay, and the person sets it in `~/.config/rigz/<prefix>.env`, such as `acme.env`.
+- **`--dev` for other people.**
+  With `--dev` every later change of the folder runs without a question.
+  It is for the author on their own machine.
+- **A test that calls `rigz <group> <command>` with a temporary home.**
+  The temporary configuration has no overlay, so the command does not exist there.
+  Test the functions of the module: [references/modules.md](references/modules.md#tests).
+- **An entry taken out, and "it is still installed".**
+  What leaves a list stays installed until the person removes it: [references/lists.md](references/lists.md#when-an-entry-leaves).
+- **The command name used in a script.**
+  `acme` is `rigz` under another name, for typing.
+  A script, a hint in a module and an agent call `rigz` with the full path.
+- **Before a public push**: no file, test or commit names a private host, an account or a person.
+  History counts: a name that was committed once is published with the push.
+
+## References
+
+| File | Read it when |
+| --- | --- |
+| [references/lists.md](references/lists.md) | Adding, replacing or leaving out an entry of a curated list, or asked why something is still installed or disabled |
+| [references/modules.md](references/modules.md) | Writing a manifest, a command script, a hook, a setting, a test, an extension point, or a command name |
+| [references/sharing.md](references/sharing.md) | Choosing the kind of repository, moving an old workstation repository into an overlay, releasing an overlay, or using more than one |

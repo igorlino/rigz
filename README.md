@@ -7,6 +7,7 @@ Every command is in a module, the binary holds the modules, and `rigz setup`, `r
 The binary also reads the app catalog and runs the `apps` group, and every file that a script downloads is pinned with a version and a `sha256`.
 An overlay adds modules that are not part of `rigz`, and four extension points let one replace how an agent starts, the sandbox kit, the host of the fleet scan and the credential files of a private registry.
 `rigz migrate` moves a machine from the old tool (`tz`), and `skills/rigz-cli/` is the skill for coding agents.
+`skills/rigz-overlay-authoring/` is a second, optional skill for writing an overlay (`rigz ai skills -i -s rigz-overlay-authoring`).
 [docs/design.md](docs/design.md) is the design, with the state of the implementation near its end.
 [docs/overlays.md](docs/overlays.md) says how to keep what one person or one company needs in a repository of its own.
 

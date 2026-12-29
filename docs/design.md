@@ -393,6 +393,7 @@ lib/                shared shell library, test harness, lint patterns
 schema/             module.schema.json
 bootstrap/          bootstrap.sh, bootstrap.ps1
 skills/rigz-cli/    the CLI skill
+skills/rigz-overlay-authoring/   the skill for authors of an overlay
 evals/              scenarios for the skill
 tests/              cases that span modules
 docs/
@@ -493,6 +494,7 @@ source "$RIGZ_LIB/common.sh"
 ### Skills
 
 - `skills/rigz-cli/` at the root is the skill for the CLI; `npx skills add` and the marketplace entry read it there.
+- `skills/rigz-overlay-authoring/` at the root is the skill for the authors of an overlay.
 - A skill that belongs to one module is in that module.
 - Installed skills share one folder, so `rigz` records the module that owns each one.
   The `uninstall` hook removes only the skills of its module.
@@ -866,7 +868,9 @@ Today 2 download paths check a hash, and one of them skips the check when the fi
 
 ## For agents
 
-- One skill, `rigz-cli`, hand-written and committed in this repository, with references.
+- One skill for the use of `rigz`, `rigz-cli`, hand-written and committed in this repository, with references.
+- One optional skill for the authors of an overlay, `rigz-overlay-authoring`.
+  It is a skill of its own because the request differs (write an overlay, not run a command) and because few people need it; a person installs it by name.
 - The skill teaches judgment: the discovery workflow, which sandbox tier to choose, which steps need a person, how to quote free text.
 - Facts come from `rigz help -j` at run time, so platform filtering and overlay commands need no change to the skill.
   `rigz help -j <group>` and `rigz help -j <group> <cmd>` limit the output to what the agent needs.

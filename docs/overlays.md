@@ -154,6 +154,8 @@ An extension that you still use when its grant ends belongs in the overlay.
 
 ## Working on an overlay
 
+A coding agent that writes the overlay with you has a skill for it: `rigz ai skills -i -s rigz-overlay-authoring`.
+
 ```sh
 rigz overlay add --dev ~/work/my-overlay   # the folder itself; for its author only
 rigz module check modules/acme-gateway     # the manifest, the scripts and the lints
