@@ -21,8 +21,9 @@ mkdir -p "$HOME" "$RIGZ_SHIM_DIR" "$tmp/bin"
 ln -s "$RIGZ" "$tmp/bin/rigz"
 export PATH="$tmp/bin:$PATH"
 
-# 1. The commands of the binary itself are always there, also without justz.
+# 1. The commands of the binary itself are always there, also without justz, and once.
 out="$("$RIGZ" __complete -- ov 2>&1)" && rc=0 || rc=$?
+[[ "$(grep -c '^overlay' <<<"$out")" == 1 ]] || rc=9
 none="$("$RIGZ" __complete -- tool git ov 2>&1)" || true
 if [[ "$rc" -eq 0 && "$out" == overlay$'\t'* && "$none" != *overlay* ]]; then
     ok "1. the first word completes to a command of the binary, and a later word does not"
@@ -37,7 +38,7 @@ if command -v justz >/dev/null 2>&1 && command -v just >/dev/null 2>&1; then
     flags="$("$RIGZ" __complete -- tool git - 2>&1 | cut -f1 | paste -sd' ' -)"
     help="$("$RIGZ" __complete -- help tool gi 2>&1 | cut -f1 | paste -sd' ' -)"
     old="$("$RIGZ" __complete --help -- to 2>&1 | cut -f1 | paste -sd' ' -)"
-    if [[ " $groups " == *" tool "*" overlay "* && " $groups " == *" doctor "* && " $cmds " == *" git "* && " $flags " == *" --check "* \
+    if [[ " $groups " == *" overlay "* && " $groups " == *" tool "* && " $groups " == *" doctor "* && " $cmds " == *" git "* && " $flags " == *" --check "* \
         && "$help" == git && "$old" == tool ]]; then
         ok "2. the groups, the commands of a group, the flags of a command, and the words after help"
     else

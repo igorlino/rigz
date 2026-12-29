@@ -30,6 +30,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- A bare `rigz` shows the page of the help, with the groups and their titles, when `justz` is on the machine.
+  `rigz -h` prints the usage as before.
 - The core check no longer asks for Go or for a git client of `gik`: `rigz setup core` installs neither, so each is a note.
 
 ### Fixed

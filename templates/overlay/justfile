@@ -5,8 +5,12 @@
 # It needs rigz and just on PATH.
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 
+# A bare `just` shows the commands of rigz with those of this overlay, then the recipes for the
+# work on the overlay. The commands are run with rigz, from any folder.
 _default:
-    @just --list
+    @rigz help || true
+    @echo "Work on this overlay (in this folder):"
+    @just --justfile {{ quote(justfile()) }} --list --list-heading '' --unsorted
 
 # Check every module (manifest, scripts, lints) and run every test
 check: lint test

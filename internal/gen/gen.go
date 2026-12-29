@@ -76,6 +76,7 @@ func Ensure(root, stateDir, system string, more []registry.Root, skip map[string
 		}
 	}
 	sum := sha256.New()
+	sum.Write([]byte(format))
 	fmt.Fprintf(sum, "%s\x00%s\x00%s\x00", formatVersion, root, system)
 	var manifests []manifest
 	for _, path := range paths {
@@ -146,6 +147,7 @@ func Ensure(root, stateDir, system string, more []registry.Root, skip map[string
 // manifests changed.
 func EnsureNamed(root, stateDir, system string, more []registry.Root, skip map[string]bool, name string) (string, error) {
 	sum := sha256.New()
+	sum.Write([]byte(format))
 	fmt.Fprintf(sum, "%s\x00%s\x00%s\x00", formatVersion, system, name)
 	var manifests []manifest
 	for _, r := range append([]registry.Root{registry.CoreRoot(root)}, more...) {
@@ -362,6 +364,11 @@ var ownCommands = []struct{ name, desc string }{
 	{"shell", "Print what the startup file of zsh evaluates"},
 }
 
+// format changes when this package writes other files from the same manifests.
+// It is part of the name of a generated folder, so that a new rigz does not
+// use the files that an older one wrote.
+const format = "gen-2\n"
+
 // OwnCommand is a command that the binary runs without a manifest.
 type OwnCommand struct{ Name, Desc string }
 
@@ -481,7 +488,7 @@ func files(manifests []manifest, root, system string, opts Options) (map[string]
 		for _, c := range g.commands {
 			cmds[c.name] = c.entry
 		}
-		if opts.CLI != "" && g.name == registry.CoreGroup {
+		if g.name == registry.CoreGroup {
 			// The commands that the binary has beside those of the modules.
 			for _, c := range ownCommands {
 				if _, taken := cmds[c.name]; !taken {
@@ -501,7 +508,7 @@ func files(manifests []manifest, root, system string, opts Options) (map[string]
 			for _, c := range g.commands {
 				recipe(&main, g.name, c, opts)
 			}
-			if opts.CLI != "" {
+			{
 				for _, c := range ownCommands {
 					if _, taken := cmds[c.name]; taken && !isOwn(g.commands, c.name) {
 						ownRecipe(&main, c)

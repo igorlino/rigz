@@ -160,7 +160,18 @@ func main() {
 func run(args []string, e env) int {
 	if len(args) == 0 {
 		// Asking for nothing is not a mistake: a post-install check that runs
-		// the binary without arguments must see success.
+		// the binary without arguments must see success. With justz the answer
+		// is the page of the help, as a bare name of a justz project gives it;
+		// when that page cannot be shown, the usage is.
+		if _, err := e.lookPath("justz"); err == nil {
+			if _, _, _, err := root(e); err == nil {
+				quiet := e
+				quiet.stderr = io.Discard
+				if runHelp(nil, quiet) == exit.OK {
+					return exit.OK
+				}
+			}
+		}
 		return printHelp(e)
 	}
 	switch args[0] {

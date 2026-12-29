@@ -61,13 +61,15 @@ func runComplete(args []string, e env) int {
 	}
 	argv := append([]string{justz, "__complete", "--shim", shim, "--"}, args...)
 	if out, code, err := e.runCapture(argv, e.environ()); err == nil && code == 0 {
+		// The generated files hold the commands of the binary too.
 		_, _ = e.stdout.Write(out)
+		return exit.OK
 	}
 	return completeOwn(e, first, prefix)
 }
 
-// completeOwn adds the commands that the binary runs without a manifest, for
-// the first word.
+// completeOwn lists the commands that the binary runs without a manifest, for
+// the first word, when justz gives no answer.
 func completeOwn(e env, first bool, prefix string) int {
 	if !first {
 		return exit.OK
