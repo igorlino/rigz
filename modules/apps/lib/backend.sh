@@ -9,6 +9,8 @@
 #   backend.sh uninstall <key>...       APPS_DRY_RUN=true previews
 #   backend.sh uninstall-retired        remove the retired apps that are installed
 #   backend.sh bundle check|install     Homebrew Bundle against the Brewfile
+#   backend.sh bundle left|prune        what left the Brewfile and is still installed: list it,
+#                                       or uninstall the formulae (APPS_PRUNE_YES=1 asks nothing)
 #   backend.sh hooks <id>:<phase>...    print each pair that has no handler here
 #
 # rigz passes the catalog as a file of rows (APPS_ROWS): one app on a line, with the unit
@@ -28,6 +30,8 @@ LIB_DIR="$RIGZ_ROOT/modules/apps/lib"
 
 # shellcheck source=lib/common.sh
 source "$RIGZ_LIB/common.sh"
+# shellcheck source=lib/lists.sh
+source "$RIGZ_LIB/lists.sh"
 # shellcheck source=lib/engine.sh
 source "$RIGZ_LIB/engine.sh"
 
@@ -195,6 +199,100 @@ cmd_uninstall_retired() {
     return 0
 }
 
+# left_brewfile sorts what left the Brewfile and is still installed into three lists:
+#   LEFT_FORMULAE   formulae that rigz may uninstall after a question
+#   LEFT_KEPT       "<formula>: <why it stays>"
+#   LEFT_CASKS      casks; a cask is an app, and rigz names it and does not uninstall it here
+#
+# Homebrew does not record who asked for a formula: one that brew bundle installed and one that
+# the person installed with brew install look the same. What it does record is used: a formula
+# that came as a dependency, or that another installed formula needs, is not the Brewfile's.
+left_brewfile() {
+    LEFT_FORMULAE=() LEFT_KEPT=() LEFT_CASKS=()
+    local keys formulae casks requested kind name short users
+    keys="$(rigz_list_left "$BREWFILE")"
+    [[ -n "$keys" ]] || return 0
+    formulae="$(brew list --formula -1 2>/dev/null || true)"
+    casks="$(brew list --cask -1 2>/dev/null || true)"
+    requested="$(brew list --installed-on-request 2>/dev/null | cut -d' ' -f1 || true)"
+    local keys_line
+    while IFS= read -r keys_line; do
+        kind="${keys_line%%:*}"
+        name="${keys_line#*:}"
+        # A formula of a tap is installed under its last name.
+        short="${name##*/}"
+        [[ "$short" =~ ^[A-Za-z0-9][A-Za-z0-9@._+-]*$ ]] || continue
+        case "$kind" in
+            brew)
+                grep -qxF "$short" <<<"$formulae" || continue
+                if ! grep -qxF "$short" <<<"$requested"; then
+                    LEFT_KEPT+=("$short: it came as a dependency of another formula")
+                    continue
+                fi
+                users="$(brew uses --installed "$short" 2>/dev/null | paste -sd' ' - || true)"
+                if [[ -n "$users" ]]; then
+                    LEFT_KEPT+=("$short: needed by $users")
+                    continue
+                fi
+                LEFT_FORMULAE+=("$short")
+                ;;
+            cask)
+                grep -qxF "$short" <<<"$casks" && LEFT_CASKS+=("$short")
+                ;;
+        esac
+    done <<<"$keys"
+    return 0
+}
+
+bundle_left() {
+    local line
+    echo "==> What left $BREWFILE and is still installed..."
+    left_brewfile
+    if [[ ${#LEFT_FORMULAE[@]} -eq 0 && ${#LEFT_KEPT[@]} -eq 0 && ${#LEFT_CASKS[@]} -eq 0 ]]; then
+        echo "  ✅  Nothing: no formula or cask that left the Brewfile is installed"
+        return 0
+    fi
+    for line in ${LEFT_FORMULAE[@]+"${LEFT_FORMULAE[@]}"}; do
+        printf "  %-24s formula (remove: rigz apps bundle -x)\n" "$line"
+    done
+    for line in ${LEFT_KEPT[@]+"${LEFT_KEPT[@]}"}; do
+        printf "  %-24s formula, stays: %s\n" "${line%%:*}" "${line#*: }"
+    done
+    for line in ${LEFT_CASKS[@]+"${LEFT_CASKS[@]}"}; do
+        printf "  %-24s cask, an app: rigz does not uninstall it here (yourself: brew uninstall --cask %s)\n" "$line" "$line"
+    done
+    if [[ ${#LEFT_FORMULAE[@]} -gt 0 ]]; then
+        echo "  Homebrew does not record who asked for a formula. One that you also installed yourself looks the"
+        echo "  same: keep it by answering no, or name it in the Brewfile of an overlay."
+    fi
+}
+
+bundle_prune() {
+    local name rc=0 still
+    bundle_left
+    [[ ${#LEFT_FORMULAE[@]} -gt 0 ]] || return 0
+    rigz_left_confirm "${APPS_PRUNE_YES:-0}" "Uninstall these ${#LEFT_FORMULAE[@]} formula(e) with Homebrew: ${LEFT_FORMULAE[*]}?" || rc=$?
+    if [[ "$rc" -eq 3 ]]; then
+        return 3
+    elif [[ "$rc" -ne 0 ]]; then
+        echo "  Nothing was removed."
+        return 0
+    fi
+    for name in "${LEFT_FORMULAE[@]}"; do
+        # No autoremove: only the named formula goes, never what Homebrew thinks is left over.
+        HOMEBREW_NO_AUTOREMOVE=1 HOMEBREW_NO_AUTO_UPDATE=1 brew uninstall --formula "$name" || true
+        # brew can exit 0 and leave the formula, so look again.
+        still="$(brew list --formula -1 2>/dev/null || true)"
+        if grep -qxF "$name" <<<"$still"; then
+            printf "  ❌  %s is still installed\n" "$name" >&2
+            rc=1
+        else
+            printf "  🗑️   Uninstalled %s\n" "$name"
+        fi
+    done
+    return "$rc"
+}
+
 # Homebrew Bundle against the Brewfile. rigz itself prints the path and writes the block of the
 # curated apps; this is the part that runs brew.
 cmd_bundle() {
@@ -211,8 +309,17 @@ cmd_bundle() {
     case "$action" in
         check)
             echo "==> Checking the dependencies of $BREWFILE..."
-            brew bundle check --file="$BREWFILE" --verbose
+            local check_rc=0
+            brew bundle check --file="$BREWFILE" --verbose || check_rc=$?
+            # A note, not a fault: the person decides whether what left the Brewfile goes.
+            left_brewfile
+            if [[ ${#LEFT_FORMULAE[@]} -gt 0 || ${#LEFT_CASKS[@]} -gt 0 ]]; then
+                echo "  ℹ️   Left the Brewfile and still installed: ${LEFT_FORMULAE[*]-} ${LEFT_CASKS[*]-} (see: rigz apps bundle -l)"
+            fi
+            return "$check_rc"
             ;;
+        left) bundle_left ;;
+        prune) bundle_prune ;;
         install)
             echo "==> Installing the dependencies of $BREWFILE..."
             if ! platform_is_macos; then
@@ -234,7 +341,7 @@ cmd_bundle() {
                 brew bundle install --file="$BREWFILE"
             ;;
         *)
-            echo "backend.sh: bundle takes check or install" >&2
+            echo "backend.sh: bundle takes check, install, left or prune" >&2
             return 2
             ;;
     esac

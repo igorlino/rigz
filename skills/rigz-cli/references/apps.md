@@ -23,6 +23,8 @@ rigz apps validate                      # check the catalog and the Brewfile aga
 rigz apps bundle -g                     # regenerate the curated-apps block of the Brewfile from the catalog
 rigz apps bundle -c                     # check whether everything in the Brewfile is installed
 rigz apps bundle -i                     # install all formulas, Casks, and MAS apps from the Brewfile
+rigz apps bundle -l                     # what left the Brewfile and is still installed: formulae that may go, those that stay and why, casks
+rigz apps bundle -x                     # uninstall the formulae that left, after a question (exit 3 without a terminal; never pass -y unasked)
 ```
 
 Catalog entries carry `key`, `source` (`cask`, `dmg`, `mas`), `package`, `bundle`, `category`, `recommended` (`true` for core apps, `false` for optional apps), and `description`. Optional fields: `default_handler` (bundle id and UTIs set with `duti` after install), `hooks` (per-app install/uninstall/check handlers in `modules/apps/lib/hooks.sh`), and `asset_suffix` (GitHub DMG asset name, `{arch}` expands to `aarch64`/`x86_64`). After editing the catalog, run `rigz apps bundle -g` and `rigz apps validate`.

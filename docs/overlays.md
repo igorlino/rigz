@@ -116,7 +116,10 @@ The apps and the extensions of one person are never those of another, so an over
   `-x uncurated` also uninstalls what you installed by hand; `-x left` does not.
   For Chrome `rigz` removes nothing: it does not install an extension either, the Web Store does, and a profile is Chrome's own.
   The check names what left and is still installed, and `rigz tool chrome -L` lists each with its profile and the page of Chrome that removes it.
-  The Brewfile has the record and not yet the command.
+  For the Brewfile `rigz apps bundle -l` lists what left and is still installed, and `rigz apps bundle -x` uninstalls the formulae after the same question.
+  Homebrew does not record who asked for a formula, so one that you also installed yourself looks the same: answer no to keep it, or name it in your Brewfile.
+  What Homebrew does record is used: a formula that came as a dependency, or that another installed formula needs, stays.
+  A cask is an app, and is named and not uninstalled.
   A file of yours with a fault makes nothing leave.
 - `rigz setup`, `rigz doctor` and `rigz update` read the changed lists, as each command does.
   `rigz apps bundle -p` prints the Brewfile that `brew` reads, with your lines in it.

@@ -57,7 +57,11 @@ Flags of bundle:
   -i, --install         Install everything in the Brewfile
   -g, --generate        Write the block of curated apps of the Brewfile from the catalog
   -p, --path            Print the path of the Brewfile
-  -n, --dry-run         Print what would run
+  -l, --left            List what left the Brewfile and is still installed
+  -x, --prune           Uninstall the formulae that left the Brewfile, after a question. A formula
+                        that another one needs, or that came as a dependency, stays
+  -y, --yes             With -x: uninstall without the question
+  -n, --dry-run         Print what would run; with -x, what would be uninstalled
 
 Exit codes of install and uninstall: 0 done, 1 failed, 3 everything else ran and an App Store
 app waits for a person, 4 refused only because an app is running (quit it, or add -Q).
@@ -82,6 +86,8 @@ var appsCommands = map[string]func(r *appsRun, f appsFlags) int{
 
 // appsFlags are the flags of the apps commands.
 type appsFlags struct {
+	// yes answers the question of bundle -x.
+	yes                            bool
 	filter                         apps.Filter
 	force, dryRun, json, quit      bool
 	retired                        bool
@@ -97,13 +103,13 @@ var appsFlagsOf = map[string]string{
 	"install":   "C t s k a f n Q",
 	"uninstall": "C s k n Q r",
 	"validate":  "",
-	"bundle":    "c i g p n",
+	"bundle":    "c i g p n l x y",
 }
 
 var appsLong = map[string]string{
 	"--category": "C", "--tier": "t", "--source": "s", "--key": "k", "--all": "a", "--force": "f",
 	"--dry-run": "n", "--json": "j", "--quit": "Q", "--retired": "r", "--check": "c", "--install": "i",
-	"--generate": "g", "--path": "p", "--help": "h",
+	"--generate": "g", "--path": "p", "--help": "h", "--left": "l", "--prune": "x", "--yes": "y",
 }
 
 func parseApps(command string, args []string) (appsFlags, error) {
@@ -166,6 +172,12 @@ func parseApps(command string, args []string) (appsFlags, error) {
 			f.bundle = "generate"
 		case "p":
 			f.bundle = "path"
+		case "l":
+			f.bundle = "left"
+		case "x":
+			f.bundle = "prune"
+		case "y":
+			f.yes = true
 		}
 		if err != nil {
 			return f, err
@@ -783,6 +795,25 @@ func (r *appsRun) bundle(f appsFlags) int {
 	out, file := r.e.stdout, r.paths.Brewfile
 	if f.bundle != "generate" {
 		file = r.brewfile
+		if f.bundle == "left" || f.bundle == "prune" {
+			// A dry run of the removal is the list of what would go.
+			verb, extra := f.bundle, []string(nil)
+			if f.dryRun {
+				verb = "left"
+			}
+			if f.yes {
+				extra = []string{"APPS_PRUNE_YES=1"}
+			}
+			argv, environ, err := r.backend(extra, "bundle", verb)
+			if err != nil {
+				return r.fail(err)
+			}
+			code, err := r.e.runAttached(argv, environ)
+			if err != nil {
+				return r.fail(err)
+			}
+			return code
+		}
 		if f.dryRun {
 			fmt.Fprintf(out, "  [dry-run] brew bundle %s --file=%s\n", f.bundle, file)
 			return exit.OK

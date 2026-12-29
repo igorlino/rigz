@@ -33,12 +33,24 @@
               "desc": "Run brew bundle install using the Brewfile"
             },
             {
+              "name": "-l, --left",
+              "desc": "List what left the Brewfile and is still installed"
+            },
+            {
               "name": "-n, --dry-run",
               "desc": "Preview brew bundle commands without executing"
             },
             {
               "name": "-p, --path",
               "desc": "Print path to the Brewfile"
+            },
+            {
+              "name": "-x, --prune",
+              "desc": "Uninstall the formulae that left the Brewfile, after a question; one that another formula needs, or that came as a dependency, stays"
+            },
+            {
+              "name": "-y, --yes",
+              "desc": "With -x: uninstall without the question"
             }
           ],
           "builtin": true

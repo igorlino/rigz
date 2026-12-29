@@ -972,15 +972,13 @@ Planned next, in this order:
 2. A launcher tier that starts an agent inside the dev container of a project.
    The module `tool-devcontainer` is built: `rigz tool devcontainer` checks each `devcontainer.json` of a repository (it can be read, its user is not root, it names the rigz Feature, each Feature has a version), prints the lines to add, and installs the dev container CLI.
    What is open is the launcher: it needs a decision on how the credentials of an agent reach the container.
-3. What leaves a list leaves the machine, when the person says so: the owners that are open.
-   The record is built: `rigz` keeps the keys of every list and what left it (`<state>/lists/<owner>/<file>.left.json`), and a script reads it with `rigz_list_left`.
-   A list that misses the entries of an overlay because its file has a fault changes nothing in the record.
-   The skills and the extensions of VS Code are done: the check names what left and is still installed, and `rigz ai skills -p` and `rigz tool vscode -x left` remove it after a question.
-   For Chrome the check names it and `rigz tool chrome -L` gives the page of Chrome that removes it: `rigz` does not write to a profile of Chrome.
-   The MCP bundles are done too (`rigz ai mcp -p`).
-   What a person installed with the same tool is theirs: a skill counts as left only when the lock file of the `skills` CLI names the repository of the list, and a server only when it runs the package of the bundle.
-   Open are the same two parts for the lines of the Brewfile, where a formula that the person also wants for another reason needs care.
-   Open too: a key that `rigz` renames is named in the list of retired entries with its new key, so that a file of an overlay that names the old one is told.
+3. A key that `rigz` renames is named in the list of retired entries with its new key, so that a file of an overlay that names the old one is told.
+   The rest of "what leaves a list leaves the machine, when the person says so" is built.
+   `rigz` keeps the entries of every list and what left it (`<state>/lists/<owner>/<file>.left.json`); a list that misses the entries of an overlay because its file has a fault changes nothing in the record.
+   Each owner names what left and is still installed, and removes it after a question: `rigz ai skills -p`, `rigz ai mcp -p`, `rigz tool vscode -x left`, `rigz apps bundle -x`.
+   For Chrome `rigz tool chrome -L` gives the page of Chrome that removes an extension, because `rigz` does not write to a profile of Chrome.
+   What a person installed with the same tool is theirs: a skill counts only when the lock file of the `skills` CLI names the repository of the list, a server only when it runs the package of the bundle.
+   Homebrew records no such origin, so `rigz apps bundle -x` leaves a formula that came as a dependency or that another formula needs, names a cask without removing it, and says before the question that it cannot tell the rest apart.
 4. A command name for an overlay, so that a person who uses one overlay need not learn `rigz`.
    An overlay names one command in its manifest, such as `acme`; `rigz overlay add` shows the name for approval, because it is a new command on the `PATH`, and `rigz setup` writes it.
    - The name is a pinned shim of `justz` on files that `rigz` generates for that overlay: a justfile, one file for each group, and one registry with the name as `cli`.

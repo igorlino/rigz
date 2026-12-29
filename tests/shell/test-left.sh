@@ -233,5 +233,61 @@ else
     bad "16. MCP prune" "rc=$rc $out | $(jq -c '.mcpServers | keys' "$HOME/.claude.json")"
 fi
 
+# The Brewfile. brew is a stub that keeps what is installed in files.
+bf="Brewfile.$(platform_os)"
+brewdir="$tmp/brew"
+mkdir -p "$brewdir"
+printf '%s\n' left-formula dep-formula needed-formula tap-formula unrelated > "$brewdir/formulae"
+printf '%s\n' left-formula needed-formula tap-formula unrelated > "$brewdir/requested"
+printf '%s\n' left-cask > "$brewdir/casks"
+: > "$brewdir/log"
+cat > "$stubs/brew" <<STUB
+#!/usr/bin/env bash
+echo "\$*" >> "$brewdir/log"
+case "\$1 \${2:-}" in
+    "list --formula") cat "$brewdir/formulae" ;;
+    "list --cask") cat "$brewdir/casks" ;;
+    "list --installed-on-request") cat "$brewdir/requested" ;;
+    "uses --installed") [[ "\$3" == needed-formula ]] && echo other-formula ;;
+    "uninstall --formula") grep -vxF "\$3" "$brewdir/formulae" > "$brewdir/new"; mv "$brewdir/new" "$brewdir/formulae" ;;
+esac
+exit 0
+STUB
+chmod +x "$stubs/brew"
+bundle() { PATH="$stubs:$PATH" "$RIGZ" apps bundle "$@"; }
+jq -n '{id: "one-picks", uses: ["ai-skills", "tool-vscode", "tool-chrome", "ai-mcp", "apps"]}' > "$tmp/one/modules/one-picks/module.json"
+printf 'brew "%s"\n' left-formula dep-formula needed-formula gone-formula some/tap/tap-formula > "$data/$bf"
+printf 'cask "left-cask"\n' >> "$data/$bf"
+bundle -p >/dev/null 2>&1 || true
+printf '# nothing any more\n' > "$data/$bf"
+
+# 17. -l sorts what left: formulae that may go, formulae that stay and why, and casks.
+out="$(bundle -l 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -eq 0 && "$out" == *"left-formula "*"formula (remove: rigz apps bundle -x)"* && "$out" == *"tap-formula "*"(remove:"* \
+    && "$out" == *"dep-formula "*"stays: it came as a dependency"* && "$out" == *"needed-formula "*"stays: needed by other-formula"* \
+    && "$out" == *"left-cask "*"rigz does not uninstall it here"* && "$out" != *gone-formula* && "$out" != *unrelated* ]]; then
+    ok "17. Brewfile: -l names what may go, what stays and why, and the casks; nothing that was never in it"
+else
+    bad "17. Brewfile -l" "rc=$rc $out"
+fi
+
+# 18. Without a terminal nothing is uninstalled, and a dry run uninstalls nothing either.
+out="$(bundle -x </dev/null 2>&1)" && rc=0 || rc=$?
+dry="$(bundle -x -y -n 2>&1)" || true
+if [[ "$rc" -eq 3 && "$dry" == *"left-formula"* ]] && ! grep -q '^uninstall' "$brewdir/log"; then
+    ok "18. Brewfile: -x without a terminal ends with 3, and -n lists only; brew uninstall never ran"
+else
+    bad "18. Brewfile no terminal" "rc=$rc $out | $(grep '^uninstall' "$brewdir/log" || true)"
+fi
+
+# 19. -x -y uninstalls the two formulae by name, and nothing else.
+out="$(bundle -x -y 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -eq 0 && "$(grep '^uninstall' "$brewdir/log" | paste -sd'|' -)" == "uninstall --formula left-formula|uninstall --formula tap-formula" \
+    && "$(paste -sd' ' - < "$brewdir/formulae")" == "dep-formula needed-formula unrelated" ]]; then
+    ok "19. Brewfile: -x -y uninstalls only the formulae that left and that nothing needs"
+else
+    bad "19. Brewfile prune" "rc=$rc $out | $(grep '^uninstall' "$brewdir/log" | paste -sd'|' -)"
+fi
+
 printf "left tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]
