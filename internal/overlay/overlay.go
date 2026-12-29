@@ -263,11 +263,15 @@ type Summary struct {
 	// Lists are "<file> of <owner> (<module>)": the data lists of rigz that
 	// the overlay changes.
 	Lists []string `json:"lists"`
+	// Command is the command name that the overlay asks for ("cli" of one of
+	// its modules): a new program on the PATH, so it needs an approval.
+	Command string `json:"command,omitempty"`
 }
 
 // manifest is the part of a module.json that the summary needs.
 type manifest struct {
 	ID       string   `json:"id"`
+	CLI      string   `json:"cli"`
 	Uses     []string `json:"uses"`
 	Extends  []string `json:"extends"`
 	Provides []string `json:"provides"`
@@ -308,6 +312,15 @@ func Describe(dir string) (Summary, error) {
 		mod := filepath.Dir(path)
 		id := filepath.Base(mod)
 		s.Modules = append(s.Modules, id)
+		if m.CLI != "" {
+			if err := registry.ValidCommandName(m.CLI); err != nil {
+				return s, fmt.Errorf("%s: %w", path, err)
+			}
+			if s.Command != "" && s.Command != m.CLI {
+				return s, fmt.Errorf("%s: an overlay has one command name, and it has %q and %q", dir, s.Command, m.CLI)
+			}
+			s.Command = m.CLI
+		}
 		sudo := false
 		for group, g := range m.Groups {
 			for name, c := range g.Commands {
@@ -447,7 +460,15 @@ func (s Summary) Parts() []Part {
 		{"May run commands as root", s.Sudo},
 		{"Downloads", s.Downloads},
 		{"Lists of what rigz installs", s.Lists},
+		{"A command name on the PATH", s.commandLines()},
 	}
+}
+
+func (s Summary) commandLines() []string {
+	if s.Command == "" {
+		return nil
+	}
+	return []string{s.Command + " (and " + s.Command + registry.HelpSuffix + " for the help of one command)"}
 }
 
 // New lists what the summary has and the approved one does not, of the parts

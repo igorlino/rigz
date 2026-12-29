@@ -1,0 +1,264 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+
+	"github.com/igorlino/rigz/internal/exit"
+	"github.com/igorlino/rigz/internal/gen"
+	"github.com/igorlino/rigz/internal/overlay"
+	"github.com/igorlino/rigz/internal/registry"
+)
+
+// A command name of an overlay is a second name for rigz: a shim of justz on
+// files that rigz writes for that overlay, with the name in the place of
+// "rigz" (docs/overlays.md, "A command name of its own"). Every recipe of
+// these files starts rigz, so the name runs the approved copy of the overlay
+// with the same checks, flags and exit codes.
+
+// namesFile records, in the state folder, the names whose shim rigz asked
+// justz for: rigz removes only these.
+const namesFile = "names.json"
+
+const justzInstall = "brew trust --formula igorlino/tap/justz && brew install igorlino/tap/justz"
+
+// wantedName is the command name that one overlay asks for.
+type wantedName struct {
+	name, overlay string
+}
+
+// wantedNames lists the names of the overlays in use, in the order of their
+// registration, and what there is to say about a name that is not given. The
+// name of an overlay is the approved one; that of an overlay of its author is
+// read from its folder, which has no approval.
+func wantedNames(s *session) (names []wantedName, notes []string) {
+	owner := map[string]string{}
+	for _, o := range s.overlays {
+		if o.Reason != "" {
+			continue
+		}
+		name := o.Approved.Command
+		if o.Dev {
+			sum, err := overlay.Describe(o.Path)
+			if err != nil {
+				continue
+			}
+			name = sum.Command
+		}
+		if name == "" {
+			continue
+		}
+		if err := registry.ValidCommandName(name); err != nil {
+			notes = append(notes, fmt.Sprintf("the overlay %s: %v", o.Name, err))
+			continue
+		}
+		if first, taken := owner[name]; taken {
+			notes = append(notes, fmt.Sprintf("the overlay %s wants the command name %s, which the overlay %s has; the first keeps it", o.Name, name, first))
+			continue
+		}
+		owner[name] = o.Name
+		names = append(names, wantedName{name, o.Name})
+	}
+	return names, notes
+}
+
+func loadNames(state string) map[string]string {
+	out := map[string]string{}
+	if data, err := os.ReadFile(filepath.Join(state, namesFile)); err == nil {
+		_ = json.Unmarshal(data, &out)
+	}
+	return out
+}
+
+func saveNames(state string, names map[string]string) error {
+	data, err := json.MarshalIndent(names, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(state, 0o755); err != nil {
+		return err
+	}
+	return writeIfChanged(filepath.Join(state, namesFile), append(data, '\n'))
+}
+
+// shims asks justz for the shims that it knows: name -> justfile.
+func shims(e env, justz string) (map[string]string, error) {
+	out, code, err := e.runCapture([]string{justz, "shim", "list", "--json"}, e.environ())
+	if err != nil || code != 0 {
+		return nil, fmt.Errorf("justz shim list failed")
+	}
+	var list struct {
+		Shims []struct {
+			Name     string `json:"name"`
+			Justfile string `json:"justfile"`
+		} `json:"shims"`
+	}
+	if err := json.Unmarshal(out, &list); err != nil {
+		return nil, fmt.Errorf("justz shim list: %w", err)
+	}
+	found := map[string]string{}
+	for _, shim := range list.Shims {
+		found[shim.Name] = shim.Justfile
+	}
+	return found, nil
+}
+
+// samePath compares two paths of one file: a state folder is often behind a
+// link, and justz records the path that it resolved.
+func samePath(a, b string) bool {
+	if ra, err := filepath.EvalSymlinks(a); err == nil {
+		a = ra
+	}
+	if rb, err := filepath.EvalSymlinks(b); err == nil {
+		b = rb
+	}
+	return a == b
+}
+
+// overlayNames brings the command names of the overlays up to date: the files
+// and the shim of each name, and no shim for a name that no overlay has any
+// more. With check it changes nothing and reports what is not in place.
+//
+// rigz never takes a name from another program: justz refuses to write over a
+// file that it did not write, and rigz does not ask it to replace a shim of
+// another project.
+func overlayNames(e env, s *session, check bool) int {
+	wanted, notes := wantedNames(s)
+	for _, note := range notes {
+		fmt.Fprintf(e.stderr, "rigz: %s\n", note)
+	}
+	mine := loadNames(s.state)
+	if len(wanted) == 0 && len(mine) == 0 {
+		if !check {
+			fmt.Fprintln(e.stdout, "No overlay asks for a command name.")
+		}
+		return exit.OK
+	}
+	justz, err := e.lookPath("justz")
+	if err != nil {
+		fmt.Fprintf(e.stderr, "rigz: a command name of an overlay needs justz, which is not on PATH. Install it: %s\n", justzInstall)
+		return exit.Failed
+	}
+	have, err := shims(e, justz)
+	if err != nil {
+		fmt.Fprintf(e.stderr, "rigz: %v\n", err)
+		return exit.Failed
+	}
+	skip := map[string]bool{}
+	for _, m := range s.modules {
+		if m.Source != registry.CoreSource && !m.Enabled {
+			skip[m.Dir] = true
+		}
+	}
+	// taken is a name that another program has: only a person can settle that.
+	failed, taken := false, false
+	keep := map[string]string{}
+	for _, w := range wanted {
+		justfile := filepath.Join(s.state, "names", w.name, "justfile")
+		registered := have[w.name] != "" && samePath(have[w.name], justfile)
+		if check {
+			_, statErr := os.Stat(justfile)
+			switch {
+			case have[w.name] != "" && !registered:
+				fmt.Fprintf(e.stdout, "  ⚠️  %-12s the name belongs to another project of justz (%s); the overlay %s cannot have it\n", w.name, have[w.name], w.overlay)
+				taken = true
+			case !registered || statErr != nil:
+				fmt.Fprintf(e.stdout, "  ❌  %-12s the command name of the overlay %s is not in place (run: rigz overlay names)\n", w.name, w.overlay)
+				failed = true
+			default:
+				fmt.Fprintf(e.stdout, "  ✅  %-12s the command name of the overlay %s\n", w.name, w.overlay)
+				keep[w.name] = w.overlay
+			}
+			continue
+		}
+		if have[w.name] != "" && !registered {
+			fmt.Fprintf(e.stderr, "rigz: the command name %s belongs to another project of justz (%s); the overlay %s does not get it.\n", w.name, have[w.name], w.overlay)
+			failed = true
+			continue
+		}
+		dir, err := gen.EnsureNamed(s.dir, s.state, s.system, s.roots[1:], skip, w.name)
+		if err != nil {
+			fmt.Fprintf(e.stderr, "rigz: cannot write the files of %s: %v\n", w.name, err)
+			failed = true
+			continue
+		}
+		if !registered {
+			// No --replace and no --force: a name that another program has stays its own.
+			out, code, err := e.runCapture([]string{justz, "shim", "add", dir, "--name", w.name, "--suffix", registry.HelpSuffix}, e.environ())
+			if err != nil || code != 0 {
+				fmt.Fprintf(e.stderr, "rigz: the overlay %s does not get the command name %s:\n%s", w.overlay, w.name, indent(string(out)))
+				failed = true
+				continue
+			}
+			fmt.Fprintf(e.stdout, "  ✅  %-12s is a command now: the overlay %s (help: %s help, or %s%s <command>)\n", w.name, w.overlay, w.name, w.name, registry.HelpSuffix)
+		} else {
+			fmt.Fprintf(e.stdout, "  ✅  %-12s the command name of the overlay %s is up to date\n", w.name, w.overlay)
+		}
+		keep[w.name] = w.overlay
+	}
+	if check {
+		switch {
+		case failed:
+			return exit.Failed
+		case taken:
+			return exit.NeedsPerson
+		}
+		return exit.OK
+	}
+	// A name that rigz registered and that no overlay asks for any more.
+	var gone []string
+	for name := range mine {
+		if _, still := keep[name]; !still {
+			gone = append(gone, name)
+		}
+	}
+	sort.Strings(gone)
+	for _, name := range gone {
+		still := false
+		for _, w := range wanted {
+			still = still || w.name == name
+		}
+		if still {
+			// It failed above, and is tried again by the next run.
+			keep[name] = mine[name]
+			continue
+		}
+		justfile := filepath.Join(s.state, "names", name, "justfile")
+		if have[name] != "" && samePath(have[name], justfile) {
+			if _, code, err := e.runCapture([]string{justz, "shim", "remove", name}, e.environ()); err != nil || code != 0 {
+				fmt.Fprintf(e.stderr, "rigz: cannot remove the command name %s; remove it with: justz shim remove %s\n", name, name)
+				keep[name] = mine[name]
+				failed = true
+				continue
+			}
+		}
+		_ = os.RemoveAll(filepath.Join(s.state, "names", name))
+		fmt.Fprintf(e.stdout, "  🗑️   %-12s is no command any more: no overlay asks for it\n", name)
+	}
+	if err := saveNames(s.state, keep); err != nil {
+		fmt.Fprintf(e.stderr, "rigz: %v\n", err)
+		return exit.Failed
+	}
+	if failed {
+		return exit.Failed
+	}
+	return exit.OK
+}
+
+// syncNames is overlayNames after a change of the overlays, with the list as
+// it is now. A failure is told and does not undo the change.
+func syncNames(e env) {
+	s, _ := open(e)
+	if s == nil {
+		return
+	}
+	if wanted, _ := wantedNames(s); len(wanted) == 0 && len(loadNames(s.state)) == 0 {
+		return
+	}
+	if overlayNames(e, s, false) != exit.OK {
+		fmt.Fprintln(e.stderr, "rigz: the command names are not all in place; try again with: rigz overlay names")
+	}
+}

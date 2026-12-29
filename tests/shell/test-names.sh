@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2015  # "cond && ok || bad": ok always succeeds
+# The command name of an overlay, through the real binary, just and justz: an overlay names a
+# command in "cli" of a module, rigz writes files for it and asks justz for a shim, and the name
+# then runs rigz. The shims and the list of justz go below the folder of the test.
+set -euo pipefail
+
+ROOT="${RIGZ_ROOT:?run this test with: just sh-test}"
+export RIGZ_ROOT="$ROOT" RIGZ_LIB="$ROOT/lib"
+passed=0
+failed=0
+ok() { passed=$((passed + 1)); printf "  ✔ %s\n" "$1"; }
+bad() { failed=$((failed + 1)); printf "  ✖ %s\n    %s\n" "$1" "${2:-}" >&2; }
+
+# The feature is a shim of justz: without justz and just there is nothing to test, and a
+# machine that runs the tests has both (just check needs them).
+for tool in just justz; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "  ✖ this test needs $tool on PATH" >&2; exit 1; }
+done
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+# shellcheck source=tests/shell/rigz-bin.sh
+source "$ROOT/tests/shell/rigz-bin.sh"
+rigz_test_bin "$tmp"
+export HOME="$tmp/home" JUSTZ_SHIM_DIR="$tmp/shims" JUSTZ_CONFIG_DIR="$tmp/justz-config"
+mkdir -p "$HOME" "$JUSTZ_SHIM_DIR" "$XDG_CONFIG_HOME/rigz"
+# The shim starts "justz" and the recipes start "rigz": both by name.
+mkdir -p "$tmp/bin"
+ln -s "$RIGZ" "$tmp/bin/rigz"
+export PATH="$JUSTZ_SHIM_DIR:$tmp/bin:$PATH"
+
+mod="$tmp/one/modules/acme-tools"
+mkdir -p "$mod"
+manifest() { jq -n --arg cli "$1" '{id: "acme-tools", groups: {acme: {label: "Tools of the overlay", title: "Tools of the overlay",
+    commands: {hello: {desc: "Say hello", args: [{name: "-h, --help", desc: "Show help message"}]}}}}}
+    | if $cli == "" then . else .cli = $cli end' > "$mod/module.json"; }
+printf '#!/usr/bin/env bash\necho "hello from the overlay: $*"\n' > "$mod/hello.sh"
+chmod +x "$mod/hello.sh"
+manifest acme
+jq -n --arg a "$tmp/one" '{schema: 1, overlays: [{name: "one", path: $a, origin: $a, dev: true, approved: {}}]}' \
+    > "$XDG_CONFIG_HOME/rigz/overlays.json"
+record="$XDG_STATE_HOME/rigz/names.json"
+
+# 1. The check says that the name is not in place, and writes nothing.
+out="$("$RIGZ" overlay names -c 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -eq 1 && "$out" == *"acme"*"is not in place (run: rigz overlay names)"* && ! -e "$JUSTZ_SHIM_DIR/acme" ]]; then
+    ok "1. the check names a command name that is not in place, and writes nothing"
+else
+    bad "1. check before" "rc=$rc $out"
+fi
+
+# 2. rigz writes the files and the shim, with the name in the registry.
+out="$("$RIGZ" overlay names 2>&1)" && rc=0 || rc=$?
+gen="$XDG_STATE_HOME/rigz/names/acme"
+if [[ "$rc" -eq 0 && -x "$JUSTZ_SHIM_DIR/acme" && -x "$JUSTZ_SHIM_DIR/acmeh" && "$(jq -r .cli "$gen/config/commands.json")" == acme \
+    && "$(jq -r .acme "$record")" == one ]] && grep -q 'rigz acme hello' "$gen/just/acme.just" && ! grep -q RIGZ_ROOT "$gen/justfile"; then
+    ok "2. rigz overlay names writes the files and the two shims, and every recipe starts rigz"
+else
+    bad "2. names" "rc=$rc $out | $(ls "$JUSTZ_SHIM_DIR" 2>&1)"
+fi
+
+# 3. The name runs a command of the overlay and one of rigz, with the arguments and the exit code.
+out="$(cd "$tmp" && acme acme hello one two 2>&1)" && rc=0 || rc=$?
+core="$(cd "$tmp" && acme overlay list 2>&1)" && core_rc=0 || core_rc=$?
+"$RIGZ" nope >/dev/null 2>&1 && want_rc=0 || want_rc=$?
+(cd "$tmp" && acme apps bundle --nope >/dev/null 2>&1) && bad_rc=0 || bad_rc=$?
+"$RIGZ" apps bundle --nope >/dev/null 2>&1 && same_rc=0 || same_rc=$?
+if [[ "$rc" -eq 0 && "$out" == *"hello from the overlay: one two"* && "$core_rc" -eq 0 && "$core" == *one* && "$bad_rc" -eq "$same_rc" && "$bad_rc" -ne 0 && "$want_rc" -ne 0 ]]; then
+    ok "3. the name runs a command of the overlay and one of rigz, with the arguments and the exit code of rigz"
+else
+    bad "3. run" "rc=$rc $out | core=$core_rc $core | bad=$bad_rc same=$same_rc"
+fi
+
+# 4. Its help is that of justz, under the name.
+out="$(cd "$tmp" && acme help 2>&1)" || true
+one="$(cd "$tmp" && acmeh acme hello 2>&1)" || true
+if [[ "$out" == *"acme (rigz)"*"From overlays"*"acme "*"Tools of the overlay"*"Commands"* && "$one" == *"acme acme hello"*"Say hello"* ]]; then
+    ok "4. the help shows the groups under the name, and the second name the help of one command"
+else
+    bad "4. help" "$(head -n 12 <<<"$out") | $(head -n 5 <<<"$one")"
+fi
+
+# 4b. justz finds the files in step: every recipe has its entry in the registry.
+out="$(cd "$gen" && justz check 2>&1)" || true
+[[ "$out" == *"justz check: 0 errors"* ]] && ok "4b. justz check finds no error in the files of the name" || bad "4b. justz check" "$(grep -E 'error|justz check:' <<<"$out" | head -n 8)"
+
+# 5. The check is content now, and a second run changes nothing.
+out="$("$RIGZ" overlay names -c 2>&1)" && rc=0 || rc=$?
+again="$("$RIGZ" overlay names 2>&1)" && again_rc=0 || again_rc=$?
+[[ "$rc" -eq 0 && "$again_rc" -eq 0 && "$again" == *"up to date"* ]] && ok "5. the check passes, and a second run finds the name up to date" || bad "5. again" "rc=$rc $out | $again"
+
+# 6. A name that a file of another program has is not taken.
+manifest other
+printf '#!/bin/sh\necho mine\n' > "$JUSTZ_SHIM_DIR/other"
+chmod +x "$JUSTZ_SHIM_DIR/other"
+out="$("$RIGZ" overlay names 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -ne 0 && "$(cat "$JUSTZ_SHIM_DIR/other")" == *"echo mine"* && "$out" == *"does not get the command name other"* && ! -e "$JUSTZ_SHIM_DIR/acme" ]]; then
+    ok "6. a name that another program has stays its own, and the old name of the overlay is removed"
+else
+    bad "6. taken" "rc=$rc $out | $(ls "$JUSTZ_SHIM_DIR")"
+fi
+rm -f "$JUSTZ_SHIM_DIR/other"
+
+# 6b. A name that another project of justz has stays with it: the check ends with 3, because
+# only a person can settle that.
+mkdir -p "$tmp/theirs"
+printf '[doc("Say hi")]\nhi:\n    @echo hi\n' > "$tmp/theirs/justfile"
+justz shim add "$tmp/theirs" --name theirs >/dev/null 2>&1
+manifest theirs
+"$RIGZ" overlay names -c >/dev/null 2>&1 && rc=0 || rc=$?
+"$RIGZ" overlay names >/dev/null 2>&1 && sync_rc=0 || sync_rc=$?
+if [[ "$rc" -eq 3 && "$sync_rc" -ne 0 && "$(justz shim list --json | jq -r '.shims[] | select(.name == "theirs") | .justfile')" == *"/theirs/justfile" ]]; then
+    ok "6b. a name of another project of justz is left with it, and the check ends with 3"
+else
+    bad "6b. another project" "rc=$rc sync=$sync_rc $(justz shim list 2>&1)"
+fi
+
+# 7. A name of rigz or of its tools is a fault of the manifest.
+manifest justz
+out="$("$RIGZ" module check "$mod" 2>&1)" && rc=0 || rc=$?
+[[ "$rc" -ne 0 && "$out" == *"is taken by rigz"* ]] && ok "7. rigz module check refuses a name of rigz or of its tools" || bad "7. reserved" "rc=$rc $out"
+
+# 8. Without the key the overlay has no name, and rigz removes what it wrote.
+manifest acme
+"$RIGZ" overlay names >/dev/null 2>&1 || true
+manifest ""
+out="$("$RIGZ" overlay names 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -eq 0 && ! -e "$JUSTZ_SHIM_DIR/acme" && ! -e "$JUSTZ_SHIM_DIR/acmeh" && ! -d "$gen" && "$(jq -r 'length' "$record")" == 0 ]]; then
+    ok "8. an overlay that names no command any more loses the shims and the files"
+else
+    bad "8. removal" "rc=$rc $out | $(ls "$JUSTZ_SHIM_DIR") | $(cat "$record")"
+fi
+
+printf "names tests: %d passed, %d failed\n" "$passed" "$failed"
+[[ "$failed" -eq 0 ]]

@@ -64,7 +64,7 @@
       "propertyNames": { "$ref": "#/$defs/hook" },
       "additionalProperties": { "type": "integer", "minimum": 1 }
     },
-    "cli": { "description": "Core module only: the name that the help prints.", "type": "string" },
+    "cli": { "description": "In the core module: the name that the help prints. In one module of an overlay: the command name that the overlay asks for, a second name for rigz with the commands of the overlay (docs/overlays.md). The person approves it.", "type": "string", "pattern": "^[a-z][a-z0-9-]{1,23}$" },
     "name": { "description": "Core module only: the name of the project.", "type": "string" },
     "tiers": { "description": "Core module only: how the help arranges the groups.", "type": "array" },
     "groups": {

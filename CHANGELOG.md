@@ -18,11 +18,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   A key that `rigz` renames is named in `renamed` of its list, so that a file of an overlay with the old key is told and nothing is offered for removal.
   `rigz apps bundle -l` lists what left the Brewfile, and `rigz apps bundle -x` uninstalls the formulae that nothing else needs, after a question.
   `rigz tool chrome -L` lists the Chrome extensions that left the list and are still installed, with the page of Chrome that removes each.
+- An overlay can ask for a command name of its own (`cli` in a module, such as `acme`): `rigz` under that name, with the help and the bare command names of `justz`.
+  `rigz overlay add` shows it for approval, and `rigz overlay names` writes or checks it.
 - `rigz tool devcontainer` checks the `devcontainer.json` of a repository for `rigz`, prints the lines that add the Feature, and installs the dev container CLI.
 
 ### Changed
 
 - The core check no longer asks for Go or for a git client of `gik`: `rigz setup core` installs neither, so each is a note.
+
+### Fixed
+
+- `rigz help` did not list the groups of an overlay on its first page; they have a part of their own now.
 
 ## 0.1.1 - 2026-12-29
 

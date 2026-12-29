@@ -140,6 +140,70 @@ func Ensure(root, stateDir, system string, more []registry.Root, skip map[string
 	return dir, nil
 }
 
+// EnsureNamed writes the files of a command name of an overlay to
+// <stateDir>/names/<name> and returns that folder. The folder keeps its path,
+// because a shim of justz points at it; its content is written again when the
+// manifests changed.
+func EnsureNamed(root, stateDir, system string, more []registry.Root, skip map[string]bool, name string) (string, error) {
+	sum := sha256.New()
+	fmt.Fprintf(sum, "%s\x00%s\x00%s\x00", formatVersion, system, name)
+	var manifests []manifest
+	for _, r := range append([]registry.Root{registry.CoreRoot(root)}, more...) {
+		found, err := r.Manifests()
+		if err != nil {
+			return "", err
+		}
+		for _, path := range found {
+			if skip[filepath.Dir(path)] {
+				continue
+			}
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return "", err
+			}
+			m, err := parse(path, data)
+			if err != nil {
+				return "", err
+			}
+			// The root is left out of the sum: the files do not name it, and an
+			// upgrade of rigz moves it.
+			fmt.Fprintf(sum, "%s\x00%d\x00", filepath.Base(filepath.Dir(path)), len(data))
+			sum.Write(data)
+			manifests = append(manifests, m)
+		}
+	}
+	want := hex.EncodeToString(sum.Sum(nil))
+	dir := filepath.Join(stateDir, "names", name)
+	mark := filepath.Join(dir, ".manifests")
+	if have, err := os.ReadFile(mark); err == nil && string(have) == want {
+		if _, err := os.Stat(filepath.Join(dir, "justfile")); err == nil {
+			return dir, nil
+		}
+	}
+	out, err := files(manifests, root, system, Options{CLI: name})
+	if err != nil {
+		return "", err
+	}
+	// The files of groups that are gone must go too.
+	if err := os.RemoveAll(filepath.Join(dir, "just")); err != nil {
+		return "", err
+	}
+	for rel, content := range out {
+		path := filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return "", err
+		}
+		tmp := path + ".new"
+		if err := os.WriteFile(tmp, content, 0o644); err != nil {
+			return "", err
+		}
+		if err := os.Rename(tmp, path); err != nil {
+			return "", err
+		}
+	}
+	return dir, os.WriteFile(mark, []byte(want), 0o644)
+}
+
 // parse reads one manifest.
 func parse(path string, data []byte) (manifest, error) {
 	var m manifest
@@ -273,24 +337,72 @@ func quote(s string) string {
 
 // settings start every generated justfile: just does not pass the settings or
 // the variables of a justfile on to a module, so each file has its own.
-func settings(root string) string {
-	return header +
+func settings(root string, opts Options) string {
+	out := header +
 		"set shell := [\"bash\", \"-euo\", \"pipefail\", \"-c\"]\n" +
-		"set positional-arguments\n\n" +
+		"set positional-arguments\n"
+	if opts.CLI != "" {
+		// Every recipe starts rigz, and rigz finds its own modules.
+		return out
+	}
+	return out + "\n" +
 		"export RIGZ_ROOT := " + quote(root) + "\n" +
 		"export RIGZ_LIB := " + quote(filepath.Join(root, "lib")) + "\n"
+}
+
+// ownCommands are the commands that the binary runs without a manifest. A
+// command name of an overlay offers them too, so that a person who knows only
+// that name reaches all of rigz.
+var ownCommands = []struct{ name, desc string }{
+	{"help", "Show the commands, a group or one command with its examples"},
+	{"migrate", "Move a machine from the old tool (tz) to rigz"},
+	{"module", "List, enable, disable or remove a module"},
+	{"overlay", "Add, list, update or remove an overlay: modules that are not part of rigz"},
+	{"pkg", "Fetch a pinned download, or list the pinned downloads"},
+	{"shell", "Print what the startup file of zsh evaluates"},
+}
+
+// isOwn is true when a module has a command of that name: its recipe is
+// written already.
+func isOwn(commands []command, name string) bool {
+	for _, c := range commands {
+		if c.name == name {
+			return true
+		}
+	}
+	return false
+}
+
+// ownRecipe writes the recipe of a command of the binary. The help is that of
+// justz, in the folder of these files, so that it prints the name of the
+// overlay; every other command is rigz itself.
+func ownRecipe(b *bytes.Buffer, c struct{ name, desc string }) {
+	fmt.Fprintf(b, "\n[doc(%s)]\n[group(%s)]\n[no-cd]\n", quote(c.desc), quote(registry.CoreGroup))
+	if c.name == "help" {
+		fmt.Fprintf(b, "help *args:\n    @cd {{ quote(justfile_directory()) }} && exec justz help \"$@\"\n")
+		return
+	}
+	fmt.Fprintf(b, "%s *args:\n    @rigz %s \"$@\"\n", c.name, c.name)
+}
+
+// Options change what Files writes. With a CLI the files are those of a
+// command name of an overlay: the registry has that name, and every recipe
+// starts rigz, so that the name and rigz are one program with the same checks,
+// flags and exit codes.
+type Options struct {
+	CLI string
 }
 
 // recipe writes the recipe of one command. The script runs in the folder of
 // the caller, as it does when rigz starts it; the guard of the script finds a
 // newer bash when this one is too old. A command that the binary runs itself
 // has no script, so its recipe starts rigz.
-func recipe(b *bytes.Buffer, groupName string, c command) {
+func recipe(b *bytes.Buffer, groupName string, c command, opts Options) {
 	fmt.Fprintf(b, "\n[doc(%s)]\n", quote(c.desc))
 	if groupName == registry.CoreGroup {
 		fmt.Fprintf(b, "[group(%s)]\n", quote(registry.CoreGroup))
 	}
-	if c.builtin {
+	if c.builtin || opts.CLI != "" {
 		// A command of a group has the name of the group before its own.
 		words := c.name
 		if groupName != registry.CoreGroup {
@@ -311,20 +423,33 @@ func recipe(b *bytes.Buffer, groupName string, c command) {
 // Files returns the generated files by path: the justfile, just/<group>.just
 // for every group with a command on this system, and config/commands.json.
 func Files(manifests []manifest, root, system string) (map[string][]byte, error) {
+	return files(manifests, root, system, Options{})
+}
+
+func files(manifests []manifest, root, system string, opts Options) (map[string][]byte, error) {
 	groups, top, err := collect(manifests, system)
 	if err != nil {
 		return nil, err
 	}
 	files := map[string][]byte{}
 	var main bytes.Buffer
-	main.WriteString(settings(root))
-	main.WriteString("\n# A bare `just` lists the commands.\n[private]\ndefault:\n    @just --justfile {{ quote(justfile()) }} --list --unsorted\n")
+	main.WriteString(settings(root, opts))
+	if opts.CLI != "" {
+		main.WriteString("\n# The bare name shows the commands.\n[private]\ndefault:\n    @cd {{ quote(justfile_directory()) }} && exec justz help\n")
+	} else {
+		main.WriteString("\n# A bare `just` lists the commands.\n[private]\ndefault:\n    @just --justfile {{ quote(justfile()) }} --list --unsorted\n")
+	}
 
 	merged := map[string]any{}
 	for key, value := range top {
 		merged[key] = value
 	}
 	merged["cli"] = "rigz"
+	if opts.CLI != "" {
+		merged["cli"] = opts.CLI
+		// The title says what the name is: rigz, under the name of an overlay.
+		merged["name"] = opts.CLI + " (rigz)"
+	}
 	// justz keeps the registry in one order: the core group first, then the others by name.
 	mergedGroups := map[string]any{}
 	var order []string
@@ -344,6 +469,14 @@ func Files(manifests []manifest, root, system string) (map[string][]byte, error)
 		for _, c := range g.commands {
 			cmds[c.name] = c.entry
 		}
+		if opts.CLI != "" && g.name == registry.CoreGroup {
+			// The commands that the binary has beside those of the modules.
+			for _, c := range ownCommands {
+				if _, taken := cmds[c.name]; !taken {
+					cmds[c.name] = map[string]string{"desc": c.desc}
+				}
+			}
+		}
 		out["commands"] = cmds
 		mergedGroups[g.name] = out
 		if g.name == registry.CoreGroup {
@@ -354,14 +487,21 @@ func Files(manifests []manifest, root, system string) (map[string][]byte, error)
 
 		if g.name == registry.CoreGroup {
 			for _, c := range g.commands {
-				recipe(&main, g.name, c)
+				recipe(&main, g.name, c, opts)
+			}
+			if opts.CLI != "" {
+				for _, c := range ownCommands {
+					if _, taken := cmds[c.name]; taken && !isOwn(g.commands, c.name) {
+						ownRecipe(&main, c)
+					}
+				}
 			}
 			continue
 		}
 		var b bytes.Buffer
-		b.WriteString(settings(root))
+		b.WriteString(settings(root, opts))
 		for _, c := range g.commands {
-			recipe(&b, g.name, c)
+			recipe(&b, g.name, c, opts)
 		}
 		files["just/"+g.name+".just"] = b.Bytes()
 		mods = append(mods, g.name)
@@ -377,6 +517,39 @@ func Files(manifests []manifest, root, system string) (map[string][]byte, error)
 		}
 		fmt.Fprintf(&main, "mod %s %s\n", name, quote("just/"+name+".just"))
 	}
+	// The summary of the help shows the groups that a tier names. A group of
+	// an overlay is in none, so it gets a tier of its own: after those of rigz
+	// in the help of rigz, and first under the command name of an overlay.
+	type tier struct {
+		Label  string   `json:"label"`
+		Hint   string   `json:"hint,omitempty"`
+		Groups []string `json:"groups"`
+	}
+	var tiers []tier
+	if raw, ok := top["tiers"]; ok {
+		_ = json.Unmarshal(raw, &tiers)
+	}
+	inTier := map[string]bool{}
+	for _, t := range tiers {
+		for _, name := range t.Groups {
+			inTier[name] = true
+		}
+	}
+	extra := tier{Label: "From overlays", Hint: "run without args to see sub-commands"}
+	for _, name := range order {
+		if name != registry.CoreGroup && !inTier[name] {
+			extra.Groups = append(extra.Groups, name)
+		}
+	}
+	if len(extra.Groups) > 0 {
+		if opts.CLI != "" {
+			tiers = append([]tier{extra}, tiers...)
+		} else {
+			tiers = append(tiers, extra)
+		}
+		merged["tiers"] = tiers
+	}
+
 	var ordered bytes.Buffer
 	ordered.WriteString("{")
 	for i, name := range order {

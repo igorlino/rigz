@@ -24,6 +24,8 @@ const overlayUsage = `Usage:
   rigz overlay update <name>       take the content of the origin again; ask when it brings more
   rigz overlay remove <name> [-y] [-n] [--force]
                                    run the uninstall hooks of its modules, then forget it
+  rigz overlay names [-c]          write the command name of each overlay that asks for one
+                                   (a shim of justz); add, update and remove do it too
 
 Flags:
       --name <name>  add: the name of the overlay (default: the name of the folder or repository)
@@ -31,6 +33,7 @@ Flags:
       --dev          add: use the folder itself, without a copy and without a check of its
                      content; for the author of an overlay
       --force        remove: forget the overlay also when an uninstall hook failed
+  -c, --check        names: check the command names, and write nothing
   -j, --json         Print JSON
   -y, --yes          remove: answer yes to the confirmation
   -n, --dry-run      remove: print what would change; change nothing
@@ -57,7 +60,9 @@ var refPattern = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_./-]*$`)
 type overlayFlags struct {
 	name, ref                     string
 	dev, force, json, yes, dryRun bool
-	words                         []string
+	// check is "names --check": report, and write nothing.
+	check bool
+	words []string
 }
 
 // runOverlay handles "rigz overlay <command>".
@@ -90,6 +95,8 @@ func runOverlay(args []string, e env) int {
 			}
 		case "--dev":
 			f.dev = true
+		case "-c", "--check":
+			f.check = true
 		case "--force":
 			f.force = true
 		case "-j", "--json":
@@ -114,6 +121,7 @@ func runOverlay(args []string, e env) int {
 		"list":   {"--json"},
 		"update": {},
 		"remove": {"--yes", "--dry-run", "--force"},
+		"names":  {"--check"},
 	}
 	flags, known := allowed[args[0]]
 	if !known {
@@ -122,7 +130,7 @@ func runOverlay(args []string, e env) int {
 	}
 	for name, set := range map[string]bool{
 		"--name": f.name != "", "--ref": f.ref != "", "--dev": f.dev, "--force": f.force,
-		"--json": f.json, "--yes": f.yes, "--dry-run": f.dryRun,
+		"--json": f.json, "--yes": f.yes, "--dry-run": f.dryRun, "--check": f.check,
 	} {
 		if set && !slices.Contains(flags, name) {
 			fmt.Fprintf(e.stderr, "rigz: overlay %s has no flag %s\n%s", args[0], name, overlayUsage)
@@ -130,11 +138,11 @@ func runOverlay(args []string, e env) int {
 		}
 	}
 	want := 1
-	if args[0] == "list" {
+	if args[0] == "list" || args[0] == "names" {
 		want = 0
 	}
 	if len(f.words) != want {
-		what := map[string]string{"add": "one folder or one git address", "list": "no word", "update": "the name of one overlay", "remove": "the name of one overlay"}[args[0]]
+		what := map[string]string{"add": "one folder or one git address", "list": "no word", "names": "no word", "update": "the name of one overlay", "remove": "the name of one overlay"}[args[0]]
 		fmt.Fprintf(e.stderr, "rigz: overlay %s takes %s.\n%s", args[0], what, overlayUsage)
 		return exit.Usage
 	}
@@ -149,6 +157,8 @@ func runOverlay(args []string, e env) int {
 		return overlayList(e, s, f.json)
 	case "update":
 		return overlayUpdate(e, s, f.words[0])
+	case "names":
+		return overlayNames(e, s, f.check)
 	}
 	return overlayRemove(e, f)
 }
@@ -381,6 +391,7 @@ func overlayAdd(e env, s *session, f overlayFlags) int {
 		return exit.Failed
 	}
 	fmt.Fprintf(e.stdout, "Registered %s. Install what its modules need: rigz setup\n", name)
+	syncNames(e)
 	return exit.OK
 }
 
@@ -540,6 +551,7 @@ func overlayUpdate(e env, s *session, name string) int {
 		return exit.Failed
 	}
 	fmt.Fprintf(e.stdout, "Updated %s. Apply it: rigz setup\n", name)
+	syncNames(e)
 	return exit.OK
 }
 
@@ -645,5 +657,6 @@ func overlayRemove(e env, f overlayFlags) int {
 	if len(left) > 0 {
 		fmt.Fprintf(e.stdout, "Left behind: what these modules installed, because their uninstall hook failed: %s\n", strings.Join(left, ", "))
 	}
+	syncNames(e)
 	return exit.OK
 }

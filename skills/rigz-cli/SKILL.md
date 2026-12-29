@@ -110,10 +110,12 @@ rigz update -n           # what update would do
 ```bash
 rigz module list       # the modules, their hooks, and which are disabled and why
 rigz overlay list      # the registered overlays and their state
+rigz overlay names -c  # check the command names that overlays ask for; writes nothing
 ```
 
 - A module is one tool or one concern; `rigz module disable <id>` leaves it out on this machine.
 - An overlay adds modules that are not part of `rigz`, for one person or one company. Only a person registers one (`rigz overlay add`), after reading what it brings. If an overlay is "changed since approval", tell the user to run `rigz overlay update <name>`; do not edit its files to make the message go away.
+- An overlay can have a command name of its own, such as `acme`. It is `rigz` under another name: `acme tool git` and `rigz tool git` are one program with the same flags and exit codes. In a script or as an agent, call `rigz`.
 - To write or change a module, read `AGENTS.md` and `docs/design.md` of the `rigz` repository, and check the result with `rigz module check <folder>`.
 
 ## From the old tool

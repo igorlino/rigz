@@ -50,7 +50,9 @@ func TestVerify(t *testing.T) {
 		want string
 	}{
 		{"unknown key", func(dir string) { file(t, dir, "module.json", `{"id": "corp-a", "hooks": {}}`, 0o644) }, `"hooks" is not a key of a manifest`},
-		{"key of the core", func(dir string) { file(t, dir, "module.json", `{"id": "corp-a", "cli": "x"}`, 0o644) }, `"cli" is for the core module`},
+		{"key of the core", func(dir string) { file(t, dir, "module.json", `{"id": "corp-a", "tiers": []}`, 0o644) }, `"tiers" is for the core module`},
+		{"command name", func(dir string) { file(t, dir, "module.json", `{"id": "corp-a", "cli": "x"}`, 0o644) }, `cli: the command name "x" must match`},
+		{"command name of rigz", func(dir string) { file(t, dir, "module.json", `{"id": "corp-a", "cli": "rigz"}`, 0o644) }, `is taken by rigz`},
 		{"id and folder", func(dir string) { file(t, dir, "module.json", `{"id": "corp-b"}`, 0o644) }, "must be the name of the folder"},
 		{"no script", func(dir string) { os.Remove(filepath.Join(dir, "a.sh")) }, "corp a: no script a.sh"},
 		{"not executable", func(dir string) { os.Chmod(filepath.Join(dir, "a.sh"), 0o644) }, "a.sh is not executable"},

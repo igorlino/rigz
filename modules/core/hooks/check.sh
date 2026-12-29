@@ -136,6 +136,15 @@ else
     fault
 fi
 
+# The command names of the overlays. One that is not in place is a fault that the configure hook
+# repairs; one that another program has is for a person, and is a note here.
+if [[ -n "${RIGZ_BIN:-}" ]]; then
+    names_rc=0
+    names_out="$("$RIGZ_BIN" overlay names -c 2>&1)" || names_rc=$?
+    [[ -z "$names_out" ]] || printf '%s\n' "$names_out"
+    [[ "$names_rc" -ne 1 ]] || fault
+fi
+
 if [[ "$faults" -gt 0 ]]; then
     hook_exit failed "$faults of the core checks failed" "rigz doctor --fix core"
 fi

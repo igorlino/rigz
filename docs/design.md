@@ -973,20 +973,19 @@ Planned next, in this order:
 2. A launcher tier that starts an agent inside the dev container of a project.
    The module `tool-devcontainer` is built: `rigz tool devcontainer` checks each `devcontainer.json` of a repository (it can be read, its user is not root, it names the rigz Feature, each Feature has a version), prints the lines to add, and installs the dev container CLI.
    What is open is the launcher: it needs a decision on how the credentials of an agent reach the container.
-3. A command name for an overlay, so that a person who uses one overlay need not learn `rigz`.
-   An overlay names one command in its manifest, such as `acme`; `rigz overlay add` shows the name for approval, because it is a new command on the `PATH`, and `rigz setup` writes it.
-   - The name is a pinned shim of `justz` on files that `rigz` generates for that overlay: a justfile, one file for each group, and one registry with the name as `cli`.
-     So its interface is that of `justz`: the help with groups and examples, the docs of one command, a bare command name, completion, and a second name for the help (`acmeh`).
-   - Nobody writes a recipe by hand: each generated recipe starts `rigz`, which runs the approved copy of the overlay, with the same flags and the same exit codes.
-     A shim on the justfile of a checkout is not offered, because it runs content that nobody approved.
-   - Every command works through the name; its help shows the groups of the overlay first, then the others, and names the lists that the overlay changes.
-     An overlay that only changes lists has no command of its own, and its help is still of use.
-   - `setup`, `update` and `doctor` are about the whole machine: `acme update` and `rigz update` are one action, and the help says so.
+3. The rest of a command name for an overlay, so that a person who uses one overlay need not learn `rigz`.
+   Built: an overlay names one command in `cli` of a module, such as `acme`; `rigz overlay add` shows the name for approval, because it is a new program on the `PATH`.
+   The name is a shim of `justz` on files that `rigz` writes for it in the state folder (`<state>/names/<name>`): a justfile, one file for each group, and one registry with the name as `cli`.
+   So its interface is that of `justz`: the help with the groups of the overlays first, the docs of one command, a bare command name, and a second name for the help (`acmeh`).
+   Every recipe starts `rigz`, which runs the approved copy of the overlay with the same checks, flags and exit codes; the commands of the binary itself (`overlay`, `module`, `help`) are there too.
+   `rigz` never takes a name of another program, and of two overlays that want one name the first keeps it.
+   `rigz overlay add`, `update` and `remove` write and remove the name, the configure hook of the core writes it again, and its check hook finds a name that is not in place.
+   Open:
    - `rigz help -j` names each such command, so that an agent knows that it and `rigz` are one program; the skill stays about `rigz`.
-   - Of two overlays that want one name, the first keeps it; `rigz` never takes the name of a command that it did not write.
-   - The files are in the state folder and are written again by `rigz overlay update`, by `rigz setup` and after an upgrade of `rigz`; `rigz doctor` checks them and the shim.
-   - A machine with such a name needs `just` and `justz`; the bootstrap installs them, and takes an overlay to add, so that a new machine is one line and one approval.
-   - The justfile that an author keeps in the checkout of an overlay (`dev`, `check`) is for work on the overlay, and is not on the `PATH`.
+   - Completion for the name.
+   - The bootstrap takes an overlay to add, so that a new machine is one line and one approval.
+   - The help of the name says which lists the overlay changes, and that `setup`, `update` and `doctor` are about the whole machine.
+   - The justfile that an author keeps in the checkout of an overlay (`dev`, `check`) is for work on the overlay, and is not on the `PATH`: a template for it.
 4. A first run on a real Mac: `rigz migrate`, `rigz setup` and `rigz doctor`, with every finding fixed before the next release.
    What that Mac has beyond the base goes in an overlay, which with `rigz` takes the place of the old tool there.
 5. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.

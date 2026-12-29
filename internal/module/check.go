@@ -24,7 +24,7 @@ var ManifestKeys = []string{"$schema", "cli", "dryRun", "extends", "groups", "ho
 
 // coreKeys are the keys that only the core module of rigz uses: they are
 // about rigz as a whole.
-var coreKeys = []string{"cli", "name", "tiers"}
+var coreKeys = []string{"name", "tiers"}
 
 var (
 	checkID  = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
@@ -34,6 +34,7 @@ var (
 // checked is the part of a manifest that Verify reads.
 type checked struct {
 	ID       string   `json:"id"`
+	CLI      string   `json:"cli"`
 	OS       []string `json:"os"`
 	Host     []string `json:"host"`
 	Requires []string `json:"requires"`
@@ -77,6 +78,11 @@ func Verify(dir string, overlay bool) []string {
 			bad("%s: %q is not a key of a manifest", registry.ManifestName, key)
 		case overlay && slices.Contains(coreKeys, key):
 			bad("%s: %q is for the core module of rigz", registry.ManifestName, key)
+		}
+	}
+	if overlay && m.CLI != "" {
+		if err := registry.ValidCommandName(m.CLI); err != nil {
+			bad("cli: %v", err)
 		}
 	}
 	switch {

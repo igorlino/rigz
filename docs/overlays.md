@@ -208,8 +208,38 @@ So a module for fewer people goes in a second overlay, and a machine registers b
 
 ## A command name of its own
 
-Not built yet: an overlay will name one command, such as `acme`, that shows its part of `rigz` with the interface of `justz`.
-Until then every command of an overlay is `rigz <group> <command>`; see "Planned next" in [the design](design.md).
+An overlay can ask for one command name, such as `acme`, so that a person who uses your overlay need not learn `rigz`.
+Name it in `cli` of one module:
+
+```json
+{
+  "id": "acme-tools",
+  "cli": "acme",
+  "groups": {
+    "acme": {
+      "label": "Tools of Acme",
+      "commands": { "status": { "desc": "Show the state of the gateway" } }
+    }
+  }
+}
+```
+
+- The name is `rigz` under another name, with the interface of `justz`: `acme` shows the commands with your groups first, `acme help acme` a group with its examples, `acmeh status` the help of one command, and `acme status` runs a command by its bare name.
+- Every command works through it, those of `rigz` too: `acme setup` and `rigz setup` are one action.
+  A command gets the same checks, flags and exit codes, because every recipe starts `rigz`.
+- `rigz overlay add` shows the name, and asks: it is a new program on the `PATH`.
+  An overlay that gets a name later needs a new approval.
+- `rigz overlay add`, `update` and `remove` write and remove the name, `rigz setup` writes it again, and `rigz doctor` checks it.
+  `rigz overlay names` does only that; `-c` checks and writes nothing.
+- It needs `just` and `justz` on the machine.
+  The name is a shim of `justz` on files that `rigz` writes in its state folder; nobody edits them, and the justfile of your checkout is never on the `PATH`.
+- `rigz` never takes a name from another program: a file that `justz` did not write, or a shim of another project, stays as it is, and `rigz` says so.
+  Of two overlays that ask for one name, the first keeps it.
+- A name is 2 to 24 small letters, digits and dashes, and not `rigz`, `just`, `justz` or `jz`.
+  An overlay has one name.
+- Give each group a `label`: the first page of the help prints it.
+
+Not built yet: completion for the name, the name in `rigz help -j`, and a bootstrap that takes an overlay to add.
 
 ## A public overlay
 
