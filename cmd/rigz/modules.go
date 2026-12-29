@@ -9,9 +9,11 @@ import (
 	"strings"
 
 	"github.com/igorlino/rigz/internal/config"
+	"github.com/igorlino/rigz/internal/coreroot"
 	"github.com/igorlino/rigz/internal/engine"
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/module"
+	"github.com/igorlino/rigz/internal/overlay"
 	"github.com/igorlino/rigz/internal/registry"
 )
 
@@ -23,6 +25,9 @@ const moduleUsage = `Usage:
                                    run the uninstall hook of the module, then disable it
   rigz module check <folder>       check a module, or every module of an overlay or a checkout:
                                    the manifest, the scripts, the data and the lint of the shell code
+  rigz module test <folder>        run the tests of a module, or of every module of an overlay:
+                                   tests/test-*.sh, each in a temporary home folder in which the
+                                   overlay is in use, so that a test can call its commands
 
 Flags:
   -j, --json     Print JSON
@@ -31,6 +36,8 @@ Flags:
   -h, --help     Print this help
 
 A module is disabled in the local file, ~/.config/rigz/config.json.
+'module test' runs the tests of the folder as you: they are code of the folder. It registers
+nothing, and the configuration and the state of rigz that a test sees are temporary.
 `
 
 // runModule handles "rigz module <command>".
@@ -70,6 +77,13 @@ func runModule(args []string, e env) int {
 			return exit.Usage
 		}
 		return moduleCheck(e, s, words[0])
+	}
+	if args[0] == "test" {
+		if len(words) != 1 {
+			fmt.Fprint(e.stderr, "rigz: module test takes one folder.\n"+moduleUsage)
+			return exit.Usage
+		}
+		return moduleTest(e, s, words[0])
 	}
 	s.notice(e)
 	if args[0] == "list" {
@@ -311,4 +325,164 @@ func moduleCheck(e env, s *session, path string) int {
 	}
 	fmt.Fprintf(e.stdout, "\n%d module(s) in order.\n", len(dirs))
 	return exit.OK
+}
+
+// moduleTest runs the tests of one module of an overlay, or of every module
+// below a folder with modules/: each file tests/test-*.sh, and
+// tests/test-*.<system>.sh on that system. A test gets a temporary home folder
+// whose configuration has the overlay in use, as "rigz overlay add --dev"
+// leaves it, so a test can call a command of the overlay through rigz. Nothing
+// of the person is read or written: the registration is in the temporary folder.
+func moduleTest(e env, s *session, path string) int {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		fmt.Fprintf(e.stderr, "rigz: %v\n", err)
+		return exit.Failed
+	}
+	// The folder of the overlay, and the modules to test.
+	overlayDir := abs
+	var dirs []string
+	if _, err := os.Stat(filepath.Join(abs, registry.ManifestName)); err == nil {
+		if filepath.Base(filepath.Dir(abs)) != registry.ModulesDir {
+			fmt.Fprintf(e.stderr, "rigz: %s is not below a folder %s: a test needs the overlay that holds the module.\n", abs, registry.ModulesDir)
+			return exit.Usage
+		}
+		overlayDir = filepath.Dir(filepath.Dir(abs))
+		dirs = []string{abs}
+	} else {
+		manifests, _ := registry.Root{Dir: filepath.Join(abs, registry.ModulesDir)}.Manifests()
+		for _, m := range manifests {
+			dirs = append(dirs, filepath.Dir(m))
+		}
+	}
+	if len(dirs) == 0 {
+		fmt.Fprintf(e.stderr, "rigz: %s is not a module (no %s) and holds none (no %s/<id>/%s).\n", abs, registry.ManifestName, registry.ModulesDir, registry.ManifestName)
+		return exit.Usage
+	}
+	if overlayDir == s.dir {
+		fmt.Fprint(e.stderr, "rigz: the tests of rigz itself run with: just sh-test\n")
+		return exit.Usage
+	}
+	bash, err := e.findBash()
+	if err != nil {
+		fmt.Fprintf(e.stderr, "rigz: %v\n", err)
+		return exit.Failed
+	}
+	name := strings.ToLower(filepath.Base(overlayDir))
+	if !overlay.ValidName(name) {
+		name = "overlay"
+	}
+	entry := overlay.Entry{Name: name, Path: overlayDir, Origin: overlayDir, Dev: true}
+	_, modules, _, err := loadModules(s.dir, s.system, s.host, nil, []overlayState{{Entry: entry}})
+	if err != nil {
+		fmt.Fprintf(e.stderr, "rigz: %v\n", err)
+		return exit.Failed
+	}
+	var enabled []string
+	for _, m := range modules {
+		if m.Enabled {
+			enabled = append(enabled, m.ID)
+		}
+	}
+
+	ran, failed := 0, 0
+	for _, dir := range dirs {
+		id := filepath.Base(dir)
+		m, ok := module.Find(modules, id)
+		if !ok || m.Dir != dir {
+			m = module.Module{ID: id, Dir: dir, Source: name}
+		}
+		files, _ := filepath.Glob(filepath.Join(dir, "tests", "test-*.sh"))
+		for _, file := range files {
+			base := filepath.Base(file)
+			// test-<topic>.<system>.sh is for one system.
+			if parts := strings.Split(strings.TrimSuffix(base, ".sh"), "."); len(parts) > 1 {
+				if system := parts[len(parts)-1]; (system == "macos" || system == "linux") && system != s.system {
+					fmt.Fprintf(e.stdout, "  ⏭  %s/tests/%s left out: it is for %s\n", id, base, system)
+					continue
+				}
+			}
+			ran++
+			fmt.Fprintf(e.stdout, "== %s/tests/%s\n", id, base)
+			code, err := runOneTest(e, s, bash, file, m, entry, modules, enabled)
+			switch {
+			case err != nil:
+				failed++
+				fmt.Fprintf(e.stdout, "  ❌  %s/tests/%s did not run: %v\n", id, base, err)
+			case code != 0:
+				failed++
+				fmt.Fprintf(e.stdout, "  ❌  %s/tests/%s ended with %d\n", id, base, code)
+			default:
+				fmt.Fprintf(e.stdout, "  ✅  %s/tests/%s\n", id, base)
+			}
+		}
+	}
+	switch {
+	case ran == 0:
+		fmt.Fprintf(e.stdout, "No test to run (a test is %s/<id>/tests/test-<topic>.sh).\n", registry.ModulesDir)
+		return exit.OK
+	case failed > 0:
+		fmt.Fprintf(e.stdout, "\n%d of %d test(s) failed.\n", failed, ran)
+		return exit.Failed
+	}
+	fmt.Fprintf(e.stdout, "\n%d test(s) passed.\n", ran)
+	return exit.OK
+}
+
+// runOneTest runs one test file in a temporary home folder and removes the
+// folder. The folder holds the configuration with the overlay in use, an empty
+// state, a place for the command names, and rigz on PATH.
+func runOneTest(e env, s *session, bash, file string, m module.Module, entry overlay.Entry, modules []module.Module, enabled []string) (int, error) {
+	tmp, err := os.MkdirTemp("", "rigz-test-")
+	if err != nil {
+		return 0, err
+	}
+	defer os.RemoveAll(tmp)
+	// The temporary folder of macOS is below a link; a path with a link in it
+	// would not compare equal to the same path that a program resolved.
+	if real, err := filepath.EvalSymlinks(tmp); err == nil {
+		tmp = real
+	}
+	home, cfg, state, bin := filepath.Join(tmp, "home"), filepath.Join(tmp, "config"), filepath.Join(tmp, "state"), filepath.Join(tmp, "bin")
+	for _, dir := range []string{home, filepath.Join(cfg, "rigz"), filepath.Join(state, "rigz"), bin, filepath.Join(tmp, "cache"), filepath.Join(tmp, "shims")} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return 0, err
+		}
+	}
+	if err := overlay.Save(filepath.Join(cfg, "rigz"), overlay.File{Schema: overlay.Schema, Overlays: []overlay.Entry{entry}}); err != nil {
+		return 0, err
+	}
+	if err := os.Symlink(e.self, filepath.Join(bin, "rigz")); err != nil {
+		return 0, err
+	}
+	// The rigz that a test calls runs the same modules as this one. Those of the
+	// binary are unpacked already: the temporary state links to them, so that
+	// each call does not unpack them again, and RIGZ_ROOT names them below the
+	// temporary state, where rigz takes them as its own copy.
+	root := s.dir
+	if s.from == fromBinary {
+		link := filepath.Join(state, "rigz", coreroot.RootDir)
+		if err := os.Symlink(filepath.Dir(s.dir), link); err != nil {
+			return 0, err
+		}
+		root = filepath.Join(link, filepath.Base(s.dir))
+	}
+	environ := engine.ScriptEnv(e.environ(), root, e.self, m, filepath.Join(state, "rigz", "modules", m.ID), enabled)
+	environ = append(environ, engine.ModuleVars(modules)...)
+	environ = append(environ,
+		"HOME="+home,
+		"XDG_CONFIG_HOME="+cfg,
+		"XDG_STATE_HOME="+state,
+		"XDG_CACHE_HOME="+filepath.Join(tmp, "cache"),
+		"JUSTZ_SHIM_DIR="+filepath.Join(tmp, "shims"),
+		"JUSTZ_CONFIG_DIR="+filepath.Join(tmp, "justz"),
+		"RIGZ_NONINTERACTIVE=1",
+		// The working directory is the folder of the module, under the name that RIGZ_MODULE_DIR has.
+		"PWD="+m.Dir,
+		"PATH="+bin+string(os.PathListSeparator)+e.getenv("PATH"),
+	)
+	if err := e.chdir(m.Dir); err != nil {
+		return 0, err
+	}
+	return e.runAttached([]string{bash, file}, environ)
 }

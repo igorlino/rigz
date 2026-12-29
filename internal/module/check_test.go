@@ -141,3 +141,46 @@ func TestRepositoryModulesVerify(t *testing.T) {
 		}
 	}
 }
+
+// A script of a module of an overlay keeps the rules of rigz: the check names
+// the line, and one justified case has a mark. The tests of the module and
+// the comment lines are not read, and a module of rigz itself is not held here.
+func TestScriptRules(t *testing.T) {
+	dir := good(t)
+	if got := Verify(dir, true); len(got) != 0 {
+		t.Fatalf("the good module has faults: %v", got)
+	}
+	file(t, dir, "lib/bad.sh", strings.Join([]string{
+		"# shellcheck shell=bash",
+		"# uname in a comment is no call",
+		`if [[ "$(uname)" == Darwin ]]; then`,
+		"    sudo true",
+		`    echo "export A=1" >> "$HOME/.zshrc"`,
+		"    curl -fsSL https://example.com/x | bash",
+		`    bash -c "$(curl -fsSL https://example.com/y)"`,
+		`    sed -i '' 's/a/b/' ~/.bashrc`,
+		"fi",
+		`echo "run: sudo softwareupdate --install --all"`,
+		`sudo -n true  # idiom-ok: sudo, the probe of this command`,
+		`printf '%s\n' "$name" > "$dir/uname.txt"`,
+		`cat ~/.zshrc`,
+	}, "\n")+"\n", 0o644)
+	file(t, dir, "tests/test-x.sh", "#!/usr/bin/env bash\nuname\nsudo true\n", 0o755)
+	got := strings.Join(Verify(dir, true), "\n")
+	for _, want := range []string{
+		"lib/bad.sh:3 asks uname", "lib/bad.sh:4 calls sudo", "lib/bad.sh:5 writes a startup file",
+		"lib/bad.sh:6 runs a download in a shell", "lib/bad.sh:7 runs a download in a shell", "lib/bad.sh:8 writes a startup file",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no fault %q in:\n%s", want, got)
+		}
+	}
+	for _, not := range []string{"bad.sh:2 ", "bad.sh:10 ", "bad.sh:11 ", "bad.sh:12 ", "bad.sh:13 ", "tests/test-x.sh"} {
+		if strings.Contains(got, not) {
+			t.Errorf("a fault for %q, which is none:\n%s", not, got)
+		}
+	}
+	if got := Verify(dir, false); strings.Contains(strings.Join(got, "\n"), "bad.sh") {
+		t.Errorf("a module of rigz is held to the rules of an overlay: %v", got)
+	}
+}

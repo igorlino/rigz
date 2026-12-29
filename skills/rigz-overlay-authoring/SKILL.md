@@ -15,7 +15,7 @@ metadata:
   author: rigz
   domain: workstation
   scope: optional
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Overlay authoring for `rigz`
@@ -89,7 +89,7 @@ When no point fits, say so and name the case; do not copy the script into the ov
 5. **Check.**
    `rigz module check <overlay folder>` reads the manifests, the data and the scripts of every module, and runs none; the `lint` recipe does the same, one module at a time.
    It must end with `0`; each fault names the file and the reason.
-   Then `just check` in the folder, which adds the tests.
+   Then `just check` in the folder, which adds the tests (`rigz module test <overlay folder>`).
 
 6. **Hand over the try-out**, in this order, for the person to run:
 
@@ -105,7 +105,7 @@ When no point fits, say so and name the case; do not copy the script into the ov
 
 ## Mistakes that the check does not find
 
-`rigz module check` finds a wrong key, a file without `uses`, a flag that no script reads and a reserved flag with another meaning.
+`rigz module check` finds a wrong key, a file without `uses`, a flag that no script reads, a reserved flag with another meaning, and a script that calls `uname` or `sudo`, writes a startup file or runs a download in a shell.
 It does not find these.
 
 - **A key that `rigz` already has.**
@@ -117,8 +117,9 @@ It does not find these.
 - **A command in a group of `rigz`.**
   Give the commands a group of their own.
   A later release of `rigz` with the same command name in that group disables your whole module.
-- **A script that works around `rigz`.**
-  `uname`, `sudo`, an edit of `~/.zshrc` and a download piped into a shell pass the check and break the promises that the person approved: [references/modules.md](references/modules.md#a-command).
+- **A script rule that is met in the letter only.**
+  The check reads one line at a time, so a startup file in a variable, or `sudo` in a string that is run later, passes.
+  The rules stand all the same: [references/modules.md](references/modules.md#a-command).
 - **A secret in a private repository.**
   Private is not a vault.
   Keep a reference (`op://vault/item/field`) and read the value when the command runs; never pass it as an argument.
@@ -127,9 +128,9 @@ It does not find these.
 - **`--dev` for other people.**
   With `--dev` every later change of the folder runs without a question.
   It is for the author on their own machine.
-- **A test that calls `rigz <group> <command>` with a temporary home.**
-  The temporary configuration has no overlay, so the command does not exist there.
-  Test the functions of the module: [references/modules.md](references/modules.md#tests).
+- **A test that is run by hand and calls `rigz <group> <command>`.**
+  It then runs against the real home folder, or finds no overlay in a temporary one.
+  Run tests with `rigz module test`, which gives each one a temporary home with the overlay in use: [references/modules.md](references/modules.md#tests).
 - **An entry taken out, and "it is still installed".**
   What leaves a list stays installed until the person removes it: [references/lists.md](references/lists.md#when-an-entry-leaves).
 - **The command name used in a script.**

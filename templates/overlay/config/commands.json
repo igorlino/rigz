@@ -26,7 +26,7 @@
           "desc": "Show what rigz reads from this overlay: its modules, and why one is left out"
         },
         "test": {
-          "desc": "Run the tests of the modules; a test uses a temporary home folder and reaches no network"
+          "desc": "Run the tests of the modules; each gets a temporary home folder in which this overlay is in use"
         }
       }
     }

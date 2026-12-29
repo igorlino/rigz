@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `rigz module test <folder>` runs the tests of a module of an overlay, or of every module of one: each `tests/test-*.sh` in a temporary home folder in which the overlay is in use, with `rigz` on the `PATH`.
+  A test calls a command of the overlay through `rigz`, without a registration, so the CI of an overlay can run it.
+  The `test` recipe of `templates/overlay` calls it.
+- `rigz module check` holds the scripts of a module of an overlay to four rules of `rigz`: no `uname`, no `sudo`, no write to a startup file, no download that runs in a shell.
+  A fault names the file and the line; `# idiom-ok: <rule>` at the end of a line allows one justified case.
 - A second skill, `rigz-overlay-authoring`, for a coding agent that writes or changes an overlay: where a change belongs, the manifest, the lists, a command name, a move from an old workstation repository, and a release.
   It is optional: `rigz ai skills -i -s rigz-overlay-authoring` installs it.
 - A dev container Feature (`features/src/rigz`): it installs `rigz` and sets up the shell, `git`, Node.js, the agent CLIs and the skills for the user of the container, without `sudo`.
@@ -51,6 +56,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `rigz doctor <module>` for a module without a check hook said "0 modules checked: ."; it says now that the module has no check hook.
 - `rigz module check` of an installed `rigz` failed on every overlay with a script: the binary did not carry the policy file of the shell lint, so ShellCheck stopped with no fault to show.
 - An installed `rigz` did not carry the skill `rigz-cli`, so `rigz setup` installed no guide for agents and the skill of the old tool stayed.
   The check of `ai-skills` fails now when the skill is not there.

@@ -152,5 +152,51 @@ else
     bad "8. helpers without rigz" "$out"
 fi
 
+# 9. rigz module test runs the tests of an overlay in a temporary home folder in which the
+# overlay is in use, without a registration: a test calls a command of the overlay through rigz.
+tov="$tmp/tested"
+tmod="$tov/modules/corp-hello"
+mkdir -p "$tov/modules"
+cp -R "$mod" "$tmod"
+mkdir -p "$tmod/tests"
+other=linux
+[[ "$OSTYPE" == linux* ]] && other=macos
+cat > "$tmod/tests/test-hello.sh" <<'SCRIPT'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$(rigz corp hello 2>/dev/null)" == *"id=corp-hello"* ]]
+[[ "$HOME" == *rigz-test-* && "$XDG_CONFIG_HOME" == *rigz-test-* && "$XDG_STATE_HOME" == *rigz-test-* ]]
+[[ "$RIGZ_MODULE_DIR" == */modules/corp-hello && -f "$RIGZ_LIB/engine.sh" && "$PWD" == "$RIGZ_MODULE_DIR" ]]
+echo "seen: $(rigz overlay list 2>/dev/null | head -n 1)"
+SCRIPT
+printf '#!/usr/bin/env bash\nexit 1\n' > "$tmod/tests/test-other.$other.sh"
+before="$(find "$XDG_CONFIG_HOME/rigz" -maxdepth 1 | sort; cat "$XDG_CONFIG_HOME/rigz/overlays.json")"
+out="$(cd "$tmp" && "$RIGZ" module test "$tov" 2>&1)" && rc=0 || rc=$?
+one="$(cd "$tmp" && "$RIGZ" module test "$tmod" 2>&1)" && one_rc=0 || one_rc=$?
+printf '#!/usr/bin/env bash\necho broken; exit 7\n' > "$tmod/tests/test-zz.sh"
+bad_out="$(cd "$tmp" && "$RIGZ" module test "$tov" 2>&1)" && bad_rc=0 || bad_rc=$?
+rm -rf "$tmod/tests"
+none="$(cd "$tmp" && "$RIGZ" module test "$tov" 2>&1)" && none_rc=0 || none_rc=$?
+self="$(cd "$tmp" && "$RIGZ" module test "$ROOT" 2>&1)" && self_rc=0 || self_rc=$?
+after="$(find "$XDG_CONFIG_HOME/rigz" -maxdepth 1 | sort; cat "$XDG_CONFIG_HOME/rigz/overlays.json")"
+if [[ "$rc" -eq 0 && "$out" == *"seen: tested"*"folder of its author"* && "$out" == *"✅  corp-hello/tests/test-hello.sh"* && "$out" == *"1 test(s) passed"* \
+    && "$out" == *"test-other.$other.sh left out: it is for $other"* && "$one_rc" -eq 0 && "$one" == *"1 test(s) passed"* \
+    && "$bad_rc" -eq 1 && "$bad_out" == *"test-zz.sh ended with 7"*"1 of 2 test(s) failed"* \
+    && "$none_rc" -eq 0 && "$none" == *"No test to run"* && "$self_rc" -eq 2 && "$self" == *"just sh-test"* && "$before" == "$after" ]]; then
+    ok "9. module test runs each test in a temporary home with the overlay in use, and registers nothing"
+else
+    bad "9. module test" "rc=$rc $out | one=$one_rc | bad=$bad_rc $bad_out | none=$none_rc $none | self=$self_rc $self | $before / $after"
+fi
+
+# 10. rigz module check holds a script of an overlay to the rules of rigz, and names the line.
+cp -R "$ov" "$tmp/rules"
+printf '%s\n' 'sudo true' 'echo x >> "$HOME/.zshrc"' >> "$tmp/rules/modules/corp-hello/hello.sh"
+rules="$("$RIGZ" module check "$tmp/rules" 2>&1)" && rules_rc=0 || rules_rc=$?
+if [[ "$rules_rc" -eq 1 && "$rules" == *"hello.sh:"*"calls sudo"* && "$rules" == *"hello.sh:"*"writes a startup file"* ]]; then
+    ok "10. module check names a script of an overlay that calls sudo or writes a startup file"
+else
+    bad "10. script rules" "rc=$rules_rc $rules"
+fi
+
 printf "overlay tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

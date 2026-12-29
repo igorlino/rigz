@@ -159,6 +159,7 @@ A coding agent that writes the overlay with you has a skill for it: `rigz ai ski
 ```sh
 rigz overlay add --dev ~/work/my-overlay   # the folder itself; for its author only
 rigz module check modules/acme-gateway     # the manifest, the scripts and the lints
+rigz module test .                         # the tests of every module
 rigz doctor acme-gateway                   # its check hook
 ```
 
@@ -170,8 +171,12 @@ rigz doctor acme-gateway                   # its check hook
   A recipe of yours wins over a command of `rigz` with the same name.
   The completion of `justz` and `justz check` follow the import: the check compares your recipes with your registry, and reports nothing about a command of `rigz`.
   Run it in the CI of the overlay, on each system that a module declares.
-- A test uses a temporary home folder and stand-ins for the programs of the company.
-  It reaches no network and no password manager.
+- A test is `modules/<id>/tests/test-<topic>.sh`, and `rigz module test <folder>` runs it in a temporary home folder in which the overlay is in use, with `rigz` on the `PATH`.
+  So a test calls a command of the overlay as a person does (`rigz acme status`), and needs no registration, on your machine and in CI.
+  The tests are code of the folder and run as you; only the home folder, the configuration and the state are temporary.
+  A test uses stand-ins for the programs of the company, and reaches no network and no password manager.
+- `rigz module check` holds a script to four rules of `rigz`: no `uname`, no `sudo`, no write to a startup file, no download that runs in a shell.
+  It reads one line at a time and names the line; one justified case gets `# idiom-ok: <rule>` at the end of its line, with the reason.
 - A reserved flag (`-h`, `-n`, `-j`, `-y`, `-q`, `-v`, `-c`) keeps its meaning in every command of an overlay; `rigz module check` fails otherwise.
 - State the version of `rigz` that the overlay was tested with in its `README.md`, and test again when `rigz` has a new release.
 

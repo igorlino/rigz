@@ -133,7 +133,7 @@ var ownWords = map[string][][2]string{
 		{"names", "write the command name of each overlay that asks for one"}},
 	"module": {{"list", "the modules, their state and their hooks"}, {"enable", "load the module again"},
 		{"disable", "stop loading the module"}, {"remove", "run its uninstall hook, then disable it"},
-		{"check", "check a module, or every module of a folder"}},
+		{"check", "check a module, or every module of a folder"}, {"test", "run the tests of a module, or of every module of an overlay"}},
 	"pkg":     {{"fetch", "download a pinned file and print its path"}, {"version", "print the pinned version of a download"}, {"list", "the pinned downloads"}},
 	"shell":   {{"init", "print what the startup file of zsh evaluates"}},
 	"migrate": {{"-n", "print what would be done"}, {"--dry-run", "print what would be done"}, {"-y", "do not ask"}, {"--yes", "do not ask"}, {"-j", "print JSON"}, {"--json", "print JSON"}},
@@ -170,7 +170,7 @@ func completeBinary(e env, s *session, args []string) {
 		}
 	case args[0] == "shell" && args[1] == "init":
 		offer(e, last, "zsh", "the shell")
-	case args[0] == "overlay" && args[1] == "add", args[0] == "module" && args[1] == "check":
+	case args[0] == "overlay" && args[1] == "add", args[0] == "module" && (args[1] == "check" || args[1] == "test"):
 		fmt.Fprintln(e.stdout, ":files")
 	}
 }

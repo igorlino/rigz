@@ -210,6 +210,11 @@ func Verify(dir string, overlay bool) []string {
 		}
 	}
 
+	// The rules for the scripts of a module of an overlay.
+	if overlay {
+		out = append(out, scriptRuleProblems(dir)...)
+	}
+
 	// The data: every download is pinned, and every app entry is in order.
 	pins := filepath.Join(dir, "data", fetch.FileName)
 	if _, err := os.Stat(pins); err == nil {
@@ -342,4 +347,62 @@ func listUses(dir string) []string {
 	}
 	_ = json.Unmarshal(data, &m)
 	return m.Uses
+}
+
+// scriptRule is one rule of rigz for the scripts of a module (docs/design.md,
+// "Validation"), as a pattern of one line.
+type scriptRule struct {
+	id      string
+	pattern *regexp.Regexp
+	message string
+}
+
+// scriptRules are the rules that Verify holds a module of an overlay to. The
+// scripts of rigz itself are held to them by its own tests, with the cases
+// that rigz allows by name. A pattern reads one line, so it finds the plain
+// case; a path in a variable or a call that is built at run time passes.
+var scriptRules = []scriptRule{
+	{"uname", regexp.MustCompile(`(^|[^[:alnum:]_.$/-])uname([[:space:]]|\)|$)`),
+		`asks uname: the manifest says the system ("os", or a part <command>.<os>.sh)`},
+	{"sudo", regexp.MustCompile(`(^|[;&|(]|\b(then|do|else|if|while|exec|command)[[:space:]])[[:space:]]*sudo([[:space:]]|$)`),
+		`calls sudo: a command with the tag needs-sudo calls run_elevated (lib/engine.sh)`},
+	{"startup-file", regexp.MustCompile(`(>>?|\btee[[:space:]]+(-a[[:space:]]+)?|\bsed[[:space:]]+-i[^|;]*)[[:space:]]*[^[:space:]|;]*\.(zshrc|zshenv|zprofile|zlogin|bashrc|bash_profile|profile)\b`),
+		`writes a startup file: the code for the shell of a module is its shell/init.zsh`},
+	{"download-to-shell", regexp.MustCompile(`\b(curl|wget)\b[^|;]*\|[[:space:]]*(sudo[[:space:]]+)?(ba|z|da|k)?sh\b|\b(ba|z|da|k)?sh[[:space:]]+(-c[[:space:]]+)?["']?(<\(|\$\()[[:space:]]*(curl|wget)\b`),
+		`runs a download in a shell: a download is pinned with a version and a sha256, and saved first`},
+}
+
+// ruleOK is the mark of one justified case, at the end of its line.
+var ruleOK = regexp.MustCompile(`#[[:space:]]*idiom-ok:[[:space:]]*([a-z-]+)`)
+
+// scriptRuleProblems reads every shell script of the module, without its
+// tests, and lists the lines that break a rule. A comment line is not read.
+func scriptRuleProblems(dir string) []string {
+	var out []string
+	tests := filepath.Join(dir, "tests") + string(filepath.Separator)
+	for _, path := range ShellFiles(dir) {
+		if strings.HasPrefix(path, tests) {
+			continue
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		rel, _ := filepath.Rel(dir, path)
+		for n, line := range strings.Split(string(data), "\n") {
+			if strings.HasPrefix(strings.TrimSpace(line), "#") {
+				continue
+			}
+			allowed := ""
+			if m := ruleOK.FindStringSubmatch(line); m != nil {
+				allowed = m[1]
+			}
+			for _, rule := range scriptRules {
+				if rule.id != allowed && rule.pattern.MatchString(line) {
+					out = append(out, fmt.Sprintf("%s:%d %s (one justified case: # idiom-ok: %s, with the reason)", filepath.ToSlash(rel), n+1, rule.message, rule.id))
+				}
+			}
+		}
+	}
+	return out
 }

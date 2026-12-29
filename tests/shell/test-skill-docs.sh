@@ -35,6 +35,8 @@ groups_re="$(jq -r 'keys | map(select(. != "core")) | join("|")' <<<"$registry")
 core_re="$(jq -r '.core | keys | join("|")' <<<"$registry")"
 # The commands of the binary itself; their flags are in their own help, not in a manifest.
 builtin_re="help|migrate|module|overlay|pkg|shell|step"
+# The group of the overlay in the examples of the overlay skill: no module of rigz has it.
+example_re="acme"
 
 declared_flags() {
     jq -r --arg g "$1" --arg c "$2" '(.[$g][$c] // [])[] | scan("--?[A-Za-z0-9][A-Za-z0-9-]*")' <<<"$registry"
@@ -74,7 +76,7 @@ check_calls() {
             first="${BASH_REMATCH[2]}"
             second="${BASH_REMATCH[4]}"
             rest="${BASH_REMATCH[5]}"
-            if [[ "$first" == -* || "$first" =~ ^($builtin_re)$ ]]; then
+            if [[ "$first" == -* || "$first" =~ ^($builtin_re)$ || "$first" =~ ^($example_re)$ ]]; then
                 text="$rest"; continue
             elif [[ "$first" =~ ^($groups_re)$ ]]; then
                 group="$first"; cmd="$second"

@@ -29,10 +29,10 @@ check: lint test
 lint:
     @for m in modules/*/; do rigz module check "$m" || exit 1; done
 
-[doc("Run the tests of the modules; a test uses a temporary home folder and reaches no network")]
+[doc("Run the tests of the modules; each gets a temporary home folder in which this overlay is in use")]
 [group('core')]
 test:
-    @for t in modules/*/tests/test-*.sh; do [[ -f "$t" ]] || continue; echo "== $t"; bash "$t" || exit 1; done
+    @rigz module test "{{ justfile_directory() }}"
 
 [doc("Use this folder itself on this machine, without a copy and without an approval of its content")]
 [group('core')]

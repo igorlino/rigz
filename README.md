@@ -76,6 +76,7 @@ An overlay is a folder with `modules/<id>/`, for what one person or one company 
 ./rigz overlay list
 ./rigz overlay update my-overlay        # after a change of the folder
 ./rigz module check ~/work/my-overlay   # the manifests, the scripts and the lints
+./rigz module test ~/work/my-overlay    # its tests, each in a temporary home folder
 ```
 
 A machine that has the old tool:

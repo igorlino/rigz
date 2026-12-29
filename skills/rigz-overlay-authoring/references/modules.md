@@ -89,7 +89,9 @@ source "$RIGZ_LIB/require-bash.sh"
   A command that needs a sign-in or a password ends with `3` and prints the command for the person; it does not wait for input that nobody gives.
 - A script gets `RIGZ_ROOT`, `RIGZ_LIB`, `RIGZ_MODULE_DIR`, `RIGZ_DATA_DIR` and `RIGZ_STATE_DIR` from `rigz`.
   It never computes a path from its own place, and it never reads a file of another module by a path: it names that module in `requires` or `uses` and asks `module_dir <id>` (in `$RIGZ_LIB/engine.sh`).
-- Four rules of `rigz` that `rigz module check` does not find in a script of an overlay, so hold them yourself: no `uname` (the manifest says the system, in `os` and `<command>.<os>.sh`); no edit of a startup file such as `~/.zshrc`; no download piped into a shell; no `sudo` (a command with the tag `needs-sudo` calls `run_elevated` of `$RIGZ_LIB/engine.sh`).
+- Four rules for a script, which `rigz module check` holds line by line: no `uname` (the manifest says the system, in `os` and `<command>.<os>.sh`); no write to a startup file such as `~/.zshrc`; no download that runs in a shell; no `sudo` (a command with the tag `needs-sudo` calls `run_elevated` of `$RIGZ_LIB/engine.sh`).
+  The check finds the plain case only, and does not read `tests/`.
+  One justified case gets `# idiom-ok: <rule>` at the end of its line, with the reason; the fault names the rule.
 - A hint that the script prints names `rigz <group> <command>`, not a path of a script.
 
 ## Hooks
@@ -157,28 +159,36 @@ gateway_host() {
 
 ## Tests
 
-A test is `modules/<id>/tests/test-<topic>.sh`, or `test-<topic>.<os>.sh` for one system; the `test` recipe of the justfile runs them.
+A test is `modules/<id>/tests/test-<topic>.sh`, or `test-<topic>.<os>.sh` for one system.
+`rigz module test <overlay folder>` runs them, and so does the `test` recipe of the justfile.
 
-- A test uses a temporary home folder and stand-ins for the programs of the company.
-  It reaches no network and no password manager.
-
-- A test cannot call `rigz <group> <command>` in that temporary home: the configuration there has no overlay, so `rigz` ends with `2`, "unknown command".
-  Put the logic in functions in `lib/` of the module, keep the entry script thin, and let the test source the functions:
+- Each test runs in a temporary home folder in which the overlay is in use, with `rigz` on the `PATH`.
+  So a test calls a command as a person does, and reads its output and its exit code:
 
   ```bash
-  here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-  tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-  export HOME="$tmp" XDG_CONFIG_HOME="$tmp/config"
-  # shellcheck source=/dev/null
-  source "$here/lib/host.sh"
-  [[ "$(gateway_host)" == gateway.example.com ]]
+  host=$(rigz acme status)
+  [[ $host == gateway.example.com ]]
+  mkdir -p "$XDG_CONFIG_HOME/rigz"
+  echo 'ACME_GATEWAY_HOST=person.test' > "$XDG_CONFIG_HOME/rigz/acme.env"
+  host=$(rigz acme status)
+  [[ $host == person.test ]]
   ```
 
-- The command as a whole is tried by the person, after `rigz overlay add --dev`.
-  Say in the result which part a test covers and which part only that try covers.
+- `HOME`, the configuration, the state and the cache are temporary and are removed after the test.
+  Nothing is registered on the machine, and no approval is asked: the tests are code of the folder and run as the person who starts them.
 
-- In CI, `rigz module check .` and the tests run without a registration.
-  A run of a command through `rigz` does not, because the registration needs a terminal.
+- A test gets what a script gets (`RIGZ_LIB`, `RIGZ_MODULE_DIR`), so it can also source the functions in `lib/` of the module and test them alone.
+
+- Only the folders are temporary.
+  A test that calls `rigz setup`, `brew` or a program of the company changes the real machine: use stand-ins for those, and reach no network and no password manager.
+
+- Nobody can answer in a test.
+  A command that needs a person ends with `3` there; test that it does.
+
+- A test that is started by hand (`bash tests/test-x.sh`) has none of this.
+
+- CI needs no registration: `rigz module check .` and `rigz module test .` run on a machine with `rigz` alone.
+  Run them on each system that a module declares.
 
 ## A command name
 

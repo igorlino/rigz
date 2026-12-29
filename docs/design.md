@@ -303,6 +303,10 @@ Today these are hard-coded lines in three long scripts, with flags that differ p
 
 - `rigz module new <id>` writes a folder with a manifest, one script, one `check` hook and one test.
 - `rigz module check <path>` runs the checks of "Validation" on one module, in a checkout or in an overlay.
+- `rigz module test <path>` runs the tests of a module of an overlay, or of every module of one.
+  Each test gets a temporary home folder whose configuration has the overlay in use, as `rigz overlay add --dev` leaves it, and `rigz` on the `PATH`.
+  It registers nothing and asks nothing: the tests are code of the folder, and the person who starts them runs them as they would with `bash`.
+  The tests of `rigz` itself run with `just sh-test`.
 - A module documents each command in the `detail` field and can add a `README.md`.
   A drift test fails when a document names an unknown command or an undeclared flag, or double-quotes free text in an example.
 
@@ -331,7 +335,9 @@ At load:
 `rigz module check` adds:
 
 - The source lint: a script reaches only `lib/` and the modules in `requires` or `uses`, and `require_module` names a module in `uses`.
-- The script rules: executable bit, header, no `uname`, no edit of a startup file, no download piped into a shell.
+- The script rules: executable bit, header, no `uname`, no `sudo`, no edit of a startup file, no download piped into a shell.
+  For a module of an overlay the last four are patterns of one line, without its tests; `# idiom-ok: <rule>` at the end of a line allows one justified case.
+  For the modules of `rigz` its own tests hold them, with the cases that `rigz` allows by name.
 - ShellCheck and the idiom lint.
 - Reserved flags keep their meaning.
 - Every download entry has a version, and an address and a `sha256` for each system and architecture that the module declares.
