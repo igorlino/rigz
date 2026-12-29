@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -101,6 +103,7 @@ func runMigrate(args []string, e env) int {
 		fmt.Fprintf(e.stderr, "rigz: %v\n", err)
 		return exit.Failed
 	}
+	items = append(items, oldListEntry(e, p, items)...)
 	todo := migrate.Todo(items)
 
 	if dry || todo == 0 {
@@ -149,7 +152,67 @@ func runMigrate(args []string, e env) int {
 			fmt.Fprintln(e.stderr, "rigz: a file above was kept, so rigz did not write its own there. Move it, then run: rigz setup core ai-launchers")
 		}
 	}
+	// The entry of the old tool in the list of justz, after the shims: justz
+	// takes away only a file that it wrote, and those are the shims of rigz now.
+	for i := range items {
+		if items[i].Kind != migrate.KindList || items[i].Action != migrate.ActRun {
+			continue
+		}
+		if !rigzShim(filepath.Join(p.ShimDir, oldListName)) {
+			fmt.Fprintf(e.stderr, "rigz: %s is not the shim of rigz, so the entry of justz stays. Later: justz shim remove %s\n", filepath.Join(p.ShimDir, oldListName), oldListName)
+			continue
+		}
+		justz, err := e.lookPath("justz")
+		if err != nil {
+			continue
+		}
+		if _, code, err := e.runCapture([]string{justz, "shim", "remove", oldListName}, e.environ()); err == nil && code == 0 {
+			items[i].Done = true
+		} else {
+			fmt.Fprintf(e.stderr, "rigz: justz did not remove its entry. Run: justz shim remove %s\n", oldListName)
+		}
+	}
 	return migrateReport(e, items, asJSON, false, 0)
+}
+
+// oldListName is the name that the old tool registered with justz.
+const oldListName = "tz"
+
+// rigzShim reports whether the file is a shim that rigz wrote.
+func rigzShim(path string) bool {
+	data, err := os.ReadFile(path)
+	return err == nil && bytes.Contains(data, []byte("\n# managed by rigz\n"))
+}
+
+// oldListEntry is the item for the entry of the old tool in the shim list of
+// justz. The entry stays when rigz takes the place of the shim files, and
+// "justz shim doctor" then reports a fault that nobody can act on. It is an
+// item when the shim file is that of rigz already, or becomes it in this run.
+func oldListEntry(e env, p migrate.Places, items []migrate.Item) []migrate.Item {
+	justz, err := e.lookPath("justz")
+	if err != nil {
+		return nil
+	}
+	have, err := shims(e, justz)
+	if err != nil {
+		return nil
+	}
+	justfile, ok := have[oldListName]
+	if !ok {
+		return nil
+	}
+	file := filepath.Join(p.ShimDir, oldListName)
+	becomes := false
+	for _, item := range items {
+		if item.Kind == migrate.KindShim && item.Action == migrate.ActReplace && item.From == file {
+			becomes = true
+		}
+	}
+	if !becomes && !rigzShim(file) {
+		return nil
+	}
+	return []migrate.Item{{Kind: migrate.KindList, From: "the entry " + oldListName + " in the shim list of justz (" + justfile + ")",
+		Action: migrate.ActRun, Note: "justz shim remove " + oldListName + "; the shims of rigz stay"}}
 }
 
 func unique(list []string) []string {
@@ -211,6 +274,8 @@ func migratePrint(e env, items []migrate.Item, result bool) {
 			text = fmt.Sprintf("copy %s to %s", item.From, item.To)
 		case migrate.ActReplace:
 			text = fmt.Sprintf("replace %s (%s)", item.From, item.Note)
+		case migrate.ActRun:
+			text = fmt.Sprintf("remove %s (%s)", item.From, item.Note)
 		case migrate.ActSkip:
 			mark, text = "  -", fmt.Sprintf("leave %s: %s", item.From, item.Note)
 		case migrate.ActTell:

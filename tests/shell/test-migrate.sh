@@ -22,6 +22,8 @@ trap 'rm -rf "$tmp"' EXIT
 source "$ROOT/tests/shell/rigz-bin.sh"
 rigz_test_bin "$tmp"
 export HOME="$tmp/home" RIGZ_NONINTERACTIVE=1
+# justz, when the machine has it, reads and writes below the folder of the test only.
+export JUSTZ_SHIM_DIR="$tmp/home/.local/bin" JUSTZ_CONFIG_DIR="$tmp/justz-config"
 unset RIGZ_SHIM_DIR RIGZ_ZSHRC
 cfg="$XDG_CONFIG_HOME" state="$XDG_STATE_HOME" bin="$HOME/.local/bin" old="/old/checkout"
 mkdir -p "$bin" "$cfg/tz" "$state/tz/phone" "$state/tz/other" "$XDG_CACHE_HOME/tz" "$HOME/.agents/skills/tz-cli"
@@ -157,6 +159,37 @@ else
 fi
 out="$("$RIGZ" migrate -n 2>&1)"
 [[ "$out" != *"tz-cli"* ]] && ok "11. migrate no longer names the old skill" || bad "11. old skill still named" "$out"
+
+# 12. The old tool registered its name with justz. After the migration the shim files are those
+# of rigz, so the entry of justz goes too; justz takes away no file that it did not write. A
+# machine that migrated before this step existed gets it on the next run.
+if command -v justz >/dev/null 2>&1 && command -v just >/dev/null 2>&1; then
+    j="$tmp/j"
+    mkdir -p "$j/home/.local/bin" "$j/old" "$j/cfg" "$j/state" "$j/cache"
+    printf '[doc("Say hi")]\nhi:\n    @echo hi\n' > "$j/old/justfile"
+    (
+        export HOME="$j/home" XDG_CONFIG_HOME="$j/cfg" XDG_STATE_HOME="$j/state" XDG_CACHE_HOME="$j/cache"
+        export JUSTZ_SHIM_DIR="$j/home/.local/bin" JUSTZ_CONFIG_DIR="$j/cfg/justz"
+        justz shim add "$j/old" --name tz --suffix h >/dev/null 2>&1
+        plan="$("$RIGZ" migrate -n 2>&1)" || true
+        "$RIGZ" migrate -y >/dev/null 2>&1 && rc=0 || rc=$?
+        left="$(justz shim list --json | jq -r '.shims | length')"
+        again="$("$RIGZ" migrate -n 2>&1)" || true
+        # The machine that migrated before: the entry is back, and the shims are those of rigz.
+        jq -n --arg f "$j/old/justfile" '{shims: [{name: "tz", justfile: $f, suffix: "h"}]}' > "$JUSTZ_CONFIG_DIR/shims.json"
+        "$RIGZ" migrate -y >/dev/null 2>&1 && late_rc=0 || late_rc=$?
+        late="$(justz shim list --json | jq -r '.shims | length')"
+        if [[ "$rc" -eq 0 && "$plan" == *"shim list of justz"*"justz shim remove tz"* && "$left" == 0 && "$again" == *"Nothing"* \
+            && "$late_rc" -eq 0 && "$late" == 0 ]] && grep -q 'exec rigz "\$@"' "$HOME/.local/bin/tz" && grep -q 'exec rigz help' "$HOME/.local/bin/tzh"; then
+            exit 0
+        fi
+        echo "rc=$rc left=$left late=$late_rc/$late | $plan | $again" >&2
+        exit 1
+    ) && ok "12. the entry of the old tool in the list of justz goes, also on a machine that migrated before; the shims of rigz stay" \
+        || bad "12. the entry of justz" "see above"
+else
+    echo "  ⏭ 12. the entry of the old tool in the list of justz (skipped, needs just and justz)"
+fi
 
 printf "migrate tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

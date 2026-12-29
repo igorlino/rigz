@@ -1,5 +1,5 @@
 // Package rigz holds the files that the binary carries: the core modules, the
-// shared shell library and the bootstrap scripts. Go embeds no file from a
+// shared shell library, the bootstrap scripts and the skill of the CLI. Go embeds no file from a
 // parent folder, so this file is at the root of the repository.
 package rigz
 
@@ -9,5 +9,5 @@ import "embed"
 // (internal/coreroot). Go leaves out a file whose name starts with "." or "_";
 // no file in these folders has such a name, and a test fails on one.
 //
-//go:embed modules lib bootstrap
+//go:embed modules lib bootstrap skills
 var Core embed.FS

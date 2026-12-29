@@ -9,10 +9,10 @@ import (
 	"testing"
 )
 
-// Every file of the three folders is in the binary: Go leaves out a name that
+// Every file of the four folders is in the binary: Go leaves out a name that
 // starts with "." or "_", and rigz would then run a module with a file missing.
 func TestNoSkippedNames(t *testing.T) {
-	for _, dir := range []string{"modules", "lib", "bootstrap"} {
+	for _, dir := range []string{"modules", "lib", "bootstrap", "skills"} {
 		err := fs.WalkDir(os.DirFS("."), dir, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
@@ -41,7 +41,7 @@ func TestNoSkippedNames(t *testing.T) {
 // rule, so a file has the same mode in a checkout and in an unpacked folder.
 // The modes come from git, because a checkout on Windows has none.
 func TestModesFollowTheShebang(t *testing.T) {
-	out, err := exec.Command("git", "ls-files", "-s", "--", "modules", "lib", "bootstrap").Output()
+	out, err := exec.Command("git", "ls-files", "-s", "--", "modules", "lib", "bootstrap", "skills").Output()
 	if err != nil {
 		t.Skip("needs a git checkout")
 	}
@@ -59,5 +59,13 @@ func TestModesFollowTheShebang(t *testing.T) {
 		if executable != shebang {
 			t.Errorf("%s: executable in git is %v, and a shebang line is %v", path, executable, shebang)
 		}
+	}
+}
+
+// The skill of the CLI is in the binary: an installed rigz has no checkout,
+// and "rigz ai skills -i" installs the skill from the unpacked files.
+func TestCarriesTheSkillOfTheCLI(t *testing.T) {
+	if _, err := fs.Stat(Core, "skills/rigz-cli/SKILL.md"); err != nil {
+		t.Fatalf("the skill of the CLI is not in the binary: %v", err)
 	}
 }

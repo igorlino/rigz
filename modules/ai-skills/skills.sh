@@ -518,6 +518,12 @@ case "$action" in
         echo "==> Checking bundled skills and global agent installations..."
         errors=0
         warnings=0
+        # The skill of the CLI comes with rigz. Without it an agent has no guide to rigz, and the
+        # loop below would not name it: it lists only what it finds.
+        if [[ -z "$skill_filter" && ! -f "$ROOT/skills/rigz-cli/SKILL.md" ]]; then
+            echo "  ❌  rigz-cli: this rigz does not carry the skill of the CLI ($ROOT/skills/rigz-cli)"
+            errors=$((errors + 1))
+        fi
         while IFS= read -r skill; do
             [[ -n "$skill" ]] || continue
             skill_md="$(skill_src "$skill")/SKILL.md"

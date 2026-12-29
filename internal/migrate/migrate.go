@@ -42,6 +42,7 @@ const (
 	KindShim    = "shim"
 	KindSkill   = "skill"
 	KindSetting = "setting"
+	KindList    = "list" // the entry of the old tool in the shim list of justz
 )
 
 // The actions of an item.
@@ -50,6 +51,7 @@ const (
 	ActReplace = "replace" // keep a copy of From, then rigz writes its own
 	ActSkip    = "skip"    // nothing is done; Note says why
 	ActTell    = "tell"    // the person does it; Note is the step
+	ActRun     = "run"     // the caller runs a command; Note says which. Apply leaves it
 )
 
 // Item is one thing that the old tool left.
@@ -250,7 +252,7 @@ func copyItem(kind, from, to string) Item {
 func Todo(items []Item) int {
 	n := 0
 	for _, item := range items {
-		if item.Action == ActCopy || item.Action == ActReplace {
+		if item.Action == ActCopy || item.Action == ActReplace || item.Action == ActRun {
 			n++
 		}
 	}
