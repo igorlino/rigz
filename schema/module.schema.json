@@ -27,10 +27,11 @@
         "additionalProperties": false,
         "required": ["file"],
         "properties": {
-          "file": { "description": "The name of the file in data/; <system> stands for macos or linux.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._<>-]*$" },
+          "file": { "description": "The name of the file in data/; <system> stands for macos or linux.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(<system>[A-Za-z0-9._-]*)?$" },
           "at": { "description": "The member of the document that holds the entries. Without it the document is the list.", "type": "string" },
           "key": { "description": "The field of an entry that names it. Without it the entries are the members of an object.", "type": "string" },
-          "text": { "description": "True for a list of lines, such as a Brewfile: the lines of an overlay are added at its end.", "type": "boolean" }
+          "text": { "description": "True for a list of lines, such as a Brewfile: the lines of an overlay are added at its end.", "type": "boolean" },
+          "required": { "description": "The fields that every entry of an overlay must have, as a text that is not empty: the fields that the scripts of this module read.", "type": "array", "items": { "type": "string" } }
         }
       }
     },

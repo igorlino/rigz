@@ -2,6 +2,9 @@ package datalist
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -149,5 +152,90 @@ func TestAnOverrideOfAChangedEntryIsNamed(t *testing.T) {
 	changed := []Extra{extra("one", `{"entries":[{"key":"a","id":"mine, looked at v2"}]}`)}
 	if _, notes, _ := Merge(spec, []byte(`[{"key":"a","id":"v2"}]`), changed, seen); len(notes) != 0 {
 		t.Errorf("after the author changed the entry: %q", notes)
+	}
+}
+
+// A key is one name: a script uses it as an argument and as a part of a path.
+func TestKeysThatAreNotOneNameAreRefused(t *testing.T) {
+	spec := Spec{File: "list.json", Key: "name"}
+	for _, key := range []string{"a/b", "zz/../../../Documents", "..", "a..b", "-x", ".hidden", "a b"} {
+		body := `{"entries":[{"name":` + strconv.Quote(key) + `}]}`
+		if problems := Check(spec, extra("one", body)); len(problems) == 0 {
+			t.Errorf("the key %q was accepted", key)
+		}
+		if problems := Check(spec, extra("one", `{"skip":[`+strconv.Quote(key)+`]}`)); len(problems) == 0 {
+			t.Errorf("the key %q in skip was accepted", key)
+		}
+	}
+}
+
+// What a script of the owner reads from an entry is checked before any use.
+func TestEntriesOfAnOverlayAreChecked(t *testing.T) {
+	spec := Spec{File: "list.json", Key: "key", Required: []string{"id", "category"}}
+	for name, body := range map[string]string{
+		"a missing field":         `{"entries":[{"key":"a","id":"x.y"}]}`,
+		"an empty field":          `{"entries":[{"key":"a","id":"x.y","category":" "}]}`,
+		"a field of a wrong kind": `{"entries":[{"key":"a","id":7,"category":"c"}]}`,
+		"a text like an option":   `{"entries":[{"key":"a","id":"--force","category":"c"}]}`,
+		"a tab in a text":         `{"entries":[{"key":"a","id":"x.y","category":"c","note":"a\tb"}]}`,
+		"a line end, nested":      `{"entries":[{"key":"a","id":"x.y","category":"c","more":["a\nb"]}]}`,
+		"text after the document": `{"entries":[]} {"entries":[]}`,
+		"entries twice":           `{"entries":[],"entries":[{"key":"a","id":"x.y","category":"c"}]}`,
+	} {
+		if problems := Check(spec, extra("one", body)); len(problems) == 0 {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+	if problems := Check(spec, extra("one", `{"entries":[{"key":"a","id":"x.y","category":"c"}]}`)); len(problems) != 0 {
+		t.Errorf("a good entry: %q", problems)
+	}
+	// The members of an object list: a name that is there twice is a fault, and
+	// a text of such an entry may start with "-", as an argument of a server does.
+	obj := Spec{File: "mcp.json", At: "bundles"}
+	if problems := Check(obj, extra("one", `{"entries":{"a":{"args":["-y"]},"a":{}}}`)); len(problems) == 0 {
+		t.Error("a bundle that is there twice was accepted")
+	}
+	if problems := Check(obj, extra("one", `{"entries":{"a":{"args":["-y"],"flag":"-v"}}}`)); len(problems) != 0 {
+		t.Errorf("a bundle with arguments: %q", problems)
+	}
+}
+
+// The file name of a list is one plain name, and the lists of rigz have
+// names that differ: a script finds its list by the name alone.
+func TestTheListsOfRigz(t *testing.T) {
+	for _, bad := range []string{"../x", "a/b", "..", "", "<system>", "a<system>b<system>"} {
+		if (Spec{File: bad}).ValidFile() == nil {
+			t.Errorf("the file name %q was accepted", bad)
+		}
+	}
+	manifests, _ := filepath.Glob("../../modules/*/module.json")
+	if len(manifests) == 0 {
+		t.Fatal("no manifest found")
+	}
+	owner := map[string]string{}
+	for _, file := range manifests {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var m struct {
+			ID    string `json:"id"`
+			Lists []Spec `json:"lists"`
+		}
+		if err := json.Unmarshal(data, &m); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		for _, spec := range m.Lists {
+			if err := spec.ValidFile(); err != nil {
+				t.Errorf("%s: %v", m.ID, err)
+			}
+			if other, taken := owner[spec.File]; taken {
+				t.Errorf("%s and %s both name the list %s", other, m.ID, spec.File)
+			}
+			owner[spec.File] = m.ID
+		}
+	}
+	if len(owner) < 5 {
+		t.Errorf("only %d lists found", len(owner))
 	}
 }

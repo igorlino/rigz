@@ -9,6 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - An overlay changes every curated list, not only the apps: the VS Code extensions, the Chrome extensions, the MCP bundles, the external skills and the Brewfile.
   A module of the overlay names the owner in `uses` and has a file of the same name in its `data/`, with entries to add or to put in the place of one, and keys to leave out.
+- A key of an overlay entry with `/` or `..` in it could name a folder outside the one of the skills; it is refused now.
+- `rigz setup`, `rigz doctor` and `rigz update` did not read the lists of an overlay.
+- An entry of an overlay without a field that a script reads stopped the command; it is a fault of its file now.
+- `rigz apps bundle -p` and its dry run named the Brewfile without the lines of an overlay.
 - A key to leave out that a list no longer has is a line, not a fault, also for the app catalog, where it stopped every `rigz apps` command.
 - `rigz` names an entry of its own that changed since an overlay put another in its place.
 - The recipes of the repository are documented in `just/commands.json`: `just` and `just help <recipe>` show them with `justz`, and `just check` keeps the file and the justfile in step.

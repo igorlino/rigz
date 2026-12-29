@@ -83,6 +83,9 @@ type Runner struct {
 	DryRun bool
 	// Extra holds more variables for the hooks, as NAME=value.
 	Extra []string
+	// ModuleEnv gives the variables that depend on the module of the hook,
+	// such as RIGZ_LISTS; nil when there are none.
+	ModuleEnv func(module.Module) []string
 }
 
 // Run runs one hook of one module and returns its result. rerun is the command
@@ -197,7 +200,11 @@ func (r *Runner) env(m module.Module, hook, stateDir, result string) []string {
 	if r.DryRun {
 		out = append(out, "RIGZ_DRY_RUN=1")
 	}
-	return append(out, r.Extra...)
+	out = append(out, r.Extra...)
+	if r.ModuleEnv != nil {
+		out = append(out, r.ModuleEnv(m)...)
+	}
+	return out
 }
 
 // owned are the variables that rigz sets for a script. A value of the same

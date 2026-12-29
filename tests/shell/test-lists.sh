@@ -151,5 +151,61 @@ else
     bad "9. faulty file" "got: ${got:0:200} | err: $err"
 fi
 
+# 10. A hook reads the lists as a command does: rigz doctor is about the skills of the overlays too.
+out="$("$RIGZ" doctor ai-skills --verbose 2>&1)" || true
+if [[ "$out" == *"one-skill"* ]]; then
+    ok "10. a hook gets the changed lists: rigz doctor names the skill of an overlay"
+else
+    bad "10. hook" "${out:0:600}"
+fi
+
+# 11. A key is one name. A skill that names a folder above the skills folder is refused with its
+# whole file, by rigz and by rigz module check, and the script removes no such folder either.
+keep="$(cat "$one/external-skills.json")"
+jq -n '{entries: [{name: "zz/../../../precious", repo: "example/skills"}, {name: "zz", repo: "example/skills"}]}' > "$one/external-skills.json"
+mkdir -p "$HOME/precious" "$HOME/.agents/skills/zz"
+err="$("$RIGZ" ai skills -h 2>&1 >/dev/null)" || true
+check="$("$RIGZ" module check "$tmp/one/modules/one-picks" 2>&1)" || true
+got="$(jq -r '.skills | map(.name) | join(" ")' "$lists/ai-skills/external-skills.json" 2>/dev/null || true)"
+if [[ "$err" == *"has a sign that a key must not have"* && "$check" == *"has a sign that a key must not have"* && "$got" != *precious* && -d "$HOME/precious" ]]; then
+    ok "11. a skill name with a folder in it is refused: the file is left out, and the check names it"
+else
+    bad "11. key with a path" "got: $got | err: $err | check: ${check:0:300}"
+fi
+printf '%s\n' "$keep" > "$one/external-skills.json"
+
+# 12. An entry without a field that the script reads is a fault of the file, not of the command.
+keep="$(cat "$one/$vs")"
+jq -n '{entries: [{key: "no-category", id: "one.nocat", description: "No category"}]}' > "$one/$vs"
+err="$("$RIGZ" tool vscode -h 2>&1 >/dev/null)" || true
+out="$("$RIGZ" tool vscode -l 2>/dev/null)" && rc=0 || rc=$?
+if [[ "$err" == *'has no "category"'* && "$rc" -eq 0 && "$out" != *"one.nocat"* ]]; then
+    ok "12. an entry that lacks a field is refused with its file, and the command still works"
+else
+    bad "12. missing field" "rc=$rc err: $err"
+fi
+printf '%s\n' "$keep" > "$one/$vs"
+
+# 13. rigz apps bundle shows the Brewfile that brew will read: the one with the lines of the overlay.
+path="$("$RIGZ" apps bundle -p 2>/dev/null)" || true
+dry="$("$RIGZ" apps bundle -i -n 2>/dev/null)" || true
+if [[ "$path" == "$lists/apps/Brewfile.$system" && "$dry" == *"--file=$lists/apps/Brewfile.$system"* ]] && grep -q '^brew "one-formula"$' "$path"; then
+    ok "13. rigz apps bundle -p and the dry run name the Brewfile with the lines of the overlay"
+else
+    bad "13. Brewfile path" "path: $path | dry: $dry"
+fi
+
+# 14. Only a module of rigz owns a list. "lists" in a module of an overlay writes nothing, and
+# the check says so.
+jq '. + {lists: [{file: "../../../../escape", text: true}]}' "$tmp/one/modules/one-picks/module.json" > "$tmp/m.json" && mv "$tmp/m.json" "$tmp/one/modules/one-picks/module.json"
+"$RIGZ" tool vscode -h >/dev/null 2>&1 || true
+check="$("$RIGZ" module check "$tmp/one/modules/one-picks" 2>&1)" || true
+escaped="$(find "$tmp" -name 'escape*' 2>/dev/null | head -n 1)"
+if [[ -z "$escaped" && "$check" == *"must be one plain name"* && "$check" == *'"lists" is for a module of rigz'* ]]; then
+    ok "14. a list that an overlay declares is not read or written, and the check refuses it"
+else
+    bad "14. lists of an overlay" "escaped: $escaped | check: ${check:0:300}"
+fi
+
 printf "list tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

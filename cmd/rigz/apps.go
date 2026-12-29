@@ -182,6 +182,9 @@ type appsRun struct {
 	command string
 	cat     *apps.Catalog
 	paths   apps.Paths
+	// brewfile is the Brewfile that brew reads: the copy with the lines of the
+	// overlays when there is one, else the file of rigz.
+	brewfile string
 	// rows is the file that holds the catalog for the backend.
 	rows string
 }
@@ -200,8 +203,14 @@ func runApps(s *session, command string, args []string, e env) int {
 	m, _ := module.Find(s.modules, "apps")
 	r := &appsRun{e: e, s: s, m: m, command: command}
 	r.paths = appsPaths(e, s)
+	// The Brewfile that brew reads has the lines of the overlays; the one that
+	// "bundle -g" writes is the file of rigz.
+	r.brewfile = r.paths.Brewfile
+	if name := filepath.Base(r.paths.Brewfile); r.paths.Brewfile == filepath.Join(m.Dir, "data", name) {
+		r.brewfile = s.listPath(m, name)
+	}
 	if command == "bundle" && f.bundle == "path" {
-		fmt.Fprintln(e.stdout, r.paths.Brewfile)
+		fmt.Fprintln(e.stdout, r.brewfile)
 		return exit.OK
 	}
 	seenFile := filepath.Join(s.state, "lists", "apps", overlay.AppsPrefix+s.system+".json"+seenSuffix)
@@ -773,6 +782,7 @@ func (r *appsRun) validate(appsFlags) int {
 func (r *appsRun) bundle(f appsFlags) int {
 	out, file := r.e.stdout, r.paths.Brewfile
 	if f.bundle != "generate" {
+		file = r.brewfile
 		if f.dryRun {
 			fmt.Fprintf(out, "  [dry-run] brew bundle %s --file=%s\n", f.bundle, file)
 			return exit.OK

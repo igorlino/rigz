@@ -161,6 +161,11 @@ remove_codex_duplicates() {
 remove_skill_copy() {
     local root="$1" name="$2"
     [[ -L "$root" ]] && return 0
+    # A name is one folder of the root. One with "/" or ".." would name a folder outside it.
+    if [[ -z "$name" || "$name" == */* || "$name" == .* ]]; then
+        echo "  ❌  \"$name\" is not the name of a skill: nothing is removed." >&2
+        return 1
+    fi
     rm -rf "${root:?}/$name"
 }
 

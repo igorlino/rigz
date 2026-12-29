@@ -197,6 +197,20 @@ func Verify(dir string, overlay bool) []string {
 			}
 		}
 	}
+	// The lists that the module names. Their file names become paths.
+	var named struct {
+		Lists []datalist.Spec `json:"lists"`
+	}
+	if data, err := os.ReadFile(filepath.Join(dir, registry.ManifestName)); err == nil && json.Unmarshal(data, &named) == nil {
+		for _, spec := range named.Lists {
+			if err := spec.ValidFile(); err != nil {
+				bad("%v", err)
+			}
+		}
+		if overlay && len(named.Lists) > 0 {
+			bad("\"lists\" is for a module of rigz: a list of an overlay is not open to other overlays")
+		}
+	}
 	if overlay {
 		files, _ := filepath.Glob(filepath.Join(dir, "data", "apps.*.json"))
 		for _, file := range files {

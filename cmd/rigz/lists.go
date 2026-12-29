@@ -24,57 +24,106 @@ func registerLists(modules []module.Module) {
 	}
 }
 
-// listVars is RIGZ_LISTS for a script of the module: one line
-// "<file><tab><path>" for every list of the module that an overlay changes.
-// The path is a copy of the list in the state folder, with the files of the
-// overlays applied; a list that no overlay changes has no line, and the
-// script reads the file of the module. What is wrong in a file of an overlay
-// goes to stderr, and that file is left out.
+// mergedLists are the lists that an overlay changes: one line
+// "<file><tab><path>" for each, and what there is to say about the files of
+// the overlays, by the id of the owner of the list.
+type mergedLists struct {
+	lines []string
+	paths map[string]string
+	notes map[string][]string
+}
+
+// listVars is RIGZ_LISTS for a script: one line "<file><tab><path>" for every
+// list of a module of rigz that an overlay changes. The path is a copy of the
+// list in the state folder, with the files of the overlays applied; a list
+// that no overlay changes has no line, and the script reads the file of the
+// module. Every script gets every line, because a script of one module starts
+// a script of another (the audit starts the one of VS Code), and that one
+// must read the same list as when a person starts it. What is wrong in a file
+// of an overlay goes to stderr once, with the first script of the owner.
 func (s *session) listVars(e env, m module.Module) string {
-	var lines []string
-	for _, spec := range m.Lists {
-		name := spec.Name(s.system)
-		var extras []datalist.Extra
-		for _, other := range s.modules {
-			if !other.Enabled || other.Source == registry.CoreSource || other.ID == m.ID {
+	if s.lists == nil {
+		s.lists = s.mergeLists()
+	}
+	for _, note := range s.lists.notes[m.ID] {
+		fmt.Fprintf(e.stderr, "rigz: %s\n", note)
+	}
+	delete(s.lists.notes, m.ID)
+	return "RIGZ_LISTS=" + strings.Join(s.lists.lines, "\n")
+}
+
+// listPath is the file that a list of the module is read from: the copy with
+// the files of the overlays applied, or the file of the module.
+func (s *session) listPath(m module.Module, name string) string {
+	if s.lists == nil {
+		s.lists = s.mergeLists()
+	}
+	if path, ok := s.lists.paths[name]; ok {
+		return path
+	}
+	return filepath.Join(m.Dir, "data", name)
+}
+
+func (s *session) mergeLists() *mergedLists {
+	out := &mergedLists{paths: map[string]string{}, notes: map[string][]string{}}
+	for _, m := range s.modules {
+		// Only a module of rigz owns a list. A "lists" in the manifest of an
+		// overlay is not read: nobody approved what it would write.
+		if !m.Enabled || m.Source != registry.CoreSource {
+			continue
+		}
+		note := func(format string, args ...any) {
+			out.notes[m.ID] = append(out.notes[m.ID], fmt.Sprintf(format, args...))
+		}
+		for _, spec := range m.Lists {
+			name := spec.Name(s.system)
+			if spec.ValidFile() != nil || !filepath.IsLocal(name) {
 				continue
 			}
-			file := filepath.Join(other.Dir, "data", name)
-			data, err := os.ReadFile(file)
+			if _, taken := out.paths[name]; taken {
+				continue
+			}
+			var extras []datalist.Extra
+			for _, other := range s.modules {
+				if !other.Enabled || other.Source == registry.CoreSource {
+					continue
+				}
+				file := filepath.Join(other.Dir, "data", name)
+				data, err := os.ReadFile(file)
+				if err != nil {
+					continue
+				}
+				if !slices.Contains(other.Uses, m.ID) {
+					note("%s is not read: the module %s does not name %s in \"uses\"", file, other.ID, m.ID)
+					continue
+				}
+				extras = append(extras, datalist.Extra{Overlay: other.Source, Module: other.ID, File: file, Data: data})
+			}
+			if len(extras) == 0 {
+				continue
+			}
+			base, err := os.ReadFile(filepath.Join(m.Dir, "data", name))
 			if err != nil {
 				continue
 			}
-			if !slices.Contains(other.Uses, m.ID) {
-				fmt.Fprintf(e.stderr, "rigz: %s is not read: the module %s does not name %s in \"uses\"\n", file, other.ID, m.ID)
+			path := filepath.Join(s.state, "lists", m.ID, name)
+			seen := loadSeen(path + seenSuffix)
+			merged, notes, err := datalist.Merge(spec, base, extras, seen)
+			saveSeen(path+seenSuffix, seen)
+			out.notes[m.ID] = append(out.notes[m.ID], notes...)
+			if err != nil {
+				note("%s of %s: %v; the overlays do not change it", name, m.ID, err)
 				continue
 			}
-			extras = append(extras, datalist.Extra{Overlay: other.Source, Module: other.ID, File: file, Data: data})
+			if err := writeIfChanged(path, merged); err != nil {
+				note("%v; the overlays do not change %s", err, name)
+				continue
+			}
+			out.lines = append(out.lines, name+"\t"+path)
+			out.paths[name] = path
 		}
-		if len(extras) == 0 {
-			continue
-		}
-		base, err := os.ReadFile(filepath.Join(m.Dir, "data", name))
-		if err != nil {
-			continue
-		}
-		path := filepath.Join(s.state, "lists", m.ID, name)
-		seen := loadSeen(path + seenSuffix)
-		merged, notes, err := datalist.Merge(spec, base, extras, seen)
-		saveSeen(path+seenSuffix, seen)
-		for _, note := range notes {
-			fmt.Fprintf(e.stderr, "rigz: %s\n", note)
-		}
-		if err != nil {
-			fmt.Fprintf(e.stderr, "rigz: %s of %s: %v; the overlays do not change it\n", name, m.ID, err)
-			continue
-		}
-		if err := writeIfChanged(path, merged); err != nil {
-			fmt.Fprintf(e.stderr, "rigz: %v; the overlays do not change %s\n", err, name)
-			continue
-		}
-		lines = append(lines, name+"\t"+path)
 	}
-	return "RIGZ_LISTS=" + strings.Join(lines, "\n")
+	return out
 }
 
 // writeIfChanged puts data in path in one step, and leaves a file with the

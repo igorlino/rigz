@@ -5,7 +5,10 @@
     {
       "file": "external-skills.json",
       "at": "skills",
-      "key": "name"
+      "key": "name",
+      "required": [
+        "repo"
+      ]
     }
   ],
   "timeout": {

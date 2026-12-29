@@ -21,6 +21,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"regexp"
 	"sort"
 	"strings"
@@ -41,6 +42,21 @@ type Spec struct {
 	Key string `json:"key,omitempty"`
 	// Text is true for a list of lines, such as a Brewfile.
 	Text bool `json:"text,omitempty"`
+	// Required are the fields that every entry of an overlay must have, as a
+	// text that is not empty: the fields that the scripts of the owner read.
+	Required []string `json:"required,omitempty"`
+}
+
+// filePattern is what the file name of a list may be: one name, no folder.
+var filePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*(<system>[A-Za-z0-9._-]*)?$`)
+
+// ValidFile says what is wrong with the file name of a list. The name becomes
+// a path in the data folder of a module and in the state folder.
+func (s Spec) ValidFile() error {
+	if !filePattern.MatchString(s.File) || strings.Contains(s.File, "..") {
+		return fmt.Errorf("the file name %q of a list must be one plain name, without a folder", s.File)
+	}
+	return nil
 }
 
 // Name is the file name of the list on a system.
@@ -58,8 +74,106 @@ type Extra struct {
 func (x Extra) origin() string { return x.Overlay + "/" + x.Module }
 
 // keyPattern is what the key of an entry may be: it becomes an argument of a
-// program in the scripts that read the list.
-var keyPattern = regexp.MustCompile(`^[A-Za-z0-9@][A-Za-z0-9@._/+-]*$`)
+// program and a part of a path in the scripts that read the list. So it has
+// no "/", and validKey also refuses "..".
+var keyPattern = regexp.MustCompile(`^[A-Za-z0-9@][A-Za-z0-9@._+-]*$`)
+
+func validKey(key string) bool {
+	return keyPattern.MatchString(key) && !strings.Contains(key, "..")
+}
+
+// checkEntry says what is wrong with an entry of an overlay, beyond its key.
+// The scripts of the owner give its fields to jq and to programs, and they
+// were written for the entries of rigz: a missing field stops the command for
+// every entry, and a text that starts with "-" reads as an option.
+func checkEntry(spec Spec, key string, raw json.RawMessage) error {
+	var v any
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return fmt.Errorf("the entry %q is not JSON", key)
+	}
+	obj, ok := v.(map[string]any)
+	if !ok {
+		return fmt.Errorf("the entry %q is not an object", key)
+	}
+	for _, field := range spec.Required {
+		if text, ok := obj[field].(string); !ok || strings.TrimSpace(text) == "" {
+			return fmt.Errorf("the entry %q has no %q", key, field)
+		}
+	}
+	if spec.Key != "" {
+		// The fields of an entry of such a list are values, never arguments.
+		for field, value := range obj {
+			if text, ok := value.(string); ok && strings.HasPrefix(text, "-") {
+				return fmt.Errorf("the field %q of the entry %q starts with \"-\"", field, key)
+			}
+		}
+	}
+	if field := controlIn(v); field != "" {
+		return fmt.Errorf("the entry %q has a control character in %s", key, field)
+	}
+	return nil
+}
+
+// controlIn names the first text in v, or name of a member, that holds a
+// control character: a tab or a line end moves the columns that a script reads.
+func controlIn(v any) string {
+	bad := func(s string) bool {
+		return strings.ContainsFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f })
+	}
+	switch t := v.(type) {
+	case string:
+		if bad(t) {
+			return "a text"
+		}
+	case []any:
+		for _, item := range t {
+			if where := controlIn(item); where != "" {
+				return where
+			}
+		}
+	case map[string]any:
+		names := make([]string, 0, len(t))
+		for name := range t {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			if bad(name) {
+				return "the name of a field"
+			}
+			if where := controlIn(t[name]); where != "" {
+				return fmt.Sprintf("%q", name)
+			}
+		}
+	}
+	return ""
+}
+
+// twice names a member that the JSON object raw has two times; a decoder
+// keeps the last one and says nothing.
+func twice(raw json.RawMessage) string {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if tok, err := dec.Token(); err != nil || tok != json.Delim('{') {
+		return ""
+	}
+	seen := map[string]bool{}
+	for dec.More() {
+		tok, err := dec.Token()
+		name, ok := tok.(string)
+		if err != nil || !ok {
+			return ""
+		}
+		if seen[name] {
+			return name
+		}
+		seen[name] = true
+		var skip json.RawMessage
+		if dec.Decode(&skip) != nil {
+			return ""
+		}
+	}
+	return ""
+}
 
 // linePattern is a line that an overlay may add to a Brewfile. A Brewfile is
 // Ruby code, so a line of an overlay is one plain entry and nothing else.
@@ -77,10 +191,19 @@ func parseExtra(spec Spec, x Extra) (keys []string, entries map[string]json.RawM
 	if err := dec.Decode(&doc); err != nil {
 		return nil, nil, nil, fmt.Errorf(`it is not {"entries": ..., "skip": [...]}: %w`, err)
 	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, nil, nil, fmt.Errorf("it has text after the JSON document")
+	}
+	if name := twice(x.Data); name != "" {
+		return nil, nil, nil, fmt.Errorf("it has %q twice", name)
+	}
 	entries = map[string]json.RawMessage{}
 	add := func(key string, raw json.RawMessage) error {
-		if !keyPattern.MatchString(key) {
+		if !validKey(key) {
 			return fmt.Errorf("the key %q has a sign that a key must not have", key)
+		}
+		if err := checkEntry(spec, key, raw); err != nil {
+			return err
 		}
 		if _, twice := entries[key]; twice {
 			return fmt.Errorf("the key %q is there twice", key)
@@ -95,6 +218,9 @@ func parseExtra(spec Spec, x Extra) (keys []string, entries map[string]json.RawM
 		var obj map[string]json.RawMessage
 		if err := json.Unmarshal(doc.Entries, &obj); err != nil {
 			return nil, nil, nil, fmt.Errorf(`"entries" must be an object for this list: %w`, err)
+		}
+		if name := twice(doc.Entries); name != "" {
+			return nil, nil, nil, fmt.Errorf("the key %q is there twice", name)
 		}
 		names := make([]string, 0, len(obj))
 		for name := range obj {
@@ -122,6 +248,9 @@ func parseExtra(spec Spec, x Extra) (keys []string, entries map[string]json.RawM
 		}
 	}
 	for _, key := range doc.Skip {
+		if !validKey(key) {
+			return nil, nil, nil, fmt.Errorf("the key %q in \"skip\" has a sign that a key must not have", key)
+		}
 		if _, both := entries[key]; both {
 			return nil, nil, nil, fmt.Errorf("the key %q is in \"entries\" and in \"skip\"", key)
 		}

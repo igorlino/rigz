@@ -33,6 +33,7 @@ Instructions for an agent that works on this repository.
 - `evals/`: scenarios that test the skill, and the grader of a run (`evals/README.md`).
   An agent mistake with `rigz` becomes a scenario and a correction of the skill in one change.
 - `internal/datalist/`: how a module of an overlay changes a data list of another module.
+  An entry of an overlay is checked in `internal/datalist` before a script reads it: a script may trust a key to be one plain name, and the fields in `required` to be there.
   A list that people will want to change is named in `lists` of the manifest of its owner, and its script takes the path from `rigz_list` (`lib/lists.sh`); a script that writes the list writes the file of the module.
 - `internal/migrate/`: what `rigz migrate` finds and does; it copies and keeps, and deletes nothing.
 - `docs/overlays.md`: how a personal, a company or a public repository builds on `rigz` as an overlay, and what belongs where.

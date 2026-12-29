@@ -33,6 +33,8 @@ type session struct {
 	// overlays are the registered overlays, and cfgDir the folder of their list.
 	overlays []overlayState
 	cfgDir   string
+	// lists are the lists that an overlay changes, read once for a run.
+	lists *mergedLists
 }
 
 // overlayState is a registered overlay and why rigz leaves it out, if it does.

@@ -151,6 +151,9 @@ func newRun(e env, command string, f runFlags) (*hookRun, []module.Module, int) 
 		Environ: e.environ(), Enabled: s.enabled(), Stdin: e.stdin, DryRun: f.dryRun,
 	}
 	r.runner.Extra = append(r.runner.Extra, engine.ModuleVars(s.modules)...)
+	// A hook reads the lists as a command does: without this, setup, doctor and
+	// update would act on the lists of rigz alone.
+	r.runner.ModuleEnv = func(m module.Module) []string { return []string{s.listVars(e, m)} }
 	if f.verbose {
 		r.runner.Extra = append(r.runner.Extra, "RIGZ_VERBOSE=1")
 	}

@@ -94,7 +94,9 @@ The apps and the extensions of one person are never those of another, so an over
 ```
 
 - An entry with the key of an entry of the list takes its place, whole; any other entry is added.
-  An entry has the fields that the list of `rigz` has.
+  An entry has the fields that the list of `rigz` has, and those that its scripts read must be there: `id`, `category` and `description` for an extension, `repo` for a skill.
+- A key is one name of letters, digits and `@ . _ + -`: no `/`, no `..`, no space.
+  A text of an extension or a skill does not start with `-`, and no text has a tab or a line end.
 - `skip` names keys of the list.
   A key that the list does not have is named in a line and changes nothing else: a later version of `rigz` can drop an entry that you left out.
 - For the MCP bundles `entries` is an object, with the name of each bundle as its member.
@@ -105,6 +107,9 @@ The apps and the extensions of one person are never those of another, so an over
 - An entry of yours that took the place of one of `rigz` does not get the later changes of that one.
   `rigz` names the entry when the one of `rigz` changed since, until you change or remove yours.
 - What you take out of your file stays installed; remove it with the command of its owner, such as `rigz tool vscode -x <key>`.
+- `rigz setup`, `rigz doctor` and `rigz update` read the changed lists, as each command does.
+  `rigz apps bundle -p` prints the Brewfile that `brew` reads, with your lines in it.
+- Only a module of `rigz` owns a list: `lists` in the manifest of your module is a fault.
 - `rigz module check` reads these files, and `rigz overlay add` names each list that an overlay changes.
   A list that an overlay did not change before needs a new approval.
 

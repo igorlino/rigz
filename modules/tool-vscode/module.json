@@ -4,7 +4,12 @@
   "lists": [
     {
       "file": "vscode-extensions.<system>.json",
-      "key": "key"
+      "key": "key",
+      "required": [
+        "id",
+        "category",
+        "description"
+      ]
     }
   ],
   "timeout": {
