@@ -3,6 +3,7 @@ package datalist
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -68,5 +69,33 @@ func TestLeftUpdate(t *testing.T) {
 	l.Update(list("a"), "d6")
 	if !l.Update(changed, "d7") || string(l.Known["a"]) != `{"id":"other"}` {
 		t.Fatalf("an entry that changes is recorded as it is now: %+v", l)
+	}
+}
+
+func TestRenamed(t *testing.T) {
+	spec := Spec{At: "skills", Key: "name", Renamed: map[string]string{"old": "new"}}
+	base := []byte(`{"skills":[{"name":"new","repo":"a/b"}]}`)
+	skip := Extra{Overlay: "o", Module: "m", File: "f.json", Data: []byte(`{"skip":["old"]}`)}
+	_, notes, err := Merge(spec, base, []Extra{skip}, Seen{})
+	if err != nil || len(notes) != 1 || !strings.Contains(notes[0], `which is "new" in rigz now`) {
+		t.Fatalf("a skip of a renamed key names the new key: %v %v", notes, err)
+	}
+	over := Extra{Overlay: "o", Module: "m", File: "f.json", Data: []byte(`{"entries":[{"name":"old","repo":"c/d"}]}`)}
+	merged, notes, err := Merge(spec, base, []Extra{over}, Seen{})
+	keys, _ := Keys(spec, merged)
+	if err != nil || len(notes) != 1 || !strings.Contains(notes[0], "added beside it") || !slices.Equal(keys, []string{"new", "old"}) {
+		t.Fatalf("an entry under a renamed key is added, with a note: %v %v %v", keys, notes, err)
+	}
+
+	l := Left{}
+	was, _ := Entries(Spec{At: "skills", Key: "name"}, []byte(`{"skills":[{"name":"old","repo":"a/b"},{"name":"other","repo":"a/b"}]}`))
+	now, _ := Entries(spec, base)
+	l.Update(was, "d1")
+	l.Update(now, "d2")
+	if !l.Forget(spec.Renamed, now) {
+		t.Fatal("a renamed key is forgotten")
+	}
+	if _, left := l.Left["old"]; left || l.Left["other"].Since != "d2" {
+		t.Fatalf("a renamed key has not left, and another one has: %+v", l.Left)
 	}
 }

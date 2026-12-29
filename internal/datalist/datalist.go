@@ -48,6 +48,10 @@ type Spec struct {
 	// Required are the fields that every entry of an overlay must have, as a
 	// text that is not empty: the fields that the scripts of the owner read.
 	Required []string `json:"required,omitempty"`
+	// Renamed has the keys that rigz renamed: the old key, then the new one.
+	// A file of an overlay that names the old key is told, and the old key
+	// has not left the list.
+	Renamed map[string]string `json:"renamed,omitempty"`
 }
 
 // filePattern is what the file name of a list may be: one name, no folder.
@@ -331,6 +335,11 @@ func Merge(spec Spec, base []byte, extras []Extra, seen Seen) (merged []byte, no
 			notes = append(notes, fmt.Sprintf("%s"+LeftOut+"%v", x.File, err))
 			continue
 		}
+		for _, key := range keys {
+			if now, ok := spec.Renamed[key]; ok {
+				notes = append(notes, renamedNote(x, key, now))
+			}
+		}
 		next, more, err := apply(spec, node, x, keys, entries, skip, owner, seen)
 		if err != nil {
 			notes = append(notes, fmt.Sprintf("%s"+LeftOut+"%v", x.File, err))
@@ -393,7 +402,7 @@ func apply(spec Spec, node any, x Extra, keys []string, entries map[string]json.
 		}
 		for _, key := range skip {
 			if _, ok := out[key]; !ok {
-				notes = append(notes, gone(x, key))
+				notes = append(notes, gone(spec, x, key))
 				continue
 			}
 			if !taken(key) {
@@ -432,7 +441,7 @@ func apply(spec Spec, node any, x Extra, keys []string, entries map[string]json.
 	for _, key := range skip {
 		i := index(out, key)
 		if i < 0 {
-			notes = append(notes, gone(x, key))
+			notes = append(notes, gone(spec, x, key))
 			continue
 		}
 		if !taken(key) {
@@ -461,8 +470,18 @@ func apply(spec Spec, node any, x Extra, keys []string, entries map[string]json.
 // gone is the note for a key in "skip" that the list does not have. It is not
 // a fault: a later version of the list can drop an entry that an overlay left
 // out, and the rest of the file of the overlay must still count.
-func gone(x Extra, key string) string {
+func gone(spec Spec, x Extra, key string) string {
+	if now, ok := spec.Renamed[key]; ok {
+		return fmt.Sprintf("%s: \"skip\" names %q, which is %q in rigz now; name the new key", x.File, key, now)
+	}
 	return fmt.Sprintf("%s: \"skip\" names %q, which the list does not have; take it out of the file", x.File, key)
+}
+
+// renamedNote is the line for an entry of an overlay under a key that rigz
+// renamed: it no longer takes the place of the entry of rigz, and stands
+// beside it.
+func renamedNote(x Extra, key, now string) string {
+	return fmt.Sprintf("%s: the entry %q is %q in rigz now, so yours is added beside it; name the new key", x.File, key, now)
 }
 
 func mergeText(base []byte, extras []Extra) ([]byte, []string, error) {

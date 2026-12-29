@@ -121,6 +121,7 @@ The apps and the extensions of one person are never those of another, so an over
   What Homebrew does record is used: a formula that came as a dependency, or that another installed formula needs, stays.
   A cask is an app, and is named and not uninstalled.
   A file of yours with a fault makes nothing leave.
+- When `rigz` renames a key, your file is told: a `skip` of the old key names the new one, and an entry of yours under the old key is added beside the entry of `rigz`, with a line that says so.
 - `rigz setup`, `rigz doctor` and `rigz update` read the changed lists, as each command does.
   `rigz apps bundle -p` prints the Brewfile that `brew` reads, with your lines in it.
 - Only a module of `rigz` owns a list: `lists` in the manifest of your module is a fault.

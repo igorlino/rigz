@@ -203,7 +203,9 @@ func recordLeft(spec datalist.Spec, path string, current []byte, whole bool) str
 		}
 		return ""
 	}
-	if left.Update(keys, time.Now().Format("2006-01-02")) || !exists {
+	changed := left.Update(keys, time.Now().Format("2006-01-02"))
+	changed = left.Forget(spec.Renamed, keys) || changed
+	if changed || !exists {
 		out, err := json.MarshalIndent(left, "", "  ")
 		if err != nil || writeIfChanged(path, append(out, '\n')) != nil {
 			return ""

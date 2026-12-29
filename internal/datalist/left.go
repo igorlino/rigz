@@ -97,6 +97,22 @@ type LeftEntry struct {
 	Entry json.RawMessage `json:"entry"`
 }
 
+// Forget takes out of Left the keys that rigz renamed to a key that the list
+// has: what the old key installed is still in the list, under its new name.
+func (l *Left) Forget(renamed map[string]string, entries map[string]json.RawMessage) bool {
+	changed := false
+	for old, now := range renamed {
+		if _, left := l.Left[old]; !left {
+			continue
+		}
+		if _, has := entries[now]; has {
+			delete(l.Left, old)
+			changed = true
+		}
+	}
+	return changed
+}
+
 // Update takes the entries of the list as it is now and says whether the
 // record changed. The first run records them and finds nothing: rigz does not
 // know what was in the list before it looked.

@@ -31,6 +31,7 @@
           "at": { "description": "The member of the document that holds the entries. Without it the document is the list.", "type": "string" },
           "key": { "description": "The field of an entry that names it. Without it the entries are the members of an object.", "type": "string" },
           "text": { "description": "True for a list of lines, such as a Brewfile: the lines of an overlay are added at its end.", "type": "boolean" },
+          "renamed": { "description": "The keys that rigz renamed: the old key, then the new one. A file of an overlay that names the old key is told, and what the old key installed is not offered for removal.", "type": "object", "additionalProperties": { "type": "string" } },
           "required": { "description": "The fields that every entry of an overlay must have, as a text that is not empty: the fields that the scripts of this module read.", "type": "array", "items": { "type": "string" } }
         }
       }

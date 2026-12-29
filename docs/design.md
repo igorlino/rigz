@@ -939,6 +939,7 @@ What differs from the design:
 | What `rigz doctor` asks for | Only what `rigz setup` installs is a fault; a tool of a person (`gh`, `docker`, `bat`) is a note, and a step that only a person can do (a name for git, a sign-in to 1Password) waits for the person, with exit `3` | A first run on Linux ended ok in setup and failed in doctor; the `first-run` job of CI now runs the bootstrap, setup and doctor on Ubuntu and fails on a fault |
 | A Windows host and a desktop as a need | `host` is a key of its own, for a module and for a command, with the words `windows` and `desktop`; `requires` stays a list of module ids | One kind of value for each key, and no change to the manifests that exist |
 | The data lists that an overlay can change | Each owner names its lists in `lists` of its manifest, and the binary gives the scripts a copy with the files of the overlays applied (`RIGZ_LISTS`, `lib/lists.sh`). The app catalog has its own, older form: `{"apps": [...], "skip": [...]}` | The catalog is read by the binary and the other lists by bash scripts; one rule serves both |
+| What leaves a data list | Nothing: an extension, a skill, a bundle or a formula that left a list stayed installed, and only the apps had a list of retired entries | `rigz` keeps the entries of every list and what left it (`<state>/lists/<owner>/<file>.left.json`). Each owner names what left and is still installed, and removes it after a question: `rigz ai skills -p`, `rigz ai mcp -p`, `rigz tool vscode -x left`, `rigz apps bundle -x`; `rigz tool chrome -L` gives the page of Chrome that removes an extension. What a person installed with the same tool stays: a skill counts only when the lock file of the `skills` CLI names the repository of the list, a server only when it runs the package of the bundle, and a formula that is a dependency or that another one needs is kept. A list with a fault in a file of an overlay changes nothing in the record, and a key that `rigz` renames (`renamed` in `lists`) has not left |
 | The approval of an overlay | No `--yes`; without a terminal `rigz overlay add` ends with `3` | The approval is the security boundary, and a script must not give it |
 | Two modules on a single-owner point | The later one is disabled with the reason, when it is an overlay module | A fault of an overlay must never stop `rigz` |
 | Startup lines of `eza`, `lazygit`, `zoxide`, `nvm` and `go` | Their configure hooks write them to the startup file, with the mark "(managed by toolz)" | Each tool command finds and removes its own lines by that mark, also on a machine of the old tool |
@@ -972,14 +973,7 @@ Planned next, in this order:
 2. A launcher tier that starts an agent inside the dev container of a project.
    The module `tool-devcontainer` is built: `rigz tool devcontainer` checks each `devcontainer.json` of a repository (it can be read, its user is not root, it names the rigz Feature, each Feature has a version), prints the lines to add, and installs the dev container CLI.
    What is open is the launcher: it needs a decision on how the credentials of an agent reach the container.
-3. A key that `rigz` renames is named in the list of retired entries with its new key, so that a file of an overlay that names the old one is told.
-   The rest of "what leaves a list leaves the machine, when the person says so" is built.
-   `rigz` keeps the entries of every list and what left it (`<state>/lists/<owner>/<file>.left.json`); a list that misses the entries of an overlay because its file has a fault changes nothing in the record.
-   Each owner names what left and is still installed, and removes it after a question: `rigz ai skills -p`, `rigz ai mcp -p`, `rigz tool vscode -x left`, `rigz apps bundle -x`.
-   For Chrome `rigz tool chrome -L` gives the page of Chrome that removes an extension, because `rigz` does not write to a profile of Chrome.
-   What a person installed with the same tool is theirs: a skill counts only when the lock file of the `skills` CLI names the repository of the list, a server only when it runs the package of the bundle.
-   Homebrew records no such origin, so `rigz apps bundle -x` leaves a formula that came as a dependency or that another formula needs, names a cask without removing it, and says before the question that it cannot tell the rest apart.
-4. A command name for an overlay, so that a person who uses one overlay need not learn `rigz`.
+3. A command name for an overlay, so that a person who uses one overlay need not learn `rigz`.
    An overlay names one command in its manifest, such as `acme`; `rigz overlay add` shows the name for approval, because it is a new command on the `PATH`, and `rigz setup` writes it.
    - The name is a pinned shim of `justz` on files that `rigz` generates for that overlay: a justfile, one file for each group, and one registry with the name as `cli`.
      So its interface is that of `justz`: the help with groups and examples, the docs of one command, a bare command name, completion, and a second name for the help (`acmeh`).
@@ -993,11 +987,11 @@ Planned next, in this order:
    - The files are in the state folder and are written again by `rigz overlay update`, by `rigz setup` and after an upgrade of `rigz`; `rigz doctor` checks them and the shim.
    - A machine with such a name needs `just` and `justz`; the bootstrap installs them, and takes an overlay to add, so that a new machine is one line and one approval.
    - The justfile that an author keeps in the checkout of an overlay (`dev`, `check`) is for work on the overlay, and is not on the `PATH`.
-5. A first run on a real Mac: `rigz migrate`, `rigz setup` and `rigz doctor`, with every finding fixed before the next release.
+4. A first run on a real Mac: `rigz migrate`, `rigz setup` and `rigz doctor`, with every finding fixed before the next release.
    What that Mac has beyond the base goes in an overlay, which with `rigz` takes the place of the old tool there.
-6. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
+5. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
    What that machine has beyond the base goes in an overlay too: the same one when the machines belong to one person, with a file for each system.
-7. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
+6. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
    It waits for a person who uses it, because CI cannot test a desktop.
    Today such a machine gets the WSL2 form of the scripts of VS Code and Chrome, and the winget entries of the app catalog: each needs a Windows host and does not say so yet.
    Its app entries start in an overlay, and move to `rigz` when they are of use to others.
