@@ -186,6 +186,11 @@ So a module for fewer people goes in a second overlay, and a machine registers b
 - A module that only some people want stays in the shared overlay, and the others disable it: `rigz module disable <id>`.
   Use a second overlay when people must not read the module, not when they only do not need it.
 
+## A command name of its own
+
+Not built yet: an overlay will name one command, such as `acme`, that shows its part of `rigz` with the interface of `justz`.
+Until then every command of an overlay is `rigz <group> <command>`; see "Planned next" in [the design](design.md).
+
 ## A public overlay
 
 - Check before the first push that no file names a private host, an account or a person, also not in a test and not in the history.

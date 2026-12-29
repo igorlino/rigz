@@ -974,11 +974,25 @@ Planned next, in this order:
    Today only the apps have a list of retired entries; an extension, a bundle, a skill or a formula that leaves a list, of `rigz` or of an overlay, stays installed, and only VS Code names it.
    Each owner of a list gets the same two parts: its check names what is installed and no longer in the list, and one command removes it after a question.
    A key that `rigz` renames is named in the list of retired entries with its new key, so that a file of an overlay that names the old one is told.
-5. A first run on a real Mac: `rigz migrate`, `rigz setup` and `rigz doctor`, with every finding fixed before the next release.
+5. A command name for an overlay, so that a person who uses one overlay need not learn `rigz`.
+   An overlay names one command in its manifest, such as `acme`; `rigz overlay add` shows the name for approval, because it is a new command on the `PATH`, and `rigz setup` writes it.
+   - The name is a pinned shim of `justz` on files that `rigz` generates for that overlay: a justfile, one file for each group, and one registry with the name as `cli`.
+     So its interface is that of `justz`: the help with groups and examples, the docs of one command, a bare command name, completion, and a second name for the help (`acmeh`).
+   - Nobody writes a recipe by hand: each generated recipe starts `rigz`, which runs the approved copy of the overlay, with the same flags and the same exit codes.
+     A shim on the justfile of a checkout is not offered, because it runs content that nobody approved.
+   - Every command works through the name; its help shows the groups of the overlay first, then the others, and names the lists that the overlay changes.
+     An overlay that only changes lists has no command of its own, and its help is still of use.
+   - `setup`, `update` and `doctor` are about the whole machine: `acme update` and `rigz update` are one action, and the help says so.
+   - `rigz help -j` names each such command, so that an agent knows that it and `rigz` are one program; the skill stays about `rigz`.
+   - Of two overlays that want one name, the first keeps it; `rigz` never takes the name of a command that it did not write.
+   - The files are in the state folder and are written again by `rigz overlay update`, by `rigz setup` and after an upgrade of `rigz`; `rigz doctor` checks them and the shim.
+   - A machine with such a name needs `just` and `justz`; the bootstrap installs them, and takes an overlay to add, so that a new machine is one line and one approval.
+   - The justfile that an author keeps in the checkout of an overlay (`dev`, `check`) is for work on the overlay, and is not on the `PATH`.
+6. A first run on a real Mac: `rigz migrate`, `rigz setup` and `rigz doctor`, with every finding fixed before the next release.
    What that Mac has beyond the base goes in an overlay, which with `rigz` takes the place of the old tool there.
-6. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
+7. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
    What that machine has beyond the base goes in an overlay too: the same one when the machines belong to one person, with a file for each system.
-7. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
+8. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
    It waits for a person who uses it, because CI cannot test a desktop.
    Its app entries start in an overlay, and move to `rigz` when they are of use to others.
 
