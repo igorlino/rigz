@@ -362,6 +362,18 @@ var ownCommands = []struct{ name, desc string }{
 	{"shell", "Print what the startup file of zsh evaluates"},
 }
 
+// OwnCommand is a command that the binary runs without a manifest.
+type OwnCommand struct{ Name, Desc string }
+
+// OwnCommands lists them, for the completion.
+func OwnCommands() []OwnCommand {
+	out := make([]OwnCommand, 0, len(ownCommands))
+	for _, c := range ownCommands {
+		out = append(out, OwnCommand{Name: c.name, Desc: c.desc})
+	}
+	return out
+}
+
 // isOwn is true when a module has a command of that name: its recipe is
 // written already.
 func isOwn(commands []command, name string) bool {

@@ -21,6 +21,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - An overlay can ask for a command name of its own (`cli` in a module, such as `acme`): `rigz` under that name, with the help and the bare command names of `justz`.
   `rigz overlay add` shows it for approval, and `rigz overlay names` writes or checks it.
   The name completes in zsh, and `rigz help -j` lists it under `names`.
+- Completion in zsh for `rigz`, and for the old names `tz` and `tzh` on a migrated machine: groups, commands and flags, with those of the overlays.
+  The startup block of `rigz` loads it; it needs `justz`.
 - `rigz bootstrap -o <folder or git address>` adds an overlay before `rigz setup`.
 - `rigz setup` installs `justz`, which the help with examples and the command names need.
 - `templates/overlay/justfile`: the `check`, `lint`, `test` and `dev` of an overlay, for its author.
@@ -34,6 +36,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - An installed `rigz` did not carry the skill `rigz-cli`, so `rigz setup` installed no guide for agents and the skill of the old tool stayed.
   The check of `ai-skills` fails now when the skill is not there.
+- `rigz overlay add` with the address of a private repository said only that `git clone` failed.
+  It now says which address works.
 - `rigz module check` passed a module of an overlay with a list file that `rigz` would not read, because the module did not name the owner of the list in `uses`.
   It fails now and names the module to add.
 - `rigz migrate` left the entry of the old tool in the shim list of `justz`, and `justz shim doctor` then reported a fault.

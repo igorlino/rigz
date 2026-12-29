@@ -101,6 +101,16 @@ func runShell(args []string, e env) int {
 			fmt.Fprintf(e.stdout, "[[ -r %s ]] && source %s\n", q, q)
 		}
 	}
+	// The completion of rigz: a file of rigz in its state folder, so that the
+	// output stays one guarded line a file. It needs compdef, so it does nothing
+	// in a shell that has not run compinit before the block.
+	if state, err := stateDir(e.getenv); err == nil && !timed {
+		path := filepath.Join(state, "completion", "rigz.zsh")
+		if os.MkdirAll(filepath.Dir(path), 0o755) == nil && writeIfChanged(path, []byte(completionCode(e))) == nil {
+			q := shellQuote(path)
+			fmt.Fprintf(e.stdout, "[[ -r %s ]] && (( $+functions[compdef] )) && source %s\n", q, q)
+		}
+	}
 	// The completion of the command names of the overlays. It needs compdef,
 	// so it does nothing in a shell that has not run compinit before this line.
 	if state, err := stateDir(e.getenv); err == nil && !timed {

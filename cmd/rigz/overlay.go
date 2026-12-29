@@ -200,7 +200,9 @@ func stage(e env, store, origin string, isGit bool, ref string) (dir, commit str
 		return dir, "", overlay.Copy(origin, dir)
 	}
 	if _, err = git(e, "clone", "--quiet", "--no-hardlinks", "--", origin, dir); err != nil {
-		return dir, "", err
+		// git says why above. A private repository is the usual reason: git
+		// could not sign in, or could not ask.
+		return dir, "", fmt.Errorf("%w. For a private repository, use an address that git can sign in to without a question (an SSH address, or https with a credential helper), or add a checkout: rigz overlay add <folder>", err)
 	}
 	if ref != "" {
 		if _, err = git(e, "-C", dir, "checkout", "--quiet", "--detach", ref, "--"); err != nil {

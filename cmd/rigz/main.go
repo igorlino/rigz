@@ -200,6 +200,8 @@ func run(args []string, e env) int {
 		return runStep(args[1:], e)
 	case "pkg":
 		return runPkg(args[1:], e)
+	case "__complete":
+		return runComplete(args[1:], e)
 	}
 	return dispatch(args, e)
 }
