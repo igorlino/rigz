@@ -76,6 +76,10 @@
               "desc": "Emit structured JSON output for agent and CI workflows"
             },
             {
+              "name": "-L, --left",
+              "desc": "List the extensions that left the list and are still installed, with the page of Chrome that removes each"
+            },
+            {
               "name": "-l, --list",
               "desc": "List curated Chrome extensions from modules/tool-chrome/data/chrome-extensions.json with install status"
             },

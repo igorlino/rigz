@@ -84,6 +84,7 @@ rigz tool chrome -c                     # verify Google Chrome app, 1Password ex
 rigz tool chrome -l                     # list curated Chrome extensions (modules/tool-chrome/data/chrome-extensions.json) with live status
 rigz tool chrome -i -e 1password        # ensure a Chrome extension is installed, or open the Web Store
 rigz tool chrome -A -j                  # audit installed Chrome extensions (uncataloged, MV2, risky permissions) and policies in JSON
+rigz tool chrome -L -j                  # the extensions that left the list and are still installed, with the chrome:// page that removes each (rigz removes none)
 rigz tool chrome -H                     # harden Chrome defaults (disable built-in password/card manager for 1Password, Enhanced Safe Browsing)
 rigz tool chrome -d http://localhost:3000 -p 9222 # launch isolated Chrome dev profile with localhost CDP debugging
 ```

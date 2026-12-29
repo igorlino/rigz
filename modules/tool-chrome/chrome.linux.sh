@@ -23,6 +23,8 @@ ensure_brew_in_path
 
 # shellcheck source=lib/lists.sh
 source "$RIGZ_LIB/lists.sh"
+# shellcheck source=modules/tool-chrome/lib/left.sh
+source "$RIGZ_ROOT/modules/tool-chrome/lib/left.sh"
 EXT_DB="${CHROME_EXT_JSON_PATH:-${CHROME_EXT_JSON:-$(rigz_list "$ROOT/modules/tool-chrome/data/chrome-extensions.json")}}"
 # The entry of this command in the manifest of its module.
 COMMANDS_JSON="${COMMANDS_JSON_PATH:-$ROOT/modules/tool-chrome/module.json}"
@@ -81,6 +83,7 @@ Options:
   -C, --category <cat>  Filter curated extensions by category (security|dev|productivity|a11y)
   -a, --all             With --install, open Web Store for all missing curated extensions
   -A, --audit           Audit all installed extensions across Chrome profiles (uncataloged, MV2, risky permissions, policies)
+  -L, --left            List the extensions that left the list and are still installed, with the page of Chrome that removes each
   -H, --harden          Apply Chrome security defaults (disable built-in password/card manager for 1Password, Enhanced Safe Browsing)
   -d, --dev [<url>]     Launch isolated Chrome developer profile (--user-data-dir=~/.cache/rigz/chrome-dev)
   -p, --port <port>     Bind localhost-only CDP remote debugging port (--remote-debugging-port=<port>) with --dev
@@ -478,6 +481,14 @@ cmd_check() {
     [[ "$json_out" != "true" ]] && printf "  ℹ️   %-32s %d/%d installed (run: rigz tool chrome -l)\n" "Curated extensions catalog" "$installed_curated" "$total_curated"
     add_check "curated-catalog" "pass" "${installed_curated}/${total_curated} installed"
 
+    # A note, not a fault: Chrome removes an extension, and the person decides.
+    local left_keys
+    left_keys="$(left_extensions | cut -f1 | paste -sd' ' -)"
+    if [[ -n "$left_keys" ]]; then
+        [[ "$json_out" != "true" ]] && printf "  ℹ️   %-32s %s (see: rigz tool chrome -L)\n" "Left the list, still installed" "$left_keys"
+        add_check "left-the-list" "info" "$left_keys" "rigz tool chrome -L"
+    fi
+
     # Check Chrome password manager policy (should be disabled when using 1Password)
     local pm_enabled
     pm_enabled="$(read_chrome_default PasswordManagerEnabled unset)"
@@ -856,6 +867,10 @@ while [[ $# -gt 0 ]]; do
             action="audit"
             shift
             ;;
+        -L|--left)
+            action="left"
+            shift
+            ;;
         -H|--harden)
             action="harden"
             shift
@@ -923,6 +938,9 @@ case "$action" in
         ;;
     audit)
         cmd_audit "$json_out"
+        ;;
+    left)
+        cmd_left "$json_out"
         ;;
     harden)
         cmd_harden "$dry_run" "$json_out"

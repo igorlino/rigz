@@ -139,5 +139,46 @@ fi
 out="$(vsc -y 2>&1)" && rc=0 || rc=$?
 [[ "$rc" -ne 0 && "$out" == *"only apply together with -t"* ]] && ok "10. -y without -t and without -x left is refused" || bad "10. -y alone" "rc=$rc $out"
 
+# Chrome. rigz does not remove an extension of Chrome: it names it and the page that removes it.
+ch_id="abcdefghijklmnopabcdefghijklmnop"
+ch_other="ponmlkjihgfedcbaponmlkjihgfedcba"
+export CHROME_DATA_DIR="$tmp/chrome-data"
+for id in "$ch_id" "$ch_other"; do
+    mkdir -p "$CHROME_DATA_DIR/Default/Extensions/$id/1.0_0"
+    printf '{"name": "x", "version": "1.0", "manifest_version": 3}\n' > "$CHROME_DATA_DIR/Default/Extensions/$id/1.0_0/manifest.json"
+done
+jq -n '{id: "one-picks", uses: ["ai-skills", "tool-vscode", "tool-chrome"]}' > "$tmp/one/modules/one-picks/module.json"
+jq -n --arg id "$ch_id" '{entries: [{key: "left-chrome", id: $id, category: "dev", recommended: false, description: "An extension of the overlay"}]}' \
+    > "$data/chrome-extensions.json"
+"$RIGZ" tool chrome -l >/dev/null 2>&1 || true
+jq -n '{entries: []}' > "$data/chrome-extensions.json"
+
+# 11. -L names the extension that left, its profile and the page of Chrome, and deletes nothing.
+out="$("$RIGZ" tool chrome -L 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -eq 0 && "$out" == *"left-chrome"*"profile: Default"*"chrome://extensions/?id=$ch_id"* && "$out" != *"$ch_other"* \
+    && -f "$CHROME_DATA_DIR/Default/Extensions/$ch_id/1.0_0/manifest.json" ]]; then
+    ok "11. Chrome: -L names what left, with the page that removes it, and deletes nothing"
+else
+    bad "11. Chrome -L" "rc=$rc $out"
+fi
+
+# 12. The same as JSON, for an agent.
+out="$("$RIGZ" tool chrome -L -j 2>/dev/null)" || true
+if [[ "$(jq -r '.left | length' <<<"$out" 2>/dev/null)" == 1 && "$(jq -r '.left[0] | .key + " " + .id + " " + .profile + " " + .remove' <<<"$out")" == "left-chrome $ch_id Default chrome://extensions/?id=$ch_id" ]]; then
+    ok "12. Chrome: -L -j gives the key, the id, the profile and the page"
+else
+    bad "12. Chrome JSON" "$out"
+fi
+
+# 13. The check has a note, not a fault, and nothing once the extension is gone from the profile.
+out="$("$RIGZ" tool chrome -c 2>&1)" || true
+rm -rf "$CHROME_DATA_DIR/Default/Extensions/$ch_id"
+after="$("$RIGZ" tool chrome -L 2>&1)" || true
+if [[ "$out" == *"Left the list, still installed"*"left-chrome (see: rigz tool chrome -L)"* && "$after" == *"Nothing to remove"* ]]; then
+    ok "13. Chrome: the check names it as a note, and no more once Chrome removed it"
+else
+    bad "13. Chrome check" "$(grep -i 'left' <<<"$out" || true) | $after"
+fi
+
 printf "left tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

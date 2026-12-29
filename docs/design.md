@@ -976,7 +976,8 @@ Planned next, in this order:
    The record is built: `rigz` keeps the keys of every list and what left it (`<state>/lists/<owner>/<file>.left.json`), and a script reads it with `rigz_list_left`.
    A list that misses the entries of an overlay because its file has a fault changes nothing in the record.
    The skills and the extensions of VS Code are done: the check names what left and is still installed, and `rigz ai skills -p` and `rigz tool vscode -x left` remove it after a question.
-   Open are the same two parts for the extensions of Chrome, the bundles and the lines of the Brewfile, where a formula that the person also wants for another reason needs care.
+   For Chrome the check names it and `rigz tool chrome -L` gives the page of Chrome that removes it: `rigz` does not write to a profile of Chrome.
+   Open are the same two parts for the bundles and the lines of the Brewfile, where a formula that the person also wants for another reason needs care.
    Open too: a key that `rigz` renames is named in the list of retired entries with its new key, so that a file of an overlay that names the old one is told.
 4. A command name for an overlay, so that a person who uses one overlay need not learn `rigz`.
    An overlay names one command in its manifest, such as `acme`; `rigz overlay add` shows the name for approval, because it is a new command on the `PATH`, and `rigz setup` writes it.
