@@ -966,7 +966,12 @@ Planned next, in this order:
 1. A first run of `rigz setup` and `rigz doctor` on a Linux without a Windows host and without a desktop, for real, in a container of the Ubuntu job of CI.
    The modules and the commands say what they need of the machine since `host` (see "What differs from the design"), so a server gets the shell, `git`, the agents, the skills, the audit and the packages, and nothing of WSL2 or of the desktop.
    `bootstrap.sh` runs on Linux too: it installs what Homebrew needs, Homebrew, the prerequisites and the formula.
-   What is open: no hook has run on Linux for real.
+   A first run in a container, as a user with a `sudo` that asks nothing, went through: the bootstrap, then `rigz setup` with 12 hooks ok and 3 changes, in about two minutes.
+   What it found, and what is open:
+   - `rigz setup` ends ok and `rigz doctor` then fails for `eza`, `lazygit`, the curl of Homebrew, `gh`, `op` and `docker`: they come from the Brewfile, which neither the bootstrap without `-b` nor `rigz setup` installs.
+     Setup and doctor must agree on what a machine needs; on a server most of these are comforts.
+   - `rigz` refuses to run as root, and many container images have root only.
+   - The Ubuntu job of CI does not run this yet.
    A Linux with a desktop and no Windows host still gets the WSL2 form of the scripts of VS Code and Chrome, and the winget entries of the app catalog; see the last item.
 2. A dev container Feature that installs the binary and runs `rigz setup` with the modules that make sense in a container: the shell, `git`, the agent CLIs and the skills.
 3. A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.

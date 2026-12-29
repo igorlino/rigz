@@ -86,6 +86,13 @@ else
     brew_places="/home/linuxbrew/.linuxbrew/bin/brew $HOME/.linuxbrew/bin/brew"
 fi
 
+# can_ask_root: a terminal, where sudo can ask for the password, or a sudo that asks nothing, as
+# a CI runner and a dev container have.
+can_ask_root() {
+    # A probe that changes nothing, in the script that runs before the library of rigz is there.
+    [ -t 0 ] || sudo -n true 2>/dev/null # idiom-ok: no-sudo-in-scripts
+}
+
 # sha256_of <file>: macOS has shasum, and a small Linux has only sha256sum.
 sha256_of() {
     if command -v sha256sum >/dev/null 2>&1; then
@@ -122,7 +129,7 @@ else
             run apt-get update
             # shellcheck disable=SC2086  # the words of the line are the arguments
             run $apt_line
-        elif [ -t 0 ] || [ "$dry_run" -eq 1 ]; then
+        elif [ "$dry_run" -eq 1 ] || can_ask_root; then
             run sudo apt-get update
             # shellcheck disable=SC2086  # the words of the line are the arguments
             run sudo $apt_line
@@ -141,7 +148,7 @@ done
 if [ -z "$brew_bin" ]; then
     # The official installer asks for your password (sudo), so it needs a terminal. As root, in
     # a container, it asks nothing.
-    if [ ! -t 0 ] && [ "$dry_run" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
+    if [ "$dry_run" -eq 0 ] && [ "$(id -u)" -ne 0 ] && ! can_ask_root; then
         echo "  ❌  Homebrew is missing and its installer needs a terminal (sudo). Run this script in a terminal." >&2
         exit 1
     fi
