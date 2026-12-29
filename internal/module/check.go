@@ -14,12 +14,13 @@ import (
 	"github.com/igorlino/rigz/internal/apps"
 	"github.com/igorlino/rigz/internal/datalist"
 	"github.com/igorlino/rigz/internal/fetch"
+	"github.com/igorlino/rigz/internal/platform"
 	"github.com/igorlino/rigz/internal/registry"
 )
 
 // ManifestKeys are the top-level keys of a module.json
 // (schema/module.schema.json; a test compares the two).
-var ManifestKeys = []string{"$schema", "cli", "dryRun", "extends", "groups", "id", "lists", "name", "os", "provides", "requires", "tiers", "timeout", "uses"}
+var ManifestKeys = []string{"$schema", "cli", "dryRun", "extends", "groups", "host", "id", "lists", "name", "os", "provides", "requires", "tiers", "timeout", "uses"}
 
 // coreKeys are the keys that only the core module of rigz uses: they are
 // about rigz as a whole.
@@ -34,12 +35,14 @@ var (
 type checked struct {
 	ID       string   `json:"id"`
 	OS       []string `json:"os"`
+	Host     []string `json:"host"`
 	Requires []string `json:"requires"`
 	Uses     []string `json:"uses"`
 	Extends  []string `json:"extends"`
 	Provides []string `json:"provides"`
 	Groups   map[string]struct {
 		Commands map[string]struct {
+			Host    []string       `json:"host"`
 			Builtin bool           `json:"builtin"`
 			Args    []registry.Arg `json:"args"`
 			Systems map[string]struct {
@@ -87,6 +90,21 @@ func Verify(dir string, overlay bool) []string {
 	for _, system := range m.OS {
 		if system != "macos" && system != "linux" {
 			bad("os: %q is not a system (macos, linux)", system)
+		}
+	}
+	hosts := map[string][]string{"host": m.Host}
+	for group, g := range m.Groups {
+		for name, cmd := range g.Commands {
+			if len(cmd.Host) > 0 {
+				hosts["host of "+group+" "+name] = cmd.Host
+			}
+		}
+	}
+	for name, list := range hosts {
+		for _, need := range list {
+			if !slices.Contains(platform.HostNeeds, need) {
+				bad("%s: %q is not a thing of a machine (%s)", name, need, strings.Join(platform.HostNeeds, ", "))
+			}
 		}
 	}
 	for name, list := range map[string][]string{"requires": m.Requires, "uses": m.Uses, "provides": m.Provides} {

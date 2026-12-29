@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Linux is no longer taken for WSL2.
+  A module or a command says in `host` of its manifest that it needs a Windows host or a desktop; on a server, in a container and on a CI runner such a module is disabled with the reason, and such a command ends with `4`.
+  The security audit runs without the module of VS Code.
 - An overlay changes every curated list, not only the apps: the VS Code extensions, the Chrome extensions, the MCP bundles, the external skills and the Brewfile.
   A module of the overlay names the owner in `uses` and has a file of the same name in its `data/`, with entries to add or to put in the place of one, and keys to leave out.
 - A key of an overlay entry with `/` or `..` in it could name a folder outside the one of the skills; it is refused now.

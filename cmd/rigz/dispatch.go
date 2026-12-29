@@ -12,6 +12,7 @@ import (
 	"github.com/igorlino/rigz/internal/coreroot"
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/module"
+	"github.com/igorlino/rigz/internal/platform"
 	"github.com/igorlino/rigz/internal/registry"
 )
 
@@ -176,6 +177,10 @@ func allowed(e env, s *session, label string, cmd registry.Command) (module.Modu
 	if _, ok := cmd.On(s.system); !ok {
 		fmt.Fprintf(e.stderr, "rigz: %s runs on %s only, and this system is %s.\n", label, strings.Join(cmd.Only(), " and "), s.system)
 		return module.Module{}, exit.Usage
+	}
+	if need := platform.Lacks(cmd.Host, s.host); need != "" {
+		fmt.Fprintf(e.stderr, "rigz: %s %s.\n", label, platform.HostReason(need))
+		return module.Module{}, exit.Refused
 	}
 	m, _ := module.Find(s.modules, cmd.Module)
 	if !m.Enabled {

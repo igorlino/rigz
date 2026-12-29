@@ -13,6 +13,8 @@ ROOT="$RIGZ_ROOT"
 
 # shellcheck source=lib/common.sh
 source "$RIGZ_LIB/common.sh"
+# shellcheck source=lib/engine.sh
+source "$RIGZ_LIB/engine.sh"
 # shellcheck source=modules/sec-distrust/lib/ca-trust.sh
 source "$ROOT/modules/sec-distrust/lib/ca-trust.sh"
 
@@ -483,7 +485,8 @@ audit_workstation() {
     else
         vscode_settings="${XDG_CONFIG_HOME:-$HOME/.config}/Code/User/settings.json"
     fi
-    if [[ -f "$vscode_settings" ]] && command -v jq &>/dev/null; then
+    # The two checks of VS Code need its module, which a machine without a desktop does not have.
+    if module_enabled tool-vscode && [[ -f "$vscode_settings" ]] && command -v jq &>/dev/null; then
         local trust_enabled untrusted_mode
         trust_enabled="$(jq -r 'if .["security.workspace.trust.enabled"] == false then "false" else "true" end' "$vscode_settings" 2>/dev/null || echo "true")"
         untrusted_mode="$(jq -r '.["security.workspace.trust.untrustedFiles"] // "prompt"' "$vscode_settings" 2>/dev/null || echo "prompt")"
@@ -503,7 +506,7 @@ audit_workstation() {
         fi
     fi
 
-    if command -v code &>/dev/null || [[ -x "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" ]]; then
+    if module_enabled tool-vscode && { command -v code &>/dev/null || [[ -x "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" ]]; }; then
         local vscode_check_out
         if vscode_check_out="$(bash "$ROOT/modules/tool-vscode/vscode.sh" --check 2>&1)"; then
             [[ "$json_out" != "true" ]] && printf '  %s✅  VS Code extensions match curated allowlist (0 uncurated)%s\n' "$GREEN" "$RESET"

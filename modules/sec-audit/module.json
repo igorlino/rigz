@@ -2,7 +2,9 @@
   "$schema": "../../schema/module.schema.json",
   "id": "sec-audit",
   "requires": [
-    "sec-distrust",
+    "sec-distrust"
+  ],
+  "uses": [
     "tool-vscode"
   ],
   "timeout": {

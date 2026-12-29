@@ -16,6 +16,9 @@ Instructions for an agent that works on this repository.
   `module.json` is its manifest, `<command>.sh` is the entry script of a command, `<command>.<os>.sh` is a part for one system, `hooks/<hook>.sh` is its part of `rigz setup`, `rigz doctor` and `rigz update` (`check`, `install`, `configure`, `update`, `uninstall`), and `lib/`, `data/`, `assets/`, `shell/init.zsh`, `skills/` and `tests/` hold the rest.
   "File conventions" in the design describes the folder.
 - `lib/`: the shared shell library; `lib/platform.sh` is the only file that asks which system this is.
+  Linux is not WSL2: a server, a container and a CI runner have no Windows host and no desktop.
+  A module or a command that needs one says so in `host` of its manifest (`windows`, `desktop`); a script asks `platform_has_windows_host` or `platform_has_desktop` before one path that needs it.
+  A test that runs the binary has a desktop (`tests/shell/rigz-bin.sh`); a test of another machine sets `RIGZ_PLATFORM_WSL` and `RIGZ_PLATFORM_DESKTOP` itself.
   `lib/engine.sh` is what a hook reports with (`hook_exit`, `hook_run`, `hook_note`) and what a script runs a command as root with (`run_elevated`).
   `lib/registry.sh` reads the manifests for shell code, and `lib/lint/` holds the lints with their patterns and lessons.
 - `bootstrap/`: the two scripts that run on a new machine, before `rigz` is installed.

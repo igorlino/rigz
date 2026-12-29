@@ -9,6 +9,10 @@
 # and the cache of rigz go below the folder of the test, so a test never touches those of the
 # person. RIGZ_TEST_BIN names the same binary for tests/shell/rigz-step.sh.
 rigz_test_bin() {
+    # The machine of a test has a desktop, as that of a person has: a CI runner and a container
+    # have none, and the modules of the desktop would be disabled there. A test of a machine
+    # without one sets the variable itself (tests/shell/test-host.sh).
+    export RIGZ_PLATFORM_DESKTOP="${RIGZ_PLATFORM_DESKTOP:-1}"
     RIGZ="$RIGZ_ROOT/rigz"
     if [[ ! -x "$RIGZ" ]]; then
         if ! command -v go >/dev/null 2>&1; then

@@ -6,6 +6,11 @@ source "$RIGZ_LIB/engine.sh"
 # shellcheck source=lib/platform.sh
 source "$RIGZ_LIB/platform.sh"
 
+# The catalog is about apps with a window. A server, a container and a CI runner have no desktop.
+if ! platform_has_desktop; then
+    hook_exit ok "this machine has no desktop, so the app catalog is not for it"
+fi
+
 # On macOS the catalog is a list to choose from, so a missing app is a note. On WSL2 the check
 # also covers the shims of the Windows apps, and a fault there fails.
 if platform_is_macos; then

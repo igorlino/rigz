@@ -1,6 +1,9 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "tool-chrome",
+  "host": [
+    "desktop"
+  ],
   "lists": [
     {
       "file": "chrome-extensions.json",

@@ -14,6 +14,7 @@ claude.ai
 clients2.google.com
 code.visualstudio.com
 containers.dev
+developer.1password.com
 developer.hashicorp.com
 docs.ansible.com
 docs.docker.com

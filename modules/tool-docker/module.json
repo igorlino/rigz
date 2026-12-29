@@ -4,6 +4,9 @@
   "os": [
     "linux"
   ],
+  "host": [
+    "windows"
+  ],
   "groups": {
     "tool": {
       "commands": {

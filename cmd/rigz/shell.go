@@ -124,7 +124,7 @@ func shellModules(e env, dir string) ([]registry.Root, map[string]bool) {
 	if err != nil {
 		overlays = nil
 	}
-	_, modules, roots, err := loadModules(dir, platform.OS(e.getenv), cfg.Modules.Disabled, overlays)
+	_, modules, roots, err := loadModules(dir, platform.OS(e.getenv), platform.Host(e.getenv), cfg.Modules.Disabled, overlays)
 	if err != nil {
 		return core, out
 	}

@@ -1,6 +1,9 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "tool-ghostty",
+  "host": [
+    "desktop"
+  ],
   "groups": {
     "tool": {
       "commands": {

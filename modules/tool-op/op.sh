@@ -41,7 +41,11 @@ ensure_op() {
         if platform_is_macos; then
             echo "  ❌  1Password CLI ('op') not found — install via: brew install --cask 1password-cli" >&2
         else
-            echo "  ❌  1Password CLI ('op') not found — install via: rigz apps install -k 1password-cli (or winget install AgileBits.1Password.CLI)" >&2
+            if platform_has_windows_host; then
+                echo "  ❌  1Password CLI ('op') not found — install via: rigz apps install -k 1password-cli (or winget install AgileBits.1Password.CLI)" >&2
+            else
+                echo "  ❌  1Password CLI ('op') not found — install it: https://developer.1password.com/docs/cli/get-started/" >&2
+            fi
         fi
         return 1
     fi

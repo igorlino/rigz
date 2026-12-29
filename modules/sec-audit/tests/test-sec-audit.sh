@@ -184,6 +184,25 @@ assert_eq "fleet classify_tier finds package.json in a large file list" "service
 tier_inline="$(bash -c 'set -euo pipefail; source "$1"; classify_tier "" "$2"' _ "$REPO_ROOT/modules/sec-fleet/lib/fleet-analyze.sh" "$(printf '.tool-versions:node 20\nMakefile:python3 x.py')")"
 assert_eq "fleet classify_tier ignores .tool-versions refs when spotting inline scripts" "inline-script" "$tier_inline"
 
+# The checks of VS Code run when its module is enabled, and only then: a machine without a desktop
+# has no such module. A script that is run without rigz takes every module as enabled.
+# shellcheck source=lib/platform.sh
+source "$RIGZ_LIB/platform.sh"
+if platform_is_macos; then
+    code_settings="$FAKE_HOME/Library/Application Support/Code/User/settings.json"
+else
+    code_settings="$FAKE_HOME/.config/Code/User/settings.json"
+fi
+mkdir -p "$(dirname "$code_settings")"
+echo '{"security.workspace.trust.enabled": false}' > "$code_settings"
+out_code="$(HOME="$FAKE_HOME" XDG_CONFIG_HOME="$FAKE_HOME/.config" RIGZ_SKIP_LIVE_TLS=1 RIGZ_PIP_PYTHONS="" \
+    bash "$REPO_ROOT/modules/sec-audit/audit.sh" -s workstation -j 2>/dev/null || true)"
+assert_eq "VS Code with Workspace Trust off fails the audit" "fail" "$(printf '%s' "$out_code" | jq -r '.checks[] | select(.name=="vscode-trust") | .status')"
+out_code="$(HOME="$FAKE_HOME" XDG_CONFIG_HOME="$FAKE_HOME/.config" RIGZ_SKIP_LIVE_TLS=1 RIGZ_PIP_PYTHONS="" RIGZ_MODULES="core sec-audit" \
+    bash "$REPO_ROOT/modules/sec-audit/audit.sh" -s workstation -j 2>/dev/null || true)"
+assert_eq "without the VS Code module its checks are left out" "" "$(printf '%s' "$out_code" | jq -r '.checks[] | select(.name=="vscode-trust") | .status')"
+assert_contains "the rest of the workstation audit still runs" '"workstation"' "$out_code"
+
 if [[ "$failed" -gt 0 ]]; then
     printf "FAILED: %d failed, %d passed\n" "$failed" "$passed" >&2
     exit 1

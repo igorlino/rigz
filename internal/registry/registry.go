@@ -33,6 +33,9 @@ type Command struct {
 	Entry
 	// OS lists the one system of a command that the other system does not have.
 	OS []string `json:"os"`
+	// Host lists what the command needs of the machine beyond its system
+	// (platform.HostNeeds), when the rest of its module does not need it.
+	Host []string `json:"host"`
 	// Systems holds one entry per system, for a command whose flags differ.
 	Systems map[string]Entry `json:"systems"`
 	// Builtin marks a command that the binary runs itself; it has no entry script.

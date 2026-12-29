@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/igorlino/rigz/internal/datalist"
+	"github.com/igorlino/rigz/internal/platform"
 	"github.com/igorlino/rigz/internal/registry"
 )
 
@@ -83,7 +84,10 @@ type Module struct {
 	Source   string   `json:"source"`
 	OS       []string `json:"os,omitempty"`
 	Requires []string `json:"requires,omitempty"`
-	Uses     []string `json:"uses,omitempty"`
+	// Host is what the module needs of the machine beyond its system: a
+	// Windows host, a desktop. Without one of them the module is disabled.
+	Host []string `json:"host,omitempty"`
+	Uses []string `json:"uses,omitempty"`
 	// Extends lists the extension points that the module claims.
 	Extends []string `json:"extends,omitempty"`
 	// Provides lists the modules that this one stands in for.
@@ -110,6 +114,7 @@ type manifest struct {
 	ID       string          `json:"id"`
 	OS       []string        `json:"os"`
 	Requires []string        `json:"requires"`
+	Host     []string        `json:"host"`
 	Uses     []string        `json:"uses"`
 	Extends  []string        `json:"extends"`
 	Provides []string        `json:"provides"`
@@ -137,7 +142,7 @@ type manifest struct {
 // (registry.LoadAll). A module of an overlay with a fault is disabled and
 // listed; it never stops rigz, and it never takes the place of another module:
 // of two modules that want the same thing, the one that loads later loses.
-func Load(roots []registry.Root, system string, skipped []string, faults map[string]string) ([]Module, error) {
+func Load(roots []registry.Root, system string, skipped []string, faults map[string]string, host ...string) ([]Module, error) {
 	byID := map[string]*Module{}
 	var ids []string
 	// load is the order of loading: the core, then the overlays as registered.
@@ -172,6 +177,10 @@ func Load(roots []registry.Root, system string, skipped []string, faults map[str
 			switch {
 			case len(m.OS) > 0 && !slices.Contains(m.OS, system):
 				m.Enabled, m.OtherSystem, m.Reason = false, true, "runs on "+strings.Join(m.OS, " and ")+" only"
+			case platform.Lacks(m.Host, host) != "":
+				// As for another system: the module is not for this machine, and
+				// nobody has to do anything about it.
+				m.Enabled, m.OtherSystem, m.Reason = false, true, platform.HostReason(platform.Lacks(m.Host, host))
 			case slices.Contains(skipped, m.ID):
 				m.Enabled, m.Reason = false, "disabled in the local file (enable it: rigz module enable "+m.ID+")"
 			}
@@ -294,7 +303,7 @@ func read(path string) (*Module, error) {
 	}
 	m := &Module{
 		ID: raw.ID, Dir: filepath.Dir(path), Source: registry.CoreSource,
-		OS: raw.OS, Requires: raw.Requires, Uses: raw.Uses, DryRun: raw.DryRun, Timeout: raw.Timeout, Lists: raw.Lists,
+		OS: raw.OS, Host: raw.Host, Requires: raw.Requires, Uses: raw.Uses, DryRun: raw.DryRun, Timeout: raw.Timeout, Lists: raw.Lists,
 		Extends: raw.Extends, Provides: raw.Provides,
 	}
 	for _, id := range raw.Extends {

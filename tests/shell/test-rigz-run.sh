@@ -97,10 +97,16 @@ if [[ "$out" == *"running the modules of the checkout"*"(RIGZ_ROOT)"* ]]; then o
 # 6. Every command of this checkout answers -h through rigz. This is the first check that runs
 # each merged script as a command.
 broken=""
+wsl=0
+# shellcheck source=lib/platform.sh
+source "$ROOT/lib/platform.sh"
+if platform_is_linux; then wsl=1; fi
 while IFS=$'\t' read -r group cmd; do
     if [[ "$group" == core ]]; then args=("$cmd"); else args=("$group" "$cmd"); fi
     # The state of rigz stays in the folder of the test, also for a command that writes help files.
-    rc=0; out="$(RIGZ_ROOT="$ROOT" XDG_STATE_HOME="$state" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" "$rigz" "${args[@]}" -h 2>&1 </dev/null)" || rc=$?
+    # The machine has a desktop and, on Linux, a Windows host: every command is then allowed, and
+    # -h runs each script. A runner and a container have neither.
+    rc=0; out="$(RIGZ_ROOT="$ROOT" RIGZ_PLATFORM_DESKTOP=1 RIGZ_PLATFORM_WSL="$wsl" XDG_STATE_HOME="$state" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" "$rigz" "${args[@]}" -h 2>&1 </dev/null)" || rc=$?
     # A command of the other system exits 2 and says where it runs.
     [[ "$rc" -eq 2 && "$out" == *"only, and this system is"* ]] && continue
     if [[ "$rc" -ne 0 ]] || [[ "$out" != *[Uu]sage* ]]; then

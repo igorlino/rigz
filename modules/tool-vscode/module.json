@@ -1,6 +1,9 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "tool-vscode",
+  "host": [
+    "desktop"
+  ],
   "lists": [
     {
       "file": "vscode-extensions.<system>.json",

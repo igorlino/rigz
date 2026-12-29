@@ -201,7 +201,10 @@
               ]
             }
           },
-          "builtin": true
+          "builtin": true,
+          "host": [
+            "desktop"
+          ]
         },
         "install": {
           "systems": {
@@ -382,7 +385,10 @@
               ]
             }
           },
-          "builtin": true
+          "builtin": true,
+          "host": [
+            "desktop"
+          ]
         },
         "list": {
           "systems": {
@@ -470,7 +476,10 @@
               ]
             }
           },
-          "builtin": true
+          "builtin": true,
+          "host": [
+            "desktop"
+          ]
         },
         "uninstall": {
           "systems": {
@@ -624,7 +633,10 @@
               ]
             }
           },
-          "builtin": true
+          "builtin": true,
+          "host": [
+            "desktop"
+          ]
         },
         "validate": {
           "desc": "Lint the app catalog and check it against the manifest of the module and the Brewfile",

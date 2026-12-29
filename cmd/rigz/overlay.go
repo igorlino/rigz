@@ -251,7 +251,7 @@ func loadFaults(s *session, name, dir string) []string {
 	if err != nil {
 		return []string{err.Error()}
 	}
-	modules, err := module.Load(roots, s.system, s.cfg.Modules.Disabled, faults)
+	modules, err := module.Load(roots, s.system, s.cfg.Modules.Disabled, faults, s.host...)
 	if err != nil {
 		return []string{err.Error()}
 	}

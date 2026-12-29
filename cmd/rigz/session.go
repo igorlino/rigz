@@ -20,10 +20,12 @@ import (
 // session is what a command knows about the machine: the root, the commands,
 // the modules in the order of their hooks, and the local file.
 type session struct {
-	dir     string
-	reg     *registry.Registry
-	from    source
-	system  string
+	dir    string
+	reg    *registry.Registry
+	from   source
+	system string
+	// host is what the machine has beyond its system (platform.Host).
+	host    []string
 	modules []module.Module
 	// state is the state folder of rigz; cfgPath is the local file.
 	state, cfgPath string
@@ -71,7 +73,7 @@ func overlayRoots(cfgDir string, full bool) ([]overlayState, error) {
 // loadModules reads the commands and the modules of the core and of the
 // overlays in use. The modules of an overlay that is left out are listed as
 // disabled, with the reason of the overlay.
-func loadModules(dir, system string, skipped []string, overlays []overlayState) (*registry.Registry, []module.Module, []registry.Root, error) {
+func loadModules(dir, system string, host, skipped []string, overlays []overlayState) (*registry.Registry, []module.Module, []registry.Root, error) {
 	roots := []registry.Root{registry.CoreRoot(dir)}
 	all := slices.Clone(roots)
 	out := map[string]string{}
@@ -93,7 +95,7 @@ func loadModules(dir, system string, skipped []string, overlays []overlayState) 
 	for folder, reason := range out {
 		faults[folder] = reason
 	}
-	modules, err := module.Load(all, system, skipped, faults)
+	modules, err := module.Load(all, system, skipped, faults, host...)
 	registerLists(modules)
 	return reg, modules, roots, err
 }
@@ -113,7 +115,7 @@ func openWith(e env, full bool) (*session, int) {
 		fmt.Fprintf(e.stderr, "rigz: %v\n", err)
 		return nil, exit.Refused
 	}
-	s := &session{dir: dir, from: from, system: platform.OS(e.getenv)}
+	s := &session{dir: dir, from: from, system: platform.OS(e.getenv), host: platform.Host(e.getenv)}
 	if s.state, err = stateDir(e.getenv); err != nil {
 		fmt.Fprintf(e.stderr, "rigz: %v\n", err)
 		return nil, exit.Refused
@@ -132,7 +134,7 @@ func openWith(e env, full bool) (*session, int) {
 		fmt.Fprintf(e.stderr, "rigz: the list of the overlays cannot be read: %v\n", err)
 		return nil, exit.Failed
 	}
-	if s.reg, s.modules, s.roots, err = loadModules(dir, s.system, s.cfg.Modules.Disabled, s.overlays); err != nil {
+	if s.reg, s.modules, s.roots, err = loadModules(dir, s.system, s.host, s.cfg.Modules.Disabled, s.overlays); err != nil {
 		fmt.Fprintf(e.stderr, "rigz: %v\n", err)
 		return nil, exit.Failed
 	}

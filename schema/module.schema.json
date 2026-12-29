@@ -49,6 +49,10 @@
       "description": "The one system that the module is for. On the other system the module is disabled.",
       "$ref": "#/$defs/systems"
     },
+    "host": {
+      "description": "What the module needs of the machine beyond its system. Without one of them the module is disabled, as on another system.",
+      "$ref": "#/$defs/host"
+    },
     "dryRun": {
       "description": "The hooks that print what they would do and change nothing when RIGZ_DRY_RUN is set. Under --dry-run only these hooks run.",
       "$ref": "#/$defs/hooks"
@@ -88,6 +92,13 @@
       "minItems": 1,
       "maxItems": 1
     },
+    "host": {
+      "description": "windows: a Windows host behind the Linux (WSL2), whose programs are called as *.exe. desktop: a screen for apps with a window, which a server, a container and a CI runner lack.",
+      "type": "array",
+      "items": { "enum": ["windows", "desktop"] },
+      "minItems": 1,
+      "uniqueItems": true
+    },
     "entry": {
       "description": "A command on one system, as in the registry of justz.",
       "type": "object",
@@ -109,6 +120,7 @@
           "$ref": "#/$defs/entry",
           "properties": {
             "os": { "$ref": "#/$defs/systems" },
+            "host": { "description": "What the command needs of the machine, when the rest of the module does not. Without it the command ends with 4 and says why.", "$ref": "#/$defs/host" },
             "builtin": {
               "description": "The binary runs the command itself, so it has no entry script: setup, doctor and update call the hooks of the modules.",
               "type": "boolean"

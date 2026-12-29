@@ -158,8 +158,8 @@ modules/
   `rigz doctor` reports a deprecated module with the release that removes it.
 - A command and a shim can each carry their own `requires`; see "Needs of one command".
 - `os` takes the words of `just`: `macos`, `linux`.
-  It cannot say that a Windows host is needed, so `requires` has a `host` field for that.
-  A module for WSL2 declares `os` `linux` and `requires.host` `windows`.
+  It cannot say that a Windows host is needed, so a manifest has a `host` field for that, with the words `windows` and `desktop`.
+  A module for WSL2 declares `os` `linux` and `host` `windows`; a module for apps with a window declares `host` `desktop`.
 - A module and a command can each carry `os`.
   Every command carries the safety tags of the registry (`destructive`, `asks-first`, `needs-sudo`, `needs-terminal`, `long-running`, `read-only`, `idempotent`), plus `needs-restart`.
   The registry takes any word as a tag, so the new one needs no change in `justz`.
@@ -202,7 +202,7 @@ A need can belong to a module, to one command, to one shim, or to one path insid
 | `requires` | Shim | That shim is not written |
 | `uses` | Command | The command runs; the path that needs the module exits `4` and names the command that enables it |
 
-- Each field takes module ids and `host`.
+- Each field takes module ids; what a command needs of the machine is in its `host`, and a command that lacks it ends with `4`.
   Only the module level takes a minimum version of `rigz`.
 - A command inherits the `requires` of its module.
 - `uses` is for a need that depends on a flag.
@@ -501,7 +501,7 @@ source "$RIGZ_LIB/common.sh"
 
 1. It reads `modules/*/module.json` in the core.
 2. It reads `modules/*/module.json` in each registered overlay.
-3. It enables a module when its `os` matches the platform, config does not skip it, and its `requires` resolve, the Windows host included.
+3. It enables a module when its `os` matches the platform, config does not skip it, its `host` is there, and its `requires` resolve.
    Inside an enabled module it then disables each command and shim whose own `requires` do not resolve.
 4. It hashes the manifests.
    When the hash changes, it rewrites the merged `commands.json`, the group justfiles and the shell files in a state folder.
@@ -659,7 +659,7 @@ Every command follows the same exit codes and the same reserved flags, so a pers
 | Windows host (from WSL2) | winget, through gsudo | Called as `*.exe` with closed stdin |
 
 The platform library answers three questions: `is_macos`, `is_wsl`, `has_windows_host`.
-In a manifest the first two targets are `os` `macos` and `linux`; the third is `requires.host` `windows`.
+In a manifest the first two targets are `os` `macos` and `linux`; the third is `host` `windows`.
 Plain Linux follows from the second target and is not a stated goal.
 
 WSL2 has work that does not fit one run.
@@ -935,6 +935,7 @@ What differs from the design:
 | The Mac App Store and the Windows host | `mas` calls `sudo` itself, and `gsudo.exe` elevates `winget` | Each is a program of a third party, outside the scripts of `rigz` |
 | VS Code extensions, Homebrew formulas, winget packages | Not pinned | Each comes from a package manager that checks its own downloads |
 | Renovate | It does not raise the pins of the downloads | A pin has a hash for each file; a person changes version, address and hash together |
+| A Windows host and a desktop as a need | `host` is a key of its own, for a module and for a command, with the words `windows` and `desktop`; `requires` stays a list of module ids | One kind of value for each key, and no change to the manifests that exist |
 | The data lists that an overlay can change | Each owner names its lists in `lists` of its manifest, and the binary gives the scripts a copy with the files of the overlays applied (`RIGZ_LISTS`, `lib/lists.sh`). The app catalog has its own, older form: `{"apps": [...], "skip": [...]}` | The catalog is read by the binary and the other lists by bash scripts; one rule serves both |
 | The approval of an overlay | No `--yes`; without a terminal `rigz overlay add` ends with `3` | The approval is the security boundary, and a script must not give it |
 | Two modules on a single-owner point | The later one is disabled with the reason, when it is an overlay module | A fault of an overlay must never stop `rigz` |
@@ -949,7 +950,6 @@ Not built:
 - `rigz todo`: a step that waits for a person is in the summary and the exit code of the run.
 - The safety tags in `rigz help -j`, and `--redact`.
 - Profiles, tiers and feature entries: the schema knows `tiers`, and nothing reads it.
-- A Windows host in `requires`: the schema has no such field.
 - Shims of an overlay, a minimum version of `rigz` in a manifest, and the record of who asked for a package.
 - The `rigz` binary in the sandbox image, and an entry of the skill in a plugin marketplace.
 - `rigz fmt`, and `docs/lessons.md`: the lessons are in `lib/lint/lessons.json`.
@@ -963,11 +963,10 @@ Not proven:
 
 Planned next, in this order:
 
-1. Linux without a Windows host and without a desktop: a server, a CI image, a dev container, a codespace.
-   `rigz` knows two systems today, macOS and Linux, and its Linux is WSL2: no manifest declares a Windows host, three modules for WSL2 load on any Linux, 18 scripts call a Windows program without asking whether the host is Windows, and 33 of the 36 apps of the Linux catalog are winget packages.
-   The schema and the loader gain a Windows host in `requires`, and the platform library gains the facts "Windows host" and "desktop".
-   Each module and command that needs one declares it and is disabled elsewhere with the reason; a command that needs the host ends with `4`.
-   The Ubuntu job of CI then runs `rigz setup` and `rigz doctor` for real, in a container.
+1. A first run of `rigz setup` and `rigz doctor` on a Linux without a Windows host and without a desktop, for real, in a container of the Ubuntu job of CI.
+   The modules and the commands say what they need of the machine since `host` (see "What differs from the design"), so a server gets the shell, `git`, the agents, the skills, the audit and the packages, and nothing of WSL2 or of the desktop.
+   What is open: Linux has no bootstrap that installs Homebrew and the formula, and no hook has run there for real.
+   A Linux with a desktop and no Windows host still gets the WSL2 form of the scripts of VS Code and Chrome, and the winget entries of the app catalog; see the last item.
 2. A dev container Feature that installs the binary and runs `rigz setup` with the modules that make sense in a container: the shell, `git`, the agent CLIs and the skills.
 3. A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.
 4. What leaves a list leaves the machine, when the person says so.
