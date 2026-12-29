@@ -469,7 +469,7 @@ source "$RIGZ_LIB/common.sh"
   It names a hook only to state a property: `dryRun` and `timeout`.
 - Script is the default for a command.
   `recipes.just` exists only when a command needs a real recipe, and `rigz` writes the `[doc]` line from the manifest.
-- An overlay changes the data of a module in `config/<module-id>/<file name>`, with the file name of the module.
+- An overlay changes a data list of a module with a module of its own: that module names the owner of the list in `uses` and has a file of the same name in its `data/`.
   Entries match by `id`; the file can add an entry, skip one, or override fields.
 - A feature entry loses `paths`, `sync` and `targetOS`.
   The folder and the `os` field say the same.
@@ -670,13 +670,14 @@ Such a step carries `needs-restart`, exits `5`, and is saved for `rigz todo`; th
 | Personal overlay | Private, one per developer | Apps, extensions, vault names, git identities |
 | Corporate overlay | Private | Company modules and data |
 
-- An overlay is a folder with the same shape as the core: `modules/` and `config/`.
+- An overlay is a folder with the same shape as the core: `modules/<id>/`.
 - Overlays live in `~/.config/rigz/overlays/<name>/`; `rigz overlay add` registers one.
 - Config resolves in this order: core defaults, profile, overlay, local file.
-- An overlay adds entries, skips inherited ones, or overrides fields.
+- A module of an overlay adds entries to a data list of another module, skips inherited ones, or overrides fields.
+  The lists are a base that every developer changes: the apps and the extensions of one person are never those of another.
 - An overlay replaces a core module in one way: the local file of the user skips the core module, and the overlay supplies a module with its own id, the same command names, and the core id in `provides`.
   It never redefines a recipe of an enabled module.
-- An overlay module can ship skills and MCP bundles as data, like a core module.
+- An overlay module can ship skills and MCP bundles as data, like a core module, once those lists are open to overlays.
 - `rigz overlay list`, `rigz overlay remove` and `rigz overlay update` manage registered overlays.
 - `rigz overlay remove` first runs the `uninstall` hook of each module of the overlay, in reverse order.
   When one fails, the overlay stays registered; `--force` removes the registration and lists what was left behind.
@@ -930,6 +931,7 @@ What differs from the design:
 | The Mac App Store and the Windows host | `mas` calls `sudo` itself, and `gsudo.exe` elevates `winget` | Each is a program of a third party, outside the scripts of `rigz` |
 | VS Code extensions, Homebrew formulas, winget packages | Not pinned | Each comes from a package manager that checks its own downloads |
 | Renovate | It does not raise the pins of the downloads | A pin has a hash for each file; a person changes version, address and hash together |
+| The data lists that an overlay can change | The app catalog only: `data/apps.<system>.json` in a module of the overlay | The catalog is read by the binary; the other lists are read by bash scripts that know one file. Not open yet: the VS Code extensions, the Chrome extensions, the lines of the Brewfile outside the block of the catalog, the MCP bundles and the external skills |
 | The approval of an overlay | No `--yes`; without a terminal `rigz overlay add` ends with `3` | The approval is the security boundary, and a script must not give it |
 | Two modules on a single-owner point | The later one is disabled with the reason, when it is an overlay module | A fault of an overlay must never stop `rigz` |
 | Startup lines of `eza`, `lazygit`, `zoxide`, `nvm` and `go` | Their configure hooks write them to the startup file, with the mark "(managed by toolz)" | Each tool command finds and removes its own lines by that mark, also on a machine of the old tool |
@@ -952,13 +954,17 @@ Planned next:
 No manifest declares a Windows host, three modules for WSL2 load on any Linux, 18 scripts call a Windows program without asking whether the host is Windows, and 33 of the 36 apps of the Linux catalog are winget packages.
 The tests pass on plain Ubuntu because they use stand-ins; `rigz setup` was never run on one.
 
-1. Linux without a Windows host and without a desktop: a server, a CI image, a dev container, a codespace.
+1. Every data list of a module is open to an overlay, by one rule: a list whose entries have an id can be changed by a module of an overlay that names the owner in `uses` and has a file of the same name in its `data/`.
+   The file adds, skips or overrides by id, and `rigz module check` reads it.
+   It applies to the VS Code extensions, the Chrome extensions, the Brewfile, the MCP bundles and the external skills, as it does to the apps today.
+   What one machine allows for a time stays where it is (`~/.config/rigz/vscode-extra.json`).
+2. Linux without a Windows host and without a desktop: a server, a CI image, a dev container, a codespace.
    The platform library gains the facts "Windows host" and "desktop".
    Each module and command that needs one declares it and is disabled elsewhere with the reason; a command that needs the host ends with `4`.
    The Ubuntu job of CI then runs `rigz setup` and `rigz doctor` for real, in a container.
-2. A dev container Feature that installs the binary and runs `rigz setup` with the modules that make sense in a container: the shell, `git`, the agent CLIs and the skills.
-3. A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.
-4. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
+3. A dev container Feature that installs the binary and runs `rigz setup` with the modules that make sense in a container: the shell, `git`, the agent CLIs and the skills.
+4. A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.
+5. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
    It waits for a person who uses it, because CI cannot test a desktop.
 
 ## Decisions

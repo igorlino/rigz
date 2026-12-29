@@ -61,7 +61,8 @@ my-overlay/
 | --- | --- |
 | A new command | A module with a group and `<command>.sh` |
 | A step in `rigz setup`, `rigz doctor` or `rigz update` | A hook in `hooks/` of a module |
-| More apps, or fewer | `data/apps.<system>.json` in a module that names `apps` in `uses` |
+| More apps, or fewer, or other fields of one | `data/apps.<system>.json` in a module that names `apps` in `uses`; entries match by id |
+| Other VS Code extensions, Chrome extensions, Brewfile lines, MCP bundles or external skills | Not yet: these lists are not open to an overlay. Until they are, a person allows one VS Code extension for a time with `rigz tool vscode -t`, and an overlay installs what it needs in a hook of its own |
 | Another way to start an agent, another sandbox kit, the git host of the fleet scan, the credential files of a private registry | The file `ext/<point>.sh` of a module that names the point in `extends` |
 | Another version of a whole module of `rigz` | A module with the id of that module in `provides`; the person disables the one of `rigz` |
 
