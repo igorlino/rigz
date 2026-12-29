@@ -12,10 +12,6 @@ bad() { failed=$((failed + 1)); printf "  ✖ %s\n    %s\n" "$1" "${2:-}" >&2; }
 
 # shellcheck source=lib/platform.sh
 source "$ROOT/lib/platform.sh"
-if ! platform_is_macos; then
-    echo "  - bootstrap tests: skipped, needs macOS"
-    exit 0
-fi
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -54,8 +50,9 @@ else
 fi
 
 # The script alone, as a release gives it: no RIGZ_ROOT for the commands it starts.
-cp "$ROOT/bootstrap/bootstrap.sh" "$tmp/alone/dl/bootstrap.sh"
-sed -i '' 's/^    run rigz setup$/    rigz setup/' "$tmp/alone/dl/bootstrap.sh"
+# sed to a new file: the -i of BSD sed and that of GNU sed take different arguments.
+sed 's/^    run rigz setup$/    rigz setup/' "$ROOT/bootstrap/bootstrap.sh" > "$tmp/alone/dl/bootstrap.sh"
+grep -q '^    rigz setup$' "$tmp/alone/dl/bootstrap.sh" || bad "3. the test did not find the line of rigz setup"
 out="$(env -u RIGZ_ROOT -u RIGZ_LIB HOME="$tmp/home" PATH="$base_path" /bin/bash "$tmp/alone/dl/bootstrap.sh" -n 2>&1)" && rc=0 || rc=$?
 # The same script in a checkout: it has modules/ and lib/ beside its folder.
 mkdir -p "$tmp/co/bootstrap" "$tmp/co/modules" "$tmp/co/lib"
@@ -65,6 +62,24 @@ if [[ "$rc" -eq 0 && "$out" == *"stub-rigz setup root=none"* && "$in_checkout" =
     ok "3. a bootstrap that was downloaded alone sets no RIGZ_ROOT; one in a checkout sets it"
 else
     bad "3. RIGZ_ROOT" "rc=$rc alone: $(grep stub-rigz <<<"$out" || true) | checkout: $(grep stub-rigz <<<"$in_checkout" || true)"
+fi
+
+# 4. Each system gets its own steps.
+rm -f "$tmp/bin/rigz"
+out="$(HOME="$tmp/home" PATH="$base_path" /bin/bash "$ROOT/bootstrap/bootstrap.sh" -n 2>&1)" && rc=0 || rc=$?
+if platform_is_macos; then
+    if [[ "$rc" -eq 0 && "$out" == *"Xcode Command Line Tools"* && "$out" == *"Brewfile.macos"* && "$out" == *"App Store"* && "$out" != *".profile"* ]]; then
+        ok "4. on macOS: the Command Line Tools, the Brewfile of macOS, the steps of a Mac"
+    else
+        bad "4. macOS steps" "rc=$rc $out"
+    fi
+else
+    if [[ "$rc" -eq 0 && "$out" == *"What Homebrew needs"* && "$out" == *"Brewfile.linux"* && "$out" == *"$tmp/home/.profile"* \
+        && "$out" != *"--cask"* && "$out" != *"Xcode"* && "$out" != *"App Store"* && ! -e "$tmp/home/.profile" ]]; then
+        ok "4. on Linux: what Homebrew needs, ~/.profile, the Brewfile of Linux, and no cask or step of a Mac"
+    else
+        bad "4. Linux steps" "rc=$rc $out"
+    fi
 fi
 
 printf "bootstrap tests: %d passed, %d failed\n" "$passed" "$failed"

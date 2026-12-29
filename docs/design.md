@@ -954,7 +954,7 @@ Not built:
 - The `rigz` binary in the sandbox image, and an entry of the skill in a plugin marketplace.
 - `rigz fmt`, and `docs/lessons.md`: the lessons are in `lib/lint/lessons.json`.
 - The picks of one person still in the lists of `rigz`: they leave for a personal overlay, and the lists become a neutral base.
-- A first run on WSL2 from nothing: `bootstrap.sh` is for macOS only, and `bootstrap.ps1` still names the steps of the old tool.
+- A first run on WSL2 from nothing: `bootstrap.sh` runs on Linux too, and `bootstrap.ps1` still names the steps of the old tool.
 
 Not proven:
 
@@ -965,7 +965,8 @@ Planned next, in this order:
 
 1. A first run of `rigz setup` and `rigz doctor` on a Linux without a Windows host and without a desktop, for real, in a container of the Ubuntu job of CI.
    The modules and the commands say what they need of the machine since `host` (see "What differs from the design"), so a server gets the shell, `git`, the agents, the skills, the audit and the packages, and nothing of WSL2 or of the desktop.
-   What is open: Linux has no bootstrap that installs Homebrew and the formula, and no hook has run there for real.
+   `bootstrap.sh` runs on Linux too: it installs what Homebrew needs, Homebrew, the prerequisites and the formula.
+   What is open: no hook has run on Linux for real.
    A Linux with a desktop and no Windows host still gets the WSL2 form of the scripts of VS Code and Chrome, and the winget entries of the app catalog; see the last item.
 2. A dev container Feature that installs the binary and runs `rigz setup` with the modules that make sense in a container: the shell, `git`, the agent CLIs and the skills.
 3. A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.

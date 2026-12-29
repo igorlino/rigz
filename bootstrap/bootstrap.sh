@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# bootstrap/bootstrap.sh — prepare a new Mac for toolz, in this order:
-#   1. Xcode Command Line Tools (git, compilers; Homebrew needs them)
-#   2. Homebrew, with its shellenv in ~/.zprofile so login shells put Homebrew before /bin
+# bootstrap/bootstrap.sh — prepare a new Mac or a new Linux (a server, a container, WSL2) for
+# rigz, in this order:
+#   1. What Homebrew needs: the Xcode Command Line Tools on macOS; git, curl and a compiler on Linux
+#   2. Homebrew, with its shellenv in ~/.zprofile (and ~/.profile on Linux) so login shells find it
 #   3. bash 5, the CLI prerequisites of `rigz setup` and `rigz doctor`, and rigz itself
-#   4. with -b, everything in modules/apps/data/Brewfile.macos (Mac App Store apps need a terminal and a sign-in)
+#   4. with -b, everything in the Brewfile of this system (Mac App Store apps need a terminal and a sign-in)
 #   5. rigz setup, when the binary is on PATH
 #
 # This script is the one place that runs on the stock /bin/bash 3.2: installing bash 5 is its job,
@@ -34,13 +35,15 @@ BREW_INSTALL_SHA256="1a3e980f037257256f665a6dd3a67091d6f760e62459ea73c1bbd2e454c
 
 show_usage() {
     cat <<'EOF'
-Usage: rigz bootstrap [OPTIONS]     (on a new Mac: /bin/bash bootstrap/bootstrap.sh)
+Usage: rigz bootstrap [OPTIONS]     (on a new machine: /bin/bash bootstrap/bootstrap.sh)
 
-Prepare a new Mac for toolz: Xcode Command Line Tools, Homebrew on PATH (~/.zprofile),
-bash 5 and the CLI prerequisites (bash, just, jq, rumdl, shellcheck, justz, 1password-cli), rigz itself, then rigz setup.
+Prepare a new Mac or a new Linux (a server, a container, WSL2) for rigz: what Homebrew needs
+(the Xcode Command Line Tools; on Linux git, curl and a compiler), Homebrew on PATH, bash 5 and
+the CLI prerequisites (bash, just, jq, rumdl, shellcheck, justz; on macOS 1password-cli), rigz
+itself, then rigz setup.
 
 Options:
-  -b, --bundle    Also install everything in modules/apps/data/Brewfile.macos (Mac App Store apps are skipped
+  -b, --bundle    Also install everything in the Brewfile of this system (Mac App Store apps are skipped
                   without a terminal; install them later with: rigz apps install -s mas)
   -n, --dry-run   Print each step without running it
   -h, --help      Show this help message
@@ -68,28 +71,77 @@ run() {
     "$@"
 }
 
-if [ "$(uname -s)" != "Darwin" ]; then
-    echo "❌ bootstrap is for macOS (this is $(uname -s))." >&2
-    exit 1
+# This script runs before rigz and its library are there, so it asks the system itself.
+case "$(uname -s)" in
+    Darwin) system=macos ;;
+    Linux) system=linux ;;
+    *)
+        echo "❌ bootstrap is for macOS and Linux (this is $(uname -s))." >&2
+        exit 1
+        ;;
+esac
+if [ "$system" = macos ]; then
+    brew_places="/opt/homebrew/bin/brew /usr/local/bin/brew"
+else
+    brew_places="/home/linuxbrew/.linuxbrew/bin/brew $HOME/.linuxbrew/bin/brew"
 fi
 
-echo "==> [1/5] Xcode Command Line Tools..."
-if xcode-select -p >/dev/null 2>&1; then
-    echo "  ✅  installed ($(xcode-select -p))"
+# sha256_of <file>: macOS has shasum, and a small Linux has only sha256sum.
+sha256_of() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | cut -d' ' -f1
+    else
+        shasum -a 256 "$1" | cut -d' ' -f1
+    fi
+}
+
+if [ "$system" = macos ]; then
+    echo "==> [1/5] Xcode Command Line Tools..."
+    if xcode-select -p >/dev/null 2>&1; then
+        echo "  ✅  installed ($(xcode-select -p))"
+    else
+        run xcode-select --install || true
+        echo "  ⏸️   A dialog asks to install the Command Line Tools. Finish it, then re-run this script."
+        [ "$dry_run" -eq 1 ] || exit 1
+    fi
 else
-    run xcode-select --install || true
-    echo "  ⏸️   A dialog asks to install the Command Line Tools. Finish it, then re-run this script."
-    [ "$dry_run" -eq 1 ] || exit 1
+    echo "==> [1/5] What Homebrew needs: git, curl, a compiler..."
+    missing=""
+    for tool in git curl gcc make file ps; do
+        command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
+    done
+    if [ -z "$missing" ]; then
+        echo "  ✅  installed"
+    else
+        # The packages of Homebrew's own instructions for Debian and Ubuntu.
+        apt_line="apt-get install -y build-essential procps curl file git"
+        if ! command -v apt-get >/dev/null 2>&1; then
+            echo "  ❌  Missing:$missing. Install them with the package manager of this system, then re-run this script." >&2
+            [ "$dry_run" -eq 1 ] || exit 1
+        elif [ "$(id -u)" -eq 0 ]; then
+            run apt-get update
+            # shellcheck disable=SC2086  # the words of the line are the arguments
+            run $apt_line
+        elif [ -t 0 ] || [ "$dry_run" -eq 1 ]; then
+            run sudo apt-get update
+            # shellcheck disable=SC2086  # the words of the line are the arguments
+            run sudo $apt_line
+        else
+            echo "  ❌  Missing:$missing. They need root and this run has no terminal. Run: sudo $apt_line" >&2
+            exit 1
+        fi
+    fi
 fi
 
 echo "==> [2/5] Homebrew..."
 brew_bin=""
-for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+for b in $brew_places; do
     if [ -x "$b" ]; then brew_bin="$b"; break; fi
 done
 if [ -z "$brew_bin" ]; then
-    # The official installer asks for your password (sudo), so it needs a terminal.
-    if [ ! -t 0 ] && [ "$dry_run" -eq 0 ]; then
+    # The official installer asks for your password (sudo), so it needs a terminal. As root, in
+    # a container, it asks nothing.
+    if [ ! -t 0 ] && [ "$dry_run" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
         echo "  ❌  Homebrew is missing and its installer needs a terminal (sudo). Run this script in a terminal." >&2
         exit 1
     fi
@@ -99,35 +151,43 @@ if [ -z "$brew_bin" ]; then
     else
         brew_installer="$(mktemp)"
         curl -fsSL -o "$brew_installer" "https://raw.githubusercontent.com/Homebrew/install/$BREW_INSTALL_COMMIT/install.sh"
-        if [ "$(shasum -a 256 "$brew_installer" | cut -d' ' -f1)" != "$BREW_INSTALL_SHA256" ]; then
+        if [ "$(sha256_of "$brew_installer")" != "$BREW_INSTALL_SHA256" ]; then
             rm -f "$brew_installer"
             echo "  ❌  The Homebrew installer does not match its pinned sha256; nothing was run." >&2
             exit 1
         fi
-        /bin/bash "$brew_installer"
+        if [ -t 0 ]; then
+            /bin/bash "$brew_installer"
+        else
+            NONINTERACTIVE=1 /bin/bash "$brew_installer"
+        fi
         rm -f "$brew_installer"
     fi
-    for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    for b in $brew_places; do
         if [ -x "$b" ]; then brew_bin="$b"; break; fi
     done
     if [ -z "$brew_bin" ]; then
-        [ "$dry_run" -eq 1 ] && brew_bin="/opt/homebrew/bin/brew"
+        [ "$dry_run" -eq 1 ] && brew_bin="${brew_places%% *}"
         [ -n "$brew_bin" ] || { echo "  ❌  Homebrew install did not leave a brew binary." >&2; exit 1; }
     fi
 else
     echo "  ✅  installed ($brew_bin)"
 fi
 shellenv_line="eval \"\$($brew_bin shellenv)\""
-if grep -qs 'brew shellenv' "$ZPROFILE"; then
-    echo "  ✅  ~/.zprofile already loads brew shellenv"
-else
-    if [ "$dry_run" -eq 1 ]; then
-        printf '  [dry-run] append to %s: %s\n' "$ZPROFILE" "$shellenv_line"
+# zsh reads ~/.zprofile at login. On Linux the login shell is often bash, which reads ~/.profile.
+profiles="$ZPROFILE"
+[ "$system" = linux ] && profiles="$profiles $HOME/.profile"
+for profile in $profiles; do
+    shown="${profile/#$HOME/\~}"
+    if grep -qs 'brew shellenv' "$profile"; then
+        echo "  ✅  $shown already loads brew shellenv"
+    elif [ "$dry_run" -eq 1 ]; then
+        printf '  [dry-run] append to %s: %s\n' "$profile" "$shellenv_line"
     else
-        printf '\n# Homebrew first on PATH (added by toolz bootstrap)\n%s\n' "$shellenv_line" >>"$ZPROFILE"
-        echo "  ✅  Added brew shellenv to ~/.zprofile"
+        printf '\n# Homebrew first on PATH (added by the bootstrap of rigz)\n%s\n' "$shellenv_line" >>"$profile"
+        echo "  ✅  Added brew shellenv to $shown"
     fi
-fi
+done
 # This process needs it too: the rest of the script uses Homebrew's bash and tools.
 if [ -x "$brew_bin" ]; then
     eval "$("$brew_bin" shellenv)"
@@ -154,6 +214,8 @@ for f in $PREREQ_FORMULAS; do
         run "$brew_bin" install "$f"
     fi
 done
+# A cask is an app of macOS. On Linux the 1Password CLI comes from 1Password; see the last lines.
+[ "$system" = macos ] || PREREQ_CASKS=""
 for c in $PREREQ_CASKS; do
     if [ -x "$brew_bin" ] && "$brew_bin" list --cask "$c" >/dev/null 2>&1; then
         echo "  ✅  $c"
@@ -167,7 +229,7 @@ if [ "$dry_run" -eq 0 ] && ! "$new_bash" -c '[ "${BASH_VERSINFO[0]}" -ge 5 ]' 2>
     exit 1
 fi
 
-echo "==> [4/5] modules/apps/data/Brewfile.macos..."
+echo "==> [4/5] modules/apps/data/Brewfile.$system..."
 if [ "$bundle" -eq 1 ]; then
     # The bundle is a command of the binary. It skips the Mac App Store lines when there is no
     # terminal or you skip the sign-in.
@@ -189,6 +251,17 @@ else
     echo "  ⏭️   rigz is not on PATH yet. Install it ($RIGZ_INSTALL_HINT), then run: rigz setup"
 fi
 
+if [ "$system" = linux ]; then
+    cat <<'EOF'
+
+==> Done. Steps left for you:
+  1. Open a new terminal (or run: exec "$SHELL" -l) so Homebrew is on PATH.
+  2. 1Password CLI, when you use it: https://developer.1password.com/docs/cli/get-started/
+     A server signs in with a service account (OP_SERVICE_ACCOUNT_TOKEN). Check it with: rigz tool op -c
+  3. Check everything: rigz doctor
+EOF
+    exit 0
+fi
 cat <<'EOF'
 
 ==> Done. Steps left for you (they need a GUI, a password, or a sign-in):

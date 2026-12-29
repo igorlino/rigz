@@ -23,7 +23,7 @@
       "desc": "Setup, diagnostics, documentation checks, and workstation-wide updates",
       "commands": {
         "bootstrap": {
-          "desc": "Prepare a new Mac for toolz: Xcode CLT, Homebrew on PATH, bash 5 and the CLI prerequisites, then setup",
+          "desc": "Prepare a new Mac or a new Linux for rigz: what Homebrew needs, Homebrew on PATH, bash 5 and the CLI prerequisites, then setup",
           "args": [
             {
               "name": "-b, --bundle",
@@ -37,9 +37,6 @@
               "name": "-n, --dry-run",
               "desc": "Print each step without running it"
             }
-          ],
-          "os": [
-            "macos"
           ]
         },
         "doctor": {
