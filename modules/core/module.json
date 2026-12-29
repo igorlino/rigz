@@ -40,6 +40,10 @@
             {
               "name": "-n, --dry-run",
               "desc": "Print each step without running it"
+            },
+            {
+              "name": "-o, --overlay <origin>",
+              "desc": "Add this overlay (a folder or a git address) before rigz setup; rigz shows what it brings and asks once"
             }
           ]
         },

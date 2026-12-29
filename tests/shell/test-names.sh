@@ -12,10 +12,10 @@ failed=0
 ok() { passed=$((passed + 1)); printf "  ✔ %s\n" "$1"; }
 bad() { failed=$((failed + 1)); printf "  ✖ %s\n    %s\n" "$1" "${2:-}" >&2; }
 
-# The feature is a shim of justz: without justz and just there is nothing to test, and a
-# machine that runs the tests has both (just check needs them).
+# The feature is a shim of justz. A machine without just or justz (the WSL2 job) skips the test by
+# name, as test-rigz-run.sh does; the check jobs on macOS and Ubuntu have both and run it.
 for tool in just justz; do
-    command -v "$tool" >/dev/null 2>&1 || { echo "  ✖ this test needs $tool on PATH" >&2; exit 1; }
+    command -v "$tool" >/dev/null 2>&1 || { echo "  ⏭ command name tests (skipped, needs $tool)"; exit 0; }
 done
 
 tmp="$(mktemp -d)"
@@ -85,6 +85,25 @@ fi
 out="$(cd "$gen" && justz check 2>&1)" || true
 [[ "$out" == *"justz check: 0 errors"* ]] && ok "4b. justz check finds no error in the files of the name" || bad "4b. justz check" "$(grep -E 'error|justz check:' <<<"$out" | head -n 8)"
 
+# 4c. The completion of zsh for the name is a file of rigz, and the startup code of the shell
+# sources it where compdef exists.
+comp="$XDG_STATE_HOME/rigz/names/completion.zsh"
+init="$("$RIGZ" shell init zsh 2>/dev/null)" || true
+if grep -q 'compdef _justz_complete.* acme acmeh' "$comp" 2>/dev/null && [[ "$init" == *'(( $+functions[compdef] )) && source '*"names/completion.zsh"* ]]; then
+    ok "4c. the completion for the name is written, and rigz shell init zsh sources it"
+else
+    bad "4c. completion" "$(tail -n 3 "$comp" 2>&1) | $(tail -n 2 <<<"$init")"
+fi
+
+# 4d. The help as JSON names the command, so that an agent knows that it and rigz are one program.
+out="$("$RIGZ" help -j 2>/dev/null)" || true
+if [[ "$(jq -r '.names[0] | .name + " " + .overlay + " " + .same' <<<"$out" 2>/dev/null)" == "acme one rigz" && "$(jq -r '.cli' <<<"$out")" == rigz \
+    && "$(jq -r '[.groups[].name] | index("acme") != null' <<<"$out")" == true ]]; then
+    ok "4d. rigz help -j names the command name and its overlay, beside the commands"
+else
+    bad "4d. help -j" "$(head -c 300 <<<"$out")"
+fi
+
 # 5. The check is content now, and a second run changes nothing.
 out="$("$RIGZ" overlay names -c 2>&1)" && rc=0 || rc=$?
 again="$("$RIGZ" overlay names 2>&1)" && again_rc=0 || again_rc=$?
@@ -126,7 +145,8 @@ manifest acme
 "$RIGZ" overlay names >/dev/null 2>&1 || true
 manifest ""
 out="$("$RIGZ" overlay names 2>&1)" && rc=0 || rc=$?
-if [[ "$rc" -eq 0 && ! -e "$JUSTZ_SHIM_DIR/acme" && ! -e "$JUSTZ_SHIM_DIR/acmeh" && ! -d "$gen" && "$(jq -r 'length' "$record")" == 0 ]]; then
+if [[ "$rc" -eq 0 && ! -e "$JUSTZ_SHIM_DIR/acme" && ! -e "$JUSTZ_SHIM_DIR/acmeh" && ! -d "$gen" && ! -e "$comp" && "$(jq -r 'length' "$record")" == 0 ]] \
+    && [[ "$("$RIGZ" shell init zsh 2>/dev/null)" != *completion.zsh* ]]; then
     ok "8. an overlay that names no command any more loses the shims and the files"
 else
     bad "8. removal" "rc=$rc $out | $(ls "$JUSTZ_SHIM_DIR") | $(cat "$record")"

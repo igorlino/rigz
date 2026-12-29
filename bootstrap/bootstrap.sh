@@ -46,6 +46,9 @@ itself, then rigz setup.
 Options:
   -b, --bundle    Also install everything in the Brewfile of this system (Mac App Store apps are skipped
                   without a terminal; install them later with: rigz apps install -s mas)
+  -o, --overlay <folder or git address>
+                  Add this overlay before rigz setup: rigz shows what it brings and asks you once.
+                  Without a terminal it is not added, and the command to add it is printed
   -n, --dry-run   Print each step without running it
   -h, --help      Show this help message
 
@@ -56,11 +59,19 @@ Steps that need you (a GUI dialog, a password, or a sign-in) are listed at the e
 EOF
 }
 
-dry_run=0 bundle=0 setup_words=""
+dry_run=0 bundle=0 setup_words="" overlay=""
 while [ $# -gt 0 ]; do
     case "$1" in
         -b|--bundle) bundle=1 ;;
         -n|--dry-run) dry_run=1 ;;
+        -o|--overlay)
+            # One folder or one address, and never a flag for rigz.
+            case "${2:-}" in
+                "" | -*) echo "$1 needs a folder or a git address" >&2; exit 2 ;;
+            esac
+            overlay="$2"
+            shift
+            ;;
         -h|--help) show_usage; exit 0 ;;
         -*) echo "Unknown argument: $1" >&2; show_usage >&2; exit 2 ;;
         *)
@@ -267,10 +278,20 @@ echo "==> [5/5] rigz setup..."
 # setup is a command of the binary, which step 3 installed. In a dry run nothing was installed,
 # so a new machine can be without it at this point.
 if command -v rigz >/dev/null 2>&1; then
+    if [ -n "$overlay" ]; then
+        # rigz shows what the overlay brings and asks: the approval is the person's, so no
+        # flag of this script answers it. Declined or without a terminal, the setup goes on.
+        if [ "$dry_run" -eq 1 ]; then
+            run rigz overlay add "$overlay"
+        elif ! rigz overlay add "$overlay"; then
+            echo "  ⏭️   The overlay was not added. Later, in a terminal: rigz overlay add $overlay && rigz setup"
+        fi
+    fi
     # shellcheck disable=SC2086  # the words are the arguments
     run rigz setup $setup_words
 else
     echo "  ⏭️   rigz is not on PATH yet. Install it ($RIGZ_INSTALL_HINT), then run: rigz setup"
+    [ -z "$overlay" ] || echo "       Then add the overlay: rigz overlay add $overlay"
 fi
 
 if [ "$system" = linux ]; then

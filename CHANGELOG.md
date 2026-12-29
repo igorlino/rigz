@@ -20,6 +20,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `rigz tool chrome -L` lists the Chrome extensions that left the list and are still installed, with the page of Chrome that removes each.
 - An overlay can ask for a command name of its own (`cli` in a module, such as `acme`): `rigz` under that name, with the help and the bare command names of `justz`.
   `rigz overlay add` shows it for approval, and `rigz overlay names` writes or checks it.
+  The name completes in zsh, and `rigz help -j` lists it under `names`.
+- `rigz bootstrap -o <folder or git address>` adds an overlay before `rigz setup`.
+- `rigz setup` installs `justz`, which the help with examples and the command names need.
+- `templates/overlay/justfile`: the `check`, `lint`, `test` and `dev` of an overlay, for its author.
 - `rigz tool devcontainer` checks the `devcontainer.json` of a repository for `rigz`, prints the lines that add the Feature, and installs the dev container CLI.
 
 ### Changed

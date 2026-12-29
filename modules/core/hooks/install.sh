@@ -25,6 +25,18 @@ if [[ "${RIGZ_SETUP_SKIP_INSTALLS:-0}" != "1" ]] && command -v brew &>/dev/null;
         fi
     done
 fi
+# justz gives the help with examples, and the command name of an overlay is a shim of it. Without
+# it rigz still works, so a failure here is a line and not a fault.
+JUSTZ_BREW_FORMULA="${JUSTZ_BREW_FORMULA:-igorlino/tap/justz}"
+if [[ "${RIGZ_SETUP_SKIP_INSTALLS:-0}" != "1" ]] && command -v brew &>/dev/null && ! command -v justz &>/dev/null; then
+    brew_trust_formula "$JUSTZ_BREW_FORMULA" || true
+    brew install "$JUSTZ_BREW_FORMULA" || true
+    if command -v justz &>/dev/null; then
+        installed+=" justz"
+    else
+        echo "  ⚠️  justz is not installed: the help with examples and the command names of overlays need it ($(brew_install_hint "$JUSTZ_BREW_FORMULA"))"
+    fi
+fi
 if command -v gik &>/dev/null; then
     [[ -n "$installed" ]] && hook_exit changed "installed$installed"
     hook_exit ok "gik and the tools that rigz needs are installed"

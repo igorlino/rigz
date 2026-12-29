@@ -101,6 +101,14 @@ func runShell(args []string, e env) int {
 			fmt.Fprintf(e.stdout, "[[ -r %s ]] && source %s\n", q, q)
 		}
 	}
+	// The completion of the command names of the overlays. It needs compdef,
+	// so it does nothing in a shell that has not run compinit before this line.
+	if state, err := stateDir(e.getenv); err == nil && !timed {
+		if path := completionFile(state); fileExists(path) {
+			q := shellQuote(path)
+			fmt.Fprintf(e.stdout, "[[ -r %s ]] && (( $+functions[compdef] )) && source %s\n", q, q)
+		}
+	}
 	return exit.OK
 }
 

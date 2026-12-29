@@ -94,5 +94,17 @@ else
     bad "5. modules" "rc=$rc $(grep 'rigz setup' <<<"$out" || true) | bad_rc=$bad_rc $bad_out"
 fi
 
+# 6. An overlay is added before rigz setup, by rigz, which asks the person. A flag in the place
+# of the folder is refused before any step.
+out="$(HOME="$tmp/home" PATH="$base_path" /bin/bash "$ROOT/bootstrap/bootstrap.sh" -n -o /some/overlay core 2>&1)" && rc=0 || rc=$?
+no_value="$(HOME="$tmp/home" PATH="$base_path" /bin/bash "$ROOT/bootstrap/bootstrap.sh" -n -o 2>&1)" && nv_rc=0 || nv_rc=$?
+flag="$(HOME="$tmp/home" PATH="$base_path" /bin/bash "$ROOT/bootstrap/bootstrap.sh" -n -o --dev 2>&1)" && flag_rc=0 || flag_rc=$?
+if [[ "$rc" -eq 0 && "$out" == *"[dry-run] rigz overlay add /some/overlay"*"[dry-run] rigz setup core"* && "$nv_rc" -eq 2 && "$flag_rc" -eq 2 \
+    && "$no_value$flag" != *"==> [1/5]"* ]]; then
+    ok "6. -o adds an overlay before rigz setup, and refuses a missing value or a flag in its place"
+else
+    bad "6. overlay" "rc=$rc $(grep 'rigz ' <<<"$out" || true) | nv=$nv_rc flag=$flag_rc"
+fi
+
 printf "bootstrap tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

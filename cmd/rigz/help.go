@@ -1,7 +1,9 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/igorlino/rigz/internal/exit"
@@ -54,6 +56,26 @@ func runHelp(args []string, e env) int {
 	if err := e.chdir(project); err != nil {
 		fmt.Fprintf(e.stderr, "rigz: %v\n", err)
 		return exit.Failed
+	}
+	// The help as JSON also names the command names of the overlays: each is
+	// rigz under another name.
+	if named := namedCommands(state); len(named) > 0 && (slices.Contains(args, "-j") || slices.Contains(args, "--json")) {
+		out, code, err := e.runCapture(append([]string{justz, "help"}, args...), e.environ())
+		if err != nil {
+			fmt.Fprintf(e.stderr, "rigz: cannot run %s: %v\n", justz, err)
+			return exit.Failed
+		}
+		var doc map[string]json.RawMessage
+		if json.Unmarshal(out, &doc) == nil {
+			if extra, err := json.Marshal(named); err == nil {
+				doc["names"] = extra
+				if merged, err := json.MarshalIndent(doc, "", "  "); err == nil {
+					out = append(merged, '\n')
+				}
+			}
+		}
+		_, _ = e.stdout.Write(out)
+		return code
 	}
 	argv := append([]string{justz, "help"}, args...)
 	if err := e.exec(justz, argv, e.environ()); err != nil {

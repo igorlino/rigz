@@ -1,0 +1,29 @@
+# The justfile of an overlay of rigz, for the work on it. Copy it to the root of the overlay.
+#
+# It is for its author and for its CI: nobody who uses the overlay runs it, and it is never on
+# the PATH. What they run is rigz, or the command name that the overlay asks for.
+# It needs rigz and just on PATH.
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+_default:
+    @just --list
+
+# Check every module (manifest, scripts, lints) and run every test
+check: lint test
+
+# rigz module check on every module of the overlay
+lint:
+    @for m in modules/*/; do rigz module check "$m" || exit 1; done
+
+# The tests of the modules. A test uses a temporary home folder and reaches no network
+test:
+    @for t in modules/*/tests/test-*.sh; do [[ -f "$t" ]] || continue; echo "== $t"; bash "$t" || exit 1; done
+
+# Use this folder itself on this machine, without a copy and without an approval of its content
+dev:
+    rigz overlay add --dev "{{ justfile_directory() }}"
+
+# What rigz reads from this overlay: its modules, and why one is left out
+status:
+    @rigz overlay list
+    @rigz module list

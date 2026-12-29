@@ -160,7 +160,8 @@ rigz module check modules/acme-gateway     # the manifest, the scripts and the l
 rigz doctor acme-gateway                   # its check hook
 ```
 
-- Give the repository a `just check` that runs `rigz module check` on every module and then every test.
+- Give the repository a `just check` that runs `rigz module check` on every module and then every test: copy [`templates/overlay/justfile`](../templates/overlay/justfile).
+  That justfile is for you and for your CI; it is never on the `PATH` of a person who uses the overlay.
   Run it in the CI of the overlay, on each system that a module declares.
 - A test uses a temporary home folder and stand-ins for the programs of the company.
   It reaches no network and no password manager.
@@ -231,7 +232,10 @@ Name it in `cli` of one module:
   An overlay that gets a name later needs a new approval.
 - `rigz overlay add`, `update` and `remove` write and remove the name, `rigz setup` writes it again, and `rigz doctor` checks it.
   `rigz overlay names` does only that; `-c` checks and writes nothing.
-- It needs `just` and `justz` on the machine.
+- With zsh the name completes its groups, commands and flags: `rigz` keeps the completion of `justz` in its state folder, and its startup block loads it where `compinit` ran before the block.
+- `rigz help -j` lists the names under `names`, each with its overlay, so that an agent knows that `acme` and `rigz` are one program.
+- A new machine gets `rigz`, your overlay and its name with one line and one approval: `rigz bootstrap -o <folder or git address>`.
+- It needs `just` and `justz` on the machine; the bootstrap and `rigz setup` install both.
   The name is a shim of `justz` on files that `rigz` writes in its state folder; nobody edits them, and the justfile of your checkout is never on the `PATH`.
 - `rigz` never takes a name from another program: a file that `justz` did not write, or a shim of another project, stays as it is, and `rigz` says so.
   Of two overlays that ask for one name, the first keeps it.
@@ -239,7 +243,7 @@ Name it in `cli` of one module:
   An overlay has one name.
 - Give each group a `label`: the first page of the help prints it.
 
-Not built yet: completion for the name, the name in `rigz help -j`, and a bootstrap that takes an overlay to add.
+Not built yet: the help of the name does not say which lists the overlay changes, and completion is for zsh only.
 
 ## A public overlay
 

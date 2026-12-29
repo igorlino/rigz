@@ -980,12 +980,14 @@ Planned next, in this order:
    Every recipe starts `rigz`, which runs the approved copy of the overlay with the same checks, flags and exit codes; the commands of the binary itself (`overlay`, `module`, `help`) are there too.
    `rigz` never takes a name of another program, and of two overlays that want one name the first keeps it.
    `rigz overlay add`, `update` and `remove` write and remove the name, the configure hook of the core writes it again, and its check hook finds a name that is not in place.
+   `rigz help -j` names each such command, so that an agent knows that it and `rigz` are one program; the skill stays about `rigz`.
+   With zsh the name completes: `rigz` keeps the completion of `justz` in its state folder, and its startup block loads it.
+   `rigz bootstrap -o <origin>` adds an overlay before `rigz setup`, so that a new machine is one line and one approval, and `rigz setup` installs `justz`.
+   An author takes the justfile for the work on an overlay from `templates/overlay/justfile`; it is not on the `PATH`.
    Open:
-   - `rigz help -j` names each such command, so that an agent knows that it and `rigz` are one program; the skill stays about `rigz`.
-   - Completion for the name.
-   - The bootstrap takes an overlay to add, so that a new machine is one line and one approval.
    - The help of the name says which lists the overlay changes, and that `setup`, `update` and `doctor` are about the whole machine.
-   - The justfile that an author keeps in the checkout of an overlay (`dev`, `check`) is for work on the overlay, and is not on the `PATH`: a template for it.
+   - Completion for bash.
+   - The dev container Feature takes an overlay, as the bootstrap does.
 4. A first run on a real Mac: `rigz migrate`, `rigz setup` and `rigz doctor`, with every finding fixed before the next release.
    What that Mac has beyond the base goes in an overlay, which with `rigz` takes the place of the old tool there.
 5. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.

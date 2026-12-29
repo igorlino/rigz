@@ -238,6 +238,7 @@ func overlayNames(e env, s *session, check bool) int {
 		_ = os.RemoveAll(filepath.Join(s.state, "names", name))
 		fmt.Fprintf(e.stdout, "  🗑️   %-12s is no command any more: no overlay asks for it\n", name)
 	}
+	writeCompletion(e, s.state, justz, len(keep) > 0)
 	if err := saveNames(s.state, keep); err != nil {
 		fmt.Fprintf(e.stderr, "rigz: %v\n", err)
 		return exit.Failed
@@ -246,6 +247,51 @@ func overlayNames(e env, s *session, check bool) int {
 		return exit.Failed
 	}
 	return exit.OK
+}
+
+func fileExists(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular()
+}
+
+// completionFile is the completion of zsh for the command names, in the state
+// folder. "rigz shell init zsh" sources it.
+func completionFile(state string) string {
+	return filepath.Join(state, "names", "completion.zsh")
+}
+
+// writeCompletion keeps the completion file in step with the names: justz
+// prints the script, which asks justz what can come next, so the script
+// changes only when a name does. Without a name the file goes.
+func writeCompletion(e env, state, justz string, any bool) {
+	path := completionFile(state)
+	if !any {
+		_ = os.Remove(path)
+		return
+	}
+	out, code, err := e.runCapture([]string{justz, "completions", "zsh"}, e.environ())
+	if err != nil || code != 0 || len(out) == 0 {
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err == nil {
+		_ = writeIfChanged(path, out)
+	}
+}
+
+// namedCommands lists the command names that rigz registered, for the help as
+// JSON: a reader of it learns that such a name and rigz are one program.
+func namedCommands(state string) []map[string]string {
+	names := loadNames(state)
+	keys := make([]string, 0, len(names))
+	for name := range names {
+		keys = append(keys, name)
+	}
+	sort.Strings(keys)
+	out := []map[string]string{}
+	for _, name := range keys {
+		out = append(out, map[string]string{"name": name, "overlay": names[name], "same": "rigz"})
+	}
+	return out
 }
 
 // syncNames is overlayNames after a change of the overlays, with the list as
