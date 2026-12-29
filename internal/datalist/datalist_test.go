@@ -60,7 +60,6 @@ func TestAFaultyFileIsLeftOutWhole(t *testing.T) {
 	spec := Spec{File: "list.json", Key: "key"}
 	base := `[{"key":"a"}]`
 	for name, body := range map[string]string{
-		"an unknown skip":   `{"entries":[{"key":"z"}],"skip":["nope"]}`,
 		"an unknown member": `{"entries":[],"extra":1}`,
 		"no key":            `{"entries":[{"id":"x"}]}`,
 		"a bad key":         `{"entries":[{"key":"a; rm -rf"}]}`,
@@ -109,5 +108,21 @@ func TestMergeText(t *testing.T) {
 		if linePattern.MatchString(bad) {
 			t.Errorf("the line %q must not pass", bad)
 		}
+	}
+}
+
+// A key in "skip" that the list no longer has is a note, and the rest of the
+// file still counts: the list of rigz changes between versions.
+func TestSkipOfAGoneKeyIsANote(t *testing.T) {
+	out, notes, err := Merge(Spec{File: "list.json", Key: "key"}, []byte(`[{"key":"a"}]`),
+		[]Extra{extra("one", `{"entries":[{"key":"z"}],"skip":["gone","a"]}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(strings.Fields(string(out)), ""); got != `[{"key":"z"}]` {
+		t.Errorf("list: %s", got)
+	}
+	if len(notes) != 1 || !strings.Contains(notes[0], `"skip" names "gone", which the list does not have`) {
+		t.Errorf("notes: %q", notes)
 	}
 }

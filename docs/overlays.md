@@ -95,7 +95,8 @@ The apps and the extensions of one person are never those of another, so an over
 
 - An entry with the key of an entry of the list takes its place, whole; any other entry is added.
   An entry has the fields that the list of `rigz` has.
-- `skip` names keys of the list; a key that the list does not have is a fault.
+- `skip` names keys of the list.
+  A key that the list does not have is named in a line and changes nothing else: a later version of `rigz` can drop an entry that you left out.
 - For the MCP bundles `entries` is an object, with the name of each bundle as its member.
 - A Brewfile of an overlay holds plain lines only, such as `brew "name"` or `cask "name"`.
   A Brewfile is code, so a line with anything else leaves the whole file out.

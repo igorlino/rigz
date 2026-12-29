@@ -245,7 +245,8 @@ func apply(spec Spec, node any, x Extra, keys []string, entries map[string]json.
 		}
 		for _, key := range skip {
 			if _, ok := out[key]; !ok {
-				return nil, nil, fmt.Errorf("\"skip\" names %q, which the list does not have", key)
+				notes = append(notes, gone(x, key))
+				continue
 			}
 			if !taken(key) {
 				delete(out, key)
@@ -280,7 +281,8 @@ func apply(spec Spec, node any, x Extra, keys []string, entries map[string]json.
 	for _, key := range skip {
 		i := index(out, key)
 		if i < 0 {
-			return nil, nil, fmt.Errorf("\"skip\" names %q, which the list does not have", key)
+			notes = append(notes, gone(x, key))
+			continue
 		}
 		if !taken(key) {
 			out = append(out[:i], out[i+1:]...)
@@ -302,6 +304,13 @@ func apply(spec Spec, node any, x Extra, keys []string, entries map[string]json.
 		owner[key] = x.origin()
 	}
 	return out, notes, nil
+}
+
+// gone is the note for a key in "skip" that the list does not have. It is not
+// a fault: a later version of the list can drop an entry that an overlay left
+// out, and the rest of the file of the overlay must still count.
+func gone(x Extra, key string) string {
+	return fmt.Sprintf("%s: \"skip\" names %q, which the list does not have; take it out of the file", x.File, key)
 }
 
 func mergeText(base []byte, extras []Extra) ([]byte, []string, error) {
