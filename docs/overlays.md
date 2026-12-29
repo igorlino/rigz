@@ -109,7 +109,9 @@ The apps and the extensions of one person are never those of another, so an over
 - What you take out of your file stays installed until you say otherwise.
   `rigz` records what left each list: an entry that you or `rigz` took out, or the entries of an overlay that was removed.
   For skills the check names what left and is still installed, and `rigz ai skills -p` removes it after a question (`-y` asks nothing; without a terminal and without `-y` nothing is removed).
-  The other lists have the record and not yet the command: remove an entry with the command of its owner, such as `rigz tool vscode -x <key>`.
+  For VS Code an extension that left is uncurated, so the check fails on it; it says which of the uncurated left the list, and `rigz tool vscode -x left` uninstalls only those, after the same question.
+  `-x uncurated` also uninstalls what you installed by hand; `-x left` does not.
+  The other lists have the record and not yet the command.
   A file of yours with a fault makes nothing leave.
 - `rigz setup`, `rigz doctor` and `rigz update` read the changed lists, as each command does.
   `rigz apps bundle -p` prints the Brewfile that `brew` reads, with your lines in it.

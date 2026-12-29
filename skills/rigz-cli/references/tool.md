@@ -76,6 +76,7 @@ rigz tool ghostty -f 28                 # set Ghostty font-size (no flag applies
 rigz tool vscode -c                     # VS Code CLI, curated/uncurated extensions, settings
 rigz tool vscode -e all -s              # install curated extensions (the list of the tool-vscode module) and apply settings
 rigz tool vscode -x uncurated -u        # remove uncurated extensions and update the rest
+rigz tool vscode -x left                # uninstall only the extensions that left the list, after a question (exit 3 without a terminal; never pass -y)
 rigz tool vscode -V                     # check the extension list (an entry's optional skip_platforms, e.g. ["darwin-arm64"], makes -e and -c skip it on that platform)
 rigz tool vscode -t humao.rest-client -r 'debug billing API'   # temporarily allow + install an uncurated extension (30d default, -d up to 90; ~/.config/rigz/vscode-extra.json)
 rigz tool vscode -x humao.rest-client   # uninstall it and drop its grant; expired grants fail -c until removed (never auto-uninstalled)

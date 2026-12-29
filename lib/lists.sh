@@ -32,10 +32,20 @@ rigz_list() {
 #
 # What is in it and still installed is what the check of the owner names, and what its command
 # removes after a question. Nothing is printed without the record or without jq.
+#
+# rigz_list_left <file of the module> <field>
+#
+# prints "<key><tab><the field of the entry as it last was>" instead, for an owner whose
+# entries name what is installed in a field, as the id of an extension. An entry without the
+# field is left out.
 rigz_list_left() {
-    local name="${1##*/}" file path
+    local name="${1##*/}" field="${2:-}" file path
     while IFS=$'\t' read -r file path; do
         if [[ "$file" == "$name" && -f "$path" ]]; then
+            if [[ -n "$field" ]]; then
+                jq -r --arg f "$field" '(.left // {}) | to_entries[] | select(.value.entry[$f]? | type == "string" and . != "") | "\(.key)\t\(.value.entry[$f])"' "$path" 2>/dev/null || true
+                return 0
+            fi
             jq -r '(.left // {}) | keys[]' "$path" 2>/dev/null || true
             return 0
         fi

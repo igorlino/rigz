@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `rigz bootstrap` takes modules or groups, and limits `rigz setup` to them.
 - `rigz` records what left each data list, of `rigz` or of an overlay.
   `rigz ai skills -c` names the skills that left and are still installed, and `rigz ai skills -p` removes them after a question.
+  `rigz tool vscode -c` says which uncurated extensions left the list, and `rigz tool vscode -x left` uninstalls only those, after a question.
 - `rigz tool devcontainer` checks the `devcontainer.json` of a repository for `rigz`, prints the lines that add the Feature, and installs the dev container CLI.
 
 ### Changed

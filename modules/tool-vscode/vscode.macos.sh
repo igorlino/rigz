@@ -16,6 +16,8 @@ cd "$ROOT"
 
 # shellcheck source=lib/lists.sh
 source "$RIGZ_LIB/lists.sh"
+# shellcheck source=modules/tool-vscode/lib/left.sh
+source "$RIGZ_ROOT/modules/tool-vscode/lib/left.sh"
 VSCODE_EXT_JSON="${VSCODE_EXT_JSON_PATH:-${VSCODE_EXT_DB:-$(rigz_list "$ROOT/modules/tool-vscode/data/vscode-extensions.macos.json")}}"
 VSCODE_EXTRA_JSON="${VSCODE_EXTRA_JSON_PATH:-$HOME/.config/rigz/vscode-extra.json}"
 # The entry of this command in the manifest of its module.
@@ -36,10 +38,11 @@ Options:
   -e, --ext <target>       Install curated extension by short name, extension ID, category (ai|lang|test|devops|git|docs|dx), or 'all'
   -x, --remove <target>    Uninstall extension by short name, extension ID, or 'uncurated' (removes all non-catalog extensions
                            without an active temporary grant); also drops the extension's grant entry
+                           'left' removes only the extensions that left the list and are still installed, after a question
   -t, --temp <id>          Temporarily allow and install an uncurated extension ID (repeatable; needs -r)
   -r, --reason <text>      Why the temporary grant is needed (required with -t)
   -d, --days <n>           Temporary grant length in days, 1-90 (default 30; renewing replaces the expiry)
-  -y, --yes                Skip the -t confirmation prompt (humans and tests only; agents must never pass it)
+  -y, --yes                Skip the confirmation prompt of -t and of -x left (humans and tests only; agents must never pass it)
   -u, --update             Update all installed VS Code extensions via 'code --update-extensions'
   -s, --settings           Apply smart security, privacy, and DX settings to VS Code settings.json (preserving existing keys)
   -V, --validate           Lint modules/tool-vscode/data/vscode-extensions.macos.json and check it against modules/tool-vscode/module.json
@@ -763,7 +766,7 @@ validate_vscode_catalog() {
             errors=$((errors + 1))
         fi
 
-        want_x="$(jq -r '[(.[].key), "uncurated"] | unique | sort | join("|")' "$VSCODE_EXT_JSON")"
+        want_x="$(jq -r '[(.[].key), "left", "uncurated"] | unique | sort | join("|")' "$VSCODE_EXT_JSON")"
         have_x="$(registry_values "-x")"
         if [[ "$have_x" != "$want_x" ]]; then
             printf "  ❌  module.json tool vscode -x values differ from catalog keys\n" >&2
@@ -843,6 +846,10 @@ check_vscode() {
         printf "  ✅  Zero uncurated third-party extensions installed\n"
     else
         printf "  ❌  Uncurated extension(s) installed: %s — run: rigz tool vscode -x uncurated\n" "${uncurated[*]}"
+        mapfile -t left_ids < <(left_extensions)
+        if [[ ${#left_ids[@]} -gt 0 ]]; then
+            printf "  ℹ️   Of these, %d left the list: %s — remove only these: rigz tool vscode -x left\n" "${#left_ids[@]}" "${left_ids[*]}"
+        fi
         ok=0
     fi
 
@@ -990,8 +997,11 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-if [[ ${#temp_targets[@]} -eq 0 && ( -n "$temp_reason" || -n "$temp_days" || "$temp_yes" -eq 1 ) ]]; then
-    echo "❌ Error: -r, -d and -y only apply together with -t <id>" >&2
+# -y also answers the question of -x left.
+yes_for_left=0
+[[ " ${remove_targets[*]-} " == *" left "* ]] && yes_for_left=1
+if [[ ${#temp_targets[@]} -eq 0 && ( -n "$temp_reason" || -n "$temp_days" || ( "$temp_yes" -eq 1 && "$yes_for_left" -eq 0 ) ) ]]; then
+    echo "❌ Error: -r and -d only apply together with -t <id>, and -y with -t <id> or -x left" >&2
     exit 1
 fi
 
@@ -1016,6 +1026,14 @@ fi
 if [[ ${#remove_targets[@]} -gt 0 ]]; then
     [[ "$ran_step" -eq 1 ]] && echo
     for t in "${remove_targets[@]}"; do
+        if [[ "$t" == left ]]; then
+            left_rc=0
+            remove_left_extensions "$temp_yes" || left_rc=$?
+            # 3: the question had nobody to answer it, and nothing was removed.
+            [[ "$left_rc" -eq 3 ]] && exit 3
+            [[ "$left_rc" -eq 0 ]] || rc=1
+            continue
+        fi
         remove_vscode_extensions "$t" || rc=1
     done
     ran_step=1

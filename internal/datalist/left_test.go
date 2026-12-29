@@ -1,6 +1,7 @@
 package datalist
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
 )
@@ -32,27 +33,40 @@ func TestKeys(t *testing.T) {
 }
 
 func TestLeftUpdate(t *testing.T) {
+	list := func(keys ...string) map[string]json.RawMessage {
+		out := map[string]json.RawMessage{}
+		for _, key := range keys {
+			out[key] = json.RawMessage(`{"id":"` + key + `.id"}`)
+		}
+		return out
+	}
 	var l Left
-	if !l.Update([]string{"a", "b"}, "d1") || len(l.Left) != 0 {
-		t.Fatalf("the first run records the keys and finds nothing: %+v", l)
+	if !l.Update(list("a", "b"), "d1") || len(l.Left) != 0 {
+		t.Fatalf("the first run records the entries and finds nothing: %+v", l)
 	}
-	if l.Update([]string{"a", "b"}, "d2") {
-		t.Fatal("the same keys change nothing")
+	if l.Update(list("a", "b"), "d2") {
+		t.Fatal("the same entries change nothing")
 	}
-	l.Update([]string{"a"}, "d2")
-	if l.Left["b"] != "d2" {
-		t.Fatalf("b left on d2: %+v", l)
+	l.Update(list("a"), "d2")
+	if l.Left["b"].Since != "d2" || string(l.Left["b"].Entry) != `{"id":"b.id"}` {
+		t.Fatalf("b left on d2, with its entry: %+v", l)
 	}
-	l.Update([]string{"a"}, "d3")
-	if l.Left["b"] != "d2" {
+	l.Update(list("a"), "d3")
+	if l.Left["b"].Since != "d2" {
 		t.Fatalf("the day of leaving stays: %+v", l)
 	}
-	l.Update([]string{"a", "b", "c"}, "d4")
+	l.Update(list("a", "b", "c"), "d4")
 	if _, still := l.Left["b"]; still {
 		t.Fatalf("a key that comes back leaves the record: %+v", l)
 	}
-	l.Update([]string{}, "d5")
-	if len(l.Left) != 3 || l.Left["c"] != "d5" {
+	l.Update(list(), "d5")
+	if len(l.Left) != 3 || l.Left["c"].Since != "d5" {
 		t.Fatalf("an empty list leaves all three: %+v", l)
+	}
+	changed := list("a")
+	changed["a"] = json.RawMessage(`{"id":"other"}`)
+	l.Update(list("a"), "d6")
+	if !l.Update(changed, "d7") || string(l.Known["a"]) != `{"id":"other"}` {
+		t.Fatalf("an entry that changes is recorded as it is now: %+v", l)
 	}
 }

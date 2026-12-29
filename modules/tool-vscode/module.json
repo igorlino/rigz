@@ -98,7 +98,7 @@
                 },
                 {
                   "name": "-x, --remove <target>",
-                  "desc": "Uninstall extension by short name, extension ID, or 'uncurated' (skips active temporary grants); also drops its grant entry",
+                  "desc": "Uninstall extension by short name, extension ID, 'uncurated' (skips active temporary grants) or 'left' (only those that left the list, after a question); also drops its grant entry",
                   "values": [
                     "claude-code",
                     "codex",
@@ -107,6 +107,7 @@
                     "gitlens",
                     "go",
                     "java",
+                    "left",
                     "mermaid",
                     "pdf",
                     "peacock",
@@ -121,7 +122,7 @@
                 },
                 {
                   "name": "-y, --yes",
-                  "desc": "Skip the -t confirmation prompt (humans and tests only; agents must never pass it)"
+                  "desc": "Skip the confirmation prompt of -t and of -x left (humans and tests only; agents must never pass it)"
                 }
               ]
             },
@@ -199,7 +200,7 @@
                 },
                 {
                   "name": "-x, --remove <target>",
-                  "desc": "Uninstall extension by short name, extension ID, or 'uncurated' (skips active temporary grants); also drops its grant entry",
+                  "desc": "Uninstall extension by short name, extension ID, 'uncurated' (skips active temporary grants) or 'left' (only those that left the list, after a question); also drops its grant entry",
                   "values": [
                     "claude-code",
                     "codex",
@@ -208,6 +209,7 @@
                     "gitlens",
                     "go",
                     "java",
+                    "left",
                     "mermaid",
                     "pdf",
                     "peacock",
@@ -221,7 +223,7 @@
                 },
                 {
                   "name": "-y, --yes",
-                  "desc": "Skip the -t confirmation prompt (humans and tests only; agents must never pass it)"
+                  "desc": "Skip the confirmation prompt of -t and of -x left (humans and tests only; agents must never pass it)"
                 }
               ]
             }

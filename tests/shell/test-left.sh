@@ -37,7 +37,7 @@ with_skill
 installed left-demo
 installed mine-alone
 "$RIGZ" ai skills -h >/dev/null 2>&1 || true
-if [[ "$(left)" == "" ]] && jq -e '.known | index("left-demo")' "$record" >/dev/null; then
+if [[ "$(left)" == "" ]] && jq -e '.known | has("left-demo")' "$record" >/dev/null; then
     ok "1. the first run records the keys of the list and finds nothing that left"
 else
     bad "1. first run" "left: $(left) | $(cat "$record" 2>&1 | head -c 300)"
@@ -88,6 +88,56 @@ fi
 # 6. What is removed is not named again.
 out="$("$RIGZ" ai skills -c 2>&1)" || true
 [[ "$out" != *"left the list"* ]] && ok "6. after the removal the check has no note" || bad "6. note stays" "$(grep 'left the list' <<<"$out")"
+
+# VS Code. The code CLI is a stub that keeps the installed extensions in a file.
+# shellcheck source=lib/platform.sh
+source "$ROOT/lib/platform.sh"
+vs="vscode-extensions.$(platform_os).json"
+vs_record="$XDG_STATE_HOME/rigz/lists/tool-vscode/$vs.left.json"
+jq -n '{id: "one-picks", uses: ["ai-skills", "tool-vscode"]}' > "$tmp/one/modules/one-picks/module.json"
+jq -n '{entries: [{key: "left-ext", id: "Demo.Left-Ext", category: "lang", description: "An extension of the overlay"}]}' > "$data/$vs"
+have="$tmp/code-installed"
+printf 'demo.left-ext\nhand.installed\n' > "$have"
+cat > "$tmp/code" <<STUB
+#!/usr/bin/env bash
+case "\${1:-}" in
+    --list-extensions) cat "$have" ;;
+    --uninstall-extension) grep -vixF "\$2" "$have" > "$have.new" || true; mv "$have.new" "$have" ;;
+esac
+STUB
+chmod +x "$tmp/code"
+vsc() { VSCODE_BIN="$tmp/code" VSCODE_SETTINGS_PATH="$tmp/vs-settings.json" VSCODE_EXTRA_JSON_PATH="$tmp/vs-extra.json" "$RIGZ" tool vscode "$@"; }
+
+# 7. An extension that leaves the list is uncurated, and the check says which of the uncurated left.
+vsc -l >/dev/null 2>&1 || true
+jq -n '{entries: []}' > "$data/$vs"
+out="$(vsc -c 2>&1)" || true
+if [[ "$(jq -r '.left | keys | join(" ")' "$vs_record" 2>/dev/null)" == "left-ext" \
+    && "$out" == *"Of these, 1 left the list: Demo.Left-Ext — remove only these: rigz tool vscode -x left"* ]]; then
+    ok "7. the check of VS Code names the uncurated extension that left the list"
+else
+    bad "7. VS Code note" "$(cat "$vs_record" 2>&1 | head -c 200) | $(grep -i 'uncurated\|left' <<<"$out" || true)"
+fi
+
+# 8. Without a terminal and without -y nothing is uninstalled.
+out="$(vsc -x left </dev/null 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -eq 3 ]] && grep -qx 'demo.left-ext' "$have"; then
+    ok "8. -x left without a terminal: exit 3, nothing uninstalled"
+else
+    bad "8. VS Code no terminal" "rc=$rc $out"
+fi
+
+# 9. -x left -y uninstalls what left the list, and not the extension that a person installed.
+out="$(vsc -x left -y 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -eq 0 ]] && ! grep -qx 'demo.left-ext' "$have" && grep -qx 'hand.installed' "$have"; then
+    ok "9. -x left -y uninstalls the extension that left, and leaves one installed by hand"
+else
+    bad "9. VS Code prune" "rc=$rc $out | $(paste -sd' ' - < "$have")"
+fi
+
+# 10. -y alone is still refused.
+out="$(vsc -y 2>&1)" && rc=0 || rc=$?
+[[ "$rc" -ne 0 && "$out" == *"only apply together with -t"* ]] && ok "10. -y without -t and without -x left is refused" || bad "10. -y alone" "rc=$rc $out"
 
 printf "left tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

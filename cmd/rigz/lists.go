@@ -196,7 +196,7 @@ func recordLeft(spec datalist.Spec, path string, current []byte, whole bool) str
 		}
 		return ""
 	}
-	keys, err := datalist.Keys(spec, current)
+	keys, err := datalist.Entries(spec, current)
 	if err != nil {
 		if exists {
 			return path
