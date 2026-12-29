@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -24,11 +25,12 @@ const OldName = "tz"
 
 // Places are the folders and files that a migration reads and writes.
 type Places struct {
-	OldConfig, NewConfig string // ~/.config/tz, ~/.config/rigz
-	OldState, NewState   string // ~/.local/state/tz, ~/.local/state/rigz
-	OldCache             string // ~/.cache/tz
-	ShimDir              string // ~/.local/bin
-	Startup              string // ~/.zshrc
+	OldConfig, NewConfig string   // ~/.config/tz, ~/.config/rigz
+	OldState, NewState   string   // ~/.local/state/tz, ~/.local/state/rigz
+	OldCache             string   // ~/.cache/tz
+	OwnShims             []string // names in the shim folder that rigz asked justz for: no files of the old tool
+	ShimDir              string   // ~/.local/bin
+	Startup              string   // ~/.zshrc
 	Skills               []string
 	Kept                 string // where a replaced file is kept
 }
@@ -208,13 +210,13 @@ func Find(p Places, settings []string, newName func(string) string) ([]Item, err
 
 	// The shims.
 	for _, name := range shimNames() {
-		if !oldShim(p.ShimDir, name) {
+		if slices.Contains(p.OwnShims, name) || !oldShim(p.ShimDir, name) {
 			continue
 		}
 		note := "the shim of rigz takes its place"
 		switch name {
 		case "tz":
-			note = "it becomes a shim that runs rigz"
+			note = "it becomes the old name of rigz: a shim that runs rigz"
 		case "tzh":
 			note = "it becomes a shim that runs rigz help"
 		case "pj", "gk", "s-gemini", "sbx-gemini":

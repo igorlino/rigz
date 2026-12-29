@@ -136,6 +136,7 @@ func dispatch(args []string, e env) int {
 		return code
 	}
 	s.notice(e)
+	refreshNames(s)
 	reg, system := s.reg, s.system
 
 	if cmd, ok := reg.Groups[registry.CoreGroup].Commands[args[0]]; ok {

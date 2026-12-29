@@ -28,6 +28,9 @@ mkdir -p "$HOME" "$JUSTZ_SHIM_DIR" "$XDG_CONFIG_HOME/rigz"
 # The shim starts "justz" and the recipes start "rigz": both by name.
 mkdir -p "$tmp/bin"
 ln -s "$RIGZ" "$tmp/bin/rigz"
+# justz gives no shim for a name that another folder of PATH has: the machine of a developer has
+# its own tz there.
+PATH="$(tr ':' '\n' <<<"$PATH" | while IFS= read -r d; do [[ -e "$d/tz" || -e "$d/tzh" ]] || printf '%s\n' "$d"; done | paste -sd: -)"
 export PATH="$JUSTZ_SHIM_DIR:$tmp/bin:$PATH"
 
 mod="$tmp/one/modules/acme-tools"
@@ -169,6 +172,56 @@ if [[ "$out" == *"doctor "*"my-overlay"*"check "*"status "* && "$out" != *"Avail
     ok "9. the justfile for the author of an overlay shows both pages in one style, and runs the commands of rigz"
 else
     bad "9. template" "$(head -n 6 <<<"$out") | ran=${ran:0:80} | grp=${grp:0:80} | one=${one:0:80} | alone=$alone"
+fi
+
+# 10. The old name of rigz. "rigz migrate" leaves tz and tzh as plain scripts where justz is
+# absent; with justz they become a shim of justz on files of rigz, as the name of an overlay is.
+export RIGZ_SHIM_DIR="$JUSTZ_SHIM_DIR"
+plain() {
+    printf '#!/usr/bin/env bash\n# managed by rigz\nexec rigz "$@"\n' > "$JUSTZ_SHIM_DIR/tz"
+    printf '#!/usr/bin/env bash\n# managed by rigz\nexec rigz help "$@"\n' > "$JUSTZ_SHIM_DIR/tzh"
+    chmod +x "$JUSTZ_SHIM_DIR/tz" "$JUSTZ_SHIM_DIR/tzh"
+}
+plain
+before="$("$RIGZ" overlay names -c 2>&1)" && before_rc=0 || before_rc=$?
+out="$("$RIGZ" overlay names 2>&1)" && rc=0 || rc=$?
+after="$("$RIGZ" overlay names -c 2>&1)" && after_rc=0 || after_rc=$?
+if [[ "$before_rc" -eq 1 && "$before" == *"the old name of rigz is not in place"* && "$rc" -eq 0 && "$after_rc" -eq 0 && "$after" == *"the old name of rigz"* \
+    && "$(jq -r '.tz' "$record")" == "" && ! -e "$JUSTZ_SHIM_DIR/tz.rigz-old" ]] && grep -q 'justz --as tz' "$JUSTZ_SHIM_DIR/tz" \
+    && grep -q 'justz --as tzh' "$JUSTZ_SHIM_DIR/tzh" && [[ "$("$RIGZ" migrate -n 2>&1)" == *"Nothing of the old tool"* ]]; then
+    ok "10. the plain scripts of the old name become a shim of justz, and a migration does not take it for a file of the old tool"
+else
+    bad "10. old name" "before=$before_rc rc=$rc after=$after_rc $out | $(cat "$record") | $(cat "$JUSTZ_SHIM_DIR/tz")"
+fi
+
+# 11. The old name then works as it did under the old tool: a bare command name finds its group,
+# the page of a group has the name, a failure keeps the exit code of rigz and just adds no line.
+bare="$(cd "$tmp" && tz git -h 2>&1)" || true
+which="$(tz --which git 2>&1)" || true
+page="$(tz tool 2>&1)" || true
+fail="$(tz doctor no-such-module 2>&1)" && fail_rc=0 || fail_rc=$?
+if [[ "$bare" == *"Usage: rigz tool git"* && "$which" == "tool git" && "$page" == *"Usage: tz tool <command>"* \
+    && "$fail_rc" -eq 2 && "$fail" == *"is not a module"* && "$fail" != *"error: "* ]]; then
+    ok "11. the old name finds a bare command name, shows a group under its name, and passes a failure of rigz on"
+else
+    bad "11. old name in use" "which=$which rc=$fail_rc | ${bare:0:120} | ${page:0:160} | $fail"
+fi
+
+# 12. A name that another project of justz has stays its own, and the plain scripts stay too.
+"$RIGZ" overlay names >/dev/null 2>&1 || true
+justz shim remove tz >/dev/null 2>&1
+rm -f "$record"
+mkdir -p "$tmp/other"
+printf '[doc("Say hi")]\nhi:\n    @echo hi\n' > "$tmp/other/justfile"
+justz shim add "$tmp/other" --name tz --suffix h >/dev/null 2>&1
+rm -f "$JUSTZ_SHIM_DIR/tz" "$JUSTZ_SHIM_DIR/tzh"
+plain
+out="$("$RIGZ" overlay names 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -eq 1 && "$out" == *"belongs to another project of justz"* ]] && grep -q 'exec rigz "\$@"' "$JUSTZ_SHIM_DIR/tz" \
+    && [[ "$(justz shim list --json | jq -r '.shims[] | select(.name == "tz") | .justfile')" -ef "$tmp/other/justfile" ]]; then
+    ok "12. the old name of another project of justz is not taken, and the plain scripts stay"
+else
+    bad "12. old name taken" "rc=$rc $out"
 fi
 
 printf "names tests: %d passed, %d failed\n" "$passed" "$failed"

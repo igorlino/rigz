@@ -387,7 +387,7 @@ var ownCommands = []struct{ name, desc string }{
 // format changes when this package writes other files from the same manifests.
 // It is part of the name of a generated folder, so that a new rigz does not
 // use the files that an older one wrote.
-const format = "gen-3\n"
+const format = "gen-4\n"
 
 // OwnCommand is a command that the binary runs without a manifest.
 type OwnCommand struct{ Name, Desc string }
@@ -416,7 +416,8 @@ func isOwn(commands []command, name string) bool {
 // justz, in the folder of these files, so that it prints the name of the
 // overlay; every other command is rigz itself.
 func ownRecipe(b *bytes.Buffer, c struct{ name, desc string }, opts Options) {
-	fmt.Fprintf(b, "\n[doc(%s)]\n[group(%s)]\n[no-cd]\n", quote(c.desc), quote(registry.CoreGroup))
+	// rigz says what failed; just adds no line of its own to that.
+	fmt.Fprintf(b, "\n[doc(%s)]\n[group(%s)]\n[no-cd]\n[no-exit-message]\n", quote(c.desc), quote(registry.CoreGroup))
 	if c.name == "help" && !opts.Import {
 		fmt.Fprintf(b, "help *args:\n    @cd {{ quote(justfile_directory()) }} && exec justz help \"$@\"\n")
 		return
@@ -449,16 +450,16 @@ func recipe(b *bytes.Buffer, groupName string, c command, opts Options) {
 		if groupName != registry.CoreGroup {
 			words = groupName + " " + c.name
 		}
-		fmt.Fprintf(b, "[no-cd]\n%s *args:\n    @rigz %s \"$@\"\n", c.name, words)
+		fmt.Fprintf(b, "[no-cd]\n[no-exit-message]\n%s *args:\n    @rigz %s \"$@\"\n", c.name, words)
 		return
 	}
 	if c.dir != "" {
 		// A module of an overlay is not below the root: rigz starts its script,
 		// with the checks and the variables of a run.
-		fmt.Fprintf(b, "[no-cd]\n%s *args:\n    @rigz %s %s \"$@\"\n", c.name, groupName, c.name)
+		fmt.Fprintf(b, "[no-cd]\n[no-exit-message]\n%s *args:\n    @rigz %s %s \"$@\"\n", c.name, groupName, c.name)
 		return
 	}
-	fmt.Fprintf(b, "[no-cd]\n%s *args:\n    @bash \"$RIGZ_ROOT/%s/%s/%s.sh\" \"$@\"\n", c.name, registry.ModulesDir, c.module, c.name)
+	fmt.Fprintf(b, "[no-cd]\n[no-exit-message]\n%s *args:\n    @bash \"$RIGZ_ROOT/%s/%s/%s.sh\" \"$@\"\n", c.name, registry.ModulesDir, c.module, c.name)
 }
 
 // Files returns the generated files by path: the justfile, just/<group>.just
@@ -551,7 +552,13 @@ func files(manifests []manifest, root, system string, opts Options) (map[string]
 		b.WriteString(settings(root, opts))
 		// just runs the first recipe of a module for a bare group. That must
 		// never be a command: the page of the group is.
-		fmt.Fprintf(&b, "\n[private]\n[no-cd]\ndefault:\n    @rigz %s\n", g.name)
+		// Under a command name the page is that of justz in the folder of these
+		// files, so that it prints the name.
+		if opts.CLI != "" && !opts.Import {
+			fmt.Fprintf(&b, "\n[private]\n[no-exit-message]\ndefault:\n    @cd {{ quote(justfile_directory()) }} && exec justz help %s\n", g.name)
+		} else {
+			fmt.Fprintf(&b, "\n[private]\n[no-cd]\n[no-exit-message]\ndefault:\n    @rigz %s\n", g.name)
+		}
 		for _, c := range g.commands {
 			recipe(&b, g.name, c, opts)
 		}

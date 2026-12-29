@@ -88,6 +88,8 @@ shell_shims_remove() {
 
 # The names of the old tool: tz runs rigz, and tzh runs rigz help. Only `rigz migrate` writes
 # them, on a machine that had the old tool; setup writes none, and setup -u removes them.
+# These scripts are the form without justz. With justz on the machine, rigz asks it for a shim
+# on files of rigz in their place (rigz overlay names), so that a bare command name works.
 shell_old_names() { printf 'tz\ntzh\n'; }
 
 # Prints the file content of the old name $1.
@@ -124,6 +126,21 @@ shell_old_names_remove() {
             rm -f "$dir/$name"
         fi
     done < <(shell_old_names)
+    shell_old_name_shim_remove
+}
+
+# Removes the old name where it is a shim of justz on the files of rigz: justz takes its own
+# stubs away, and the files and the record of rigz go. A shim of another project stays.
+shell_old_name_shim_remove() {
+    local state="${XDG_STATE_HOME:-$HOME/.local/state}/rigz" owner
+    command -v justz &>/dev/null && command -v jq &>/dev/null || return 0
+    owner="$(justz shim list --json 2>/dev/null | jq -r '.shims[]? | select(.name == "tz") | .justfile' 2>/dev/null || true)"
+    [[ -n "$owner" && "$owner" -ef "$state/names/tz/justfile" ]] || return 0
+    justz shim remove tz >/dev/null 2>&1 || return 0
+    rm -rf "$state/names/tz"
+    if [[ -f "$state/names.json" ]]; then
+        jq 'del(.tz)' "$state/names.json" > "$state/names.json.rigz-new" && mv -f "$state/names.json.rigz-new" "$state/names.json"
+    fi
 }
 
 # Prints the file $1 without the block of rigz.

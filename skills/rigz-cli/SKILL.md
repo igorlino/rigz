@@ -37,7 +37,7 @@ rigz <group> <cmd> -h       # the same for a person
 - Read `rigz help -j <group> <cmd>` before the first use of a command in a session. Do not take a flag from memory or from another command: the same letter means different things in two commands.
 - A command that `rigz help -j` does not list does not exist on this machine. It may belong to the other system (macOS or WSL2) or to an overlay that is not registered. Say so; do not look for a script to run by hand.
 - Never run a script of a module directly, and never read one to learn the flags. A script needs the environment that `rigz` gives it.
-- Always write the full path, `rigz <group> <cmd>`. `tz` is the old name: on a migrated machine it runs `rigz`, but write `rigz`.
+- Always write the full path, `rigz <group> <cmd>`. `tz` is the old name: on a migrated machine it runs `rigz`, and a person may type a bare command name there (`tz git`), but write `rigz` and the full path.
 - Prefix with `rtk` when RTK is active: `rtk rigz doctor`.
 
 ## Flags that mean the same everywhere

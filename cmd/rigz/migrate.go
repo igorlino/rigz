@@ -24,7 +24,8 @@ Usage:
 It copies the configuration and the state of the old tool to the folders of
 rigz, takes the lines of the old tool out of ~/.zshrc and writes the block of
 rigz, and puts the shims of rigz in the place of the old ones. tz and tzh then
-run rigz. It deletes nothing: an old folder stays, and a file that is replaced
+run rigz: as a shim of justz on files of rigz where justz is installed, so that
+a bare command name works as before, and as plain scripts where it is not. It deletes nothing: an old folder stays, and a file that is replaced
 is first copied to the state folder of rigz. A second run changes nothing.
 
 Flags:
@@ -54,7 +55,14 @@ func migratePlaces(e env, state string) migrate.Places {
 	if file := e.getenv("RIGZ_ZSHRC"); file != "" {
 		startup = file
 	}
+	// The old name as a shim that rigz asked justz for is no file of the old
+	// tool, though its text is the same.
+	var ours []string
+	if owner, recorded := loadNames(state)[migrate.OldName]; recorded && owner == "" {
+		ours = []string{migrate.OldName, migrate.OldName + registry.HelpSuffix}
+	}
 	return migrate.Places{
+		OwnShims:  ours,
 		OldConfig: xdg(e.getenv, "XDG_CONFIG_HOME", ".config", migrate.OldName),
 		NewConfig: xdg(e.getenv, "XDG_CONFIG_HOME", ".config", "rigz"),
 		OldState:  xdg(e.getenv, "XDG_STATE_HOME", ".local/state", migrate.OldName),
@@ -172,6 +180,10 @@ func runMigrate(args []string, e env) int {
 			fmt.Fprintf(e.stderr, "rigz: justz did not remove its entry. Run: justz shim remove %s\n", oldListName)
 		}
 	}
+	// With justz on the machine the old name becomes a shim of justz on the
+	// files of rigz, as the command name of an overlay is: a bare command name
+	// and the completion then work as they did.
+	syncNames(e)
 	return migrateReport(e, items, asJSON, false, 0)
 }
 

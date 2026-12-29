@@ -242,6 +242,8 @@ Name it in `cli` of one module:
 - It needs `just` and `justz` on the machine; the bootstrap and `rigz setup` install both.
   The name is a shim of `justz` on files that `rigz` writes in its state folder; nobody edits them, and the justfile of your checkout is never on the `PATH`.
 - `rigz` never takes a name from another program: a file that `justz` did not write, or a shim of another project, stays as it is, and `rigz` says so.
+- `tz`, the old name of `rigz` on a migrated machine, is such a name without an overlay: `rigz overlay names` writes and checks it too.
+  An overlay that asks for `tz` in `cli` has it in its place.
   Of two overlays that ask for one name, the first keeps it.
 - A name is 2 to 24 small letters, digits and dashes, and not `rigz`, `just`, `justz` or `jz`.
   An overlay has one name.

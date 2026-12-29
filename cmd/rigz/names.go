@@ -9,6 +9,7 @@ import (
 
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/gen"
+	"github.com/igorlino/rigz/internal/migrate"
 	"github.com/igorlino/rigz/internal/overlay"
 	"github.com/igorlino/rigz/internal/registry"
 )
@@ -25,16 +26,48 @@ const namesFile = "names.json"
 
 const justzInstall = "brew trust --formula igorlino/tap/justz && brew install igorlino/tap/justz"
 
-// wantedName is the command name that one overlay asks for.
+// wantedName is the command name that one overlay asks for. The old name of
+// rigz (tz, on a machine that had the old tool) is such a name with no overlay.
 type wantedName struct {
 	name, overlay string
+}
+
+// owner says whose name it is, for a message.
+func (w wantedName) owner() string {
+	if w.overlay == "" {
+		return "the old name of rigz"
+	}
+	return "the command name of the overlay " + w.overlay
+}
+
+// oldNameScripts are the scripts that "rigz migrate" writes for the old name
+// where justz is absent: tz runs rigz, and tzh runs rigz help. With justz the
+// old name is a shim of justz, as the name of an overlay is, and these go.
+func oldNameScripts(e env, state string) []string {
+	dir := migratePlaces(e, state).ShimDir
+	var found []string
+	for _, name := range []string{migrate.OldName, migrate.OldName + registry.HelpSuffix} {
+		if file := filepath.Join(dir, name); rigzShim(file) {
+			found = append(found, file)
+		}
+	}
+	return found
+}
+
+// oldNameWanted reports whether this machine has the old name: rigz recorded
+// its shim, or the scripts of a migration are there.
+func oldNameWanted(e env, state string) bool {
+	if owner, recorded := loadNames(state)[migrate.OldName]; recorded && owner == "" {
+		return true
+	}
+	return rigzShim(filepath.Join(migratePlaces(e, state).ShimDir, migrate.OldName))
 }
 
 // wantedNames lists the names of the overlays in use, in the order of their
 // registration, and what there is to say about a name that is not given. The
 // name of an overlay is the approved one; that of an overlay of its author is
 // read from its folder, which has no approval.
-func wantedNames(s *session) (names []wantedName, notes []string) {
+func wantedNames(e env, s *session) (names []wantedName, notes []string) {
 	owner := map[string]string{}
 	for _, o := range s.overlays {
 		if o.Reason != "" {
@@ -61,6 +94,10 @@ func wantedNames(s *session) (names []wantedName, notes []string) {
 		}
 		owner[name] = o.Name
 		names = append(names, wantedName{name, o.Name})
+	}
+	// An overlay that asks for the old name has it; else it is the name of rigz.
+	if _, taken := owner[migrate.OldName]; !taken && oldNameWanted(e, s.state) {
+		names = append(names, wantedName{migrate.OldName, ""})
 	}
 	return names, notes
 }
@@ -126,7 +163,7 @@ func samePath(a, b string) bool {
 // file that it did not write, and rigz does not ask it to replace a shim of
 // another project.
 func overlayNames(e env, s *session, check bool) int {
-	wanted, notes := wantedNames(s)
+	wanted, notes := wantedNames(e, s)
 	for _, note := range notes {
 		fmt.Fprintf(e.stderr, "rigz: %s\n", note)
 	}
@@ -138,6 +175,13 @@ func overlayNames(e env, s *session, check bool) int {
 		return exit.OK
 	}
 	justz, err := e.lookPath("justz")
+	if err != nil && len(mine) == 0 && len(wanted) == 1 && wanted[0].overlay == "" {
+		// The scripts of the migration run rigz without justz.
+		if check {
+			fmt.Fprintf(e.stdout, "  ✅  %-12s the old name of rigz, as a plain script: justz is not installed\n", wanted[0].name)
+		}
+		return exit.OK
+	}
 	if err != nil {
 		fmt.Fprintf(e.stderr, "rigz: a command name of an overlay needs justz, which is not on PATH. Install it: %s\n", justzInstall)
 		return exit.Failed
@@ -163,19 +207,19 @@ func overlayNames(e env, s *session, check bool) int {
 			_, statErr := os.Stat(justfile)
 			switch {
 			case have[w.name] != "" && !registered:
-				fmt.Fprintf(e.stdout, "  ⚠️  %-12s the name belongs to another project of justz (%s); the overlay %s cannot have it\n", w.name, have[w.name], w.overlay)
+				fmt.Fprintf(e.stdout, "  ⚠️  %-12s the name belongs to another project of justz (%s); it cannot be %s\n", w.name, have[w.name], w.owner())
 				taken = true
 			case !registered || statErr != nil:
-				fmt.Fprintf(e.stdout, "  ❌  %-12s the command name of the overlay %s is not in place (run: rigz overlay names)\n", w.name, w.overlay)
+				fmt.Fprintf(e.stdout, "  ❌  %-12s %s is not in place (run: rigz overlay names)\n", w.name, w.owner())
 				failed = true
 			default:
-				fmt.Fprintf(e.stdout, "  ✅  %-12s the command name of the overlay %s\n", w.name, w.overlay)
+				fmt.Fprintf(e.stdout, "  ✅  %-12s %s\n", w.name, w.owner())
 				keep[w.name] = w.overlay
 			}
 			continue
 		}
 		if have[w.name] != "" && !registered {
-			fmt.Fprintf(e.stderr, "rigz: the command name %s belongs to another project of justz (%s); the overlay %s does not get it.\n", w.name, have[w.name], w.overlay)
+			fmt.Fprintf(e.stderr, "rigz: the command name %s belongs to another project of justz (%s); it does not become %s.\n", w.name, have[w.name], w.owner())
 			failed = true
 			continue
 		}
@@ -187,15 +231,35 @@ func overlayNames(e env, s *session, check bool) int {
 		}
 		if !registered {
 			// No --replace and no --force: a name that another program has stays its own.
+			// justz writes over no file of another program. The scripts of the
+			// old name are files of rigz: they step aside, and come back when
+			// justz gives no shim.
+			var aside []string
+			if w.overlay == "" {
+				aside = oldNameScripts(e, s.state)
+				for _, file := range aside {
+					_ = os.Rename(file, file+".rigz-old")
+				}
+			}
 			out, code, err := e.runCapture([]string{justz, "shim", "add", dir, "--name", w.name, "--suffix", registry.HelpSuffix}, e.environ())
 			if err != nil || code != 0 {
-				fmt.Fprintf(e.stderr, "rigz: the overlay %s does not get the command name %s:\n%s", w.overlay, w.name, indent(string(out)))
+				for _, file := range aside {
+					_ = os.Rename(file+".rigz-old", file)
+				}
+				if w.overlay == "" {
+					fmt.Fprintf(e.stderr, "rigz: %s stays a plain script; justz gives no shim for it:\n%s", w.name, indent(string(out)))
+				} else {
+					fmt.Fprintf(e.stderr, "rigz: the overlay %s does not get the command name %s:\n%s", w.overlay, w.name, indent(string(out)))
+				}
 				failed = true
 				continue
 			}
-			fmt.Fprintf(e.stdout, "  ✅  %-12s is a command now: the overlay %s (help: %s help, or %s%s <command>)\n", w.name, w.overlay, w.name, w.name, registry.HelpSuffix)
+			for _, file := range aside {
+				_ = os.Remove(file + ".rigz-old")
+			}
+			fmt.Fprintf(e.stdout, "  ✅  %-12s is a command now: %s (help: %s help, or %s%s <command>)\n", w.name, w.owner(), w.name, w.name, registry.HelpSuffix)
 		} else {
-			fmt.Fprintf(e.stdout, "  ✅  %-12s the command name of the overlay %s is up to date\n", w.name, w.overlay)
+			fmt.Fprintf(e.stdout, "  ✅  %-12s %s is up to date\n", w.name, w.owner())
 		}
 		keep[w.name] = w.overlay
 	}
@@ -301,10 +365,31 @@ func syncNames(e env) {
 	if s == nil {
 		return
 	}
-	if wanted, _ := wantedNames(s); len(wanted) == 0 && len(loadNames(s.state)) == 0 {
+	if wanted, _ := wantedNames(e, s); len(wanted) == 0 && len(loadNames(s.state)) == 0 {
 		return
 	}
 	if overlayNames(e, s, false) != exit.OK {
 		fmt.Fprintln(e.stderr, "rigz: the command names are not all in place; try again with: rigz overlay names")
+	}
+}
+
+// refreshNames keeps the files of every command name in step with the
+// manifests. A run of rigz does it, because the files hold the list of the
+// commands: after an upgrade of rigz or a change of a module, a name would
+// else not know a new command until the next setup. A failure is not one of
+// the run.
+func refreshNames(s *session) {
+	names := loadNames(s.state)
+	if len(names) == 0 {
+		return
+	}
+	skip := map[string]bool{}
+	for _, m := range s.modules {
+		if m.Source != registry.CoreSource && !m.Enabled {
+			skip[m.Dir] = true
+		}
+	}
+	for name := range names {
+		_, _ = gen.EnsureNamed(s.dir, s.state, s.system, s.roots[1:], skip, name)
 	}
 }

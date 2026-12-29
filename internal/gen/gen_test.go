@@ -68,9 +68,9 @@ func TestFilesOfOneSystem(t *testing.T) {
 		`export RIGZ_ROOT := "` + dir + `"`,
 		`[doc("Set up \"this\" machine")]`,
 		`[group("core")]`,
-		"[no-cd]\nsetup *args:\n    @bash \"$RIGZ_ROOT/modules/core/setup.sh\" \"$@\"\n",
+		"[no-cd]\n[no-exit-message]\nsetup *args:\n    @bash \"$RIGZ_ROOT/modules/core/setup.sh\" \"$@\"\n",
 		// The binary runs a builtin command itself, so its recipe starts rigz.
-		"[no-cd]\ndoctor *args:\n    @rigz doctor \"$@\"\n",
+		"[no-cd]\n[no-exit-message]\ndoctor *args:\n    @rigz doctor \"$@\"\n",
 		`mod tool "just/tool.just"`,
 	} {
 		if !strings.Contains(main, want) {
@@ -84,10 +84,10 @@ func TestFilesOfOneSystem(t *testing.T) {
 	for _, want := range []string{
 		"set positional-arguments",
 		"export RIGZ_LIB := ",
-		"[doc(\"git helper\")]\n[no-cd]\ngit *args:\n    @bash \"$RIGZ_ROOT/modules/tool-git/git.sh\" \"$@\"\n",
-		"[doc(\"code on mac\")]\n[no-cd]\nvscode *args:\n    @bash \"$RIGZ_ROOT/modules/tool-wsl/vscode.sh\" \"$@\"\n",
+		"[doc(\"git helper\")]\n[no-cd]\n[no-exit-message]\ngit *args:\n    @bash \"$RIGZ_ROOT/modules/tool-git/git.sh\" \"$@\"\n",
+		"[doc(\"code on mac\")]\n[no-cd]\n[no-exit-message]\nvscode *args:\n    @bash \"$RIGZ_ROOT/modules/tool-wsl/vscode.sh\" \"$@\"\n",
 		// A builtin command of a group: the recipe names the group and the command.
-		"[doc(\"list the tools\")]\n[no-cd]\nlist *args:\n    @rigz tool list \"$@\"\n",
+		"[doc(\"list the tools\")]\n[no-cd]\n[no-exit-message]\nlist *args:\n    @rigz tool list \"$@\"\n",
 	} {
 		if !strings.Contains(tool, want) {
 			t.Errorf("tool.just lacks %q:\n%s", want, tool)

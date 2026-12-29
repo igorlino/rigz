@@ -33,6 +33,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - A bare `rigz`, and a group without a command (`rigz ai`), show the page of the help, as `justz` presents it, when `justz` is on the machine.
   `rigz -h` prints the usage as before.
+- On a migrated machine with `justz`, the old names `tz` and `tzh` are a shim of `justz` on files of `rigz`, as the command name of an overlay is, and no longer plain scripts.
+  A bare command name works again (`tz git` is `tz tool git`), `tz --which <name>` shows what runs, and the pages say `tz`.
+  `rigz migrate`, `rigz setup core` and `rigz overlay names` write the shim; `rigz doctor` names plain scripts that are still there, and `rigz doctor --fix core` replaces them.
+  Without `justz` the plain scripts stay.
+- A command that fails under a command name, or through `just` in the folder of an overlay, no longer gets a second error line from `just`.
+- A group without a command under a command name (`acme ai`) shows the page with that name.
+- `rigz` keeps the files of a command name in step with the modules on every run, so a name knows a new command after an upgrade.
 - The core check no longer asks for Go or for a git client of `gik`: `rigz setup core` installs neither, so each is a note.
 
 ### Fixed

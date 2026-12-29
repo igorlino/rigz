@@ -25,6 +25,20 @@ export HOME="$tmp/home" RIGZ_NONINTERACTIVE=1
 # justz, when the machine has it, reads and writes below the folder of the test only.
 export JUSTZ_SHIM_DIR="$tmp/home/.local/bin" JUSTZ_CONFIG_DIR="$tmp/justz-config"
 unset RIGZ_SHIM_DIR RIGZ_ZSHRC
+# justz gives no shim for a name that another folder of PATH has: the machine of a developer has
+# its own tz there.
+PATH="$(tr ':' '\n' <<<"$PATH" | while IFS= read -r d; do [[ -e "$d/tz" || -e "$d/tzh" ]] || printf '%s\n' "$d"; done | paste -sd: -)"
+export PATH
+# With justz the old name becomes a shim of justz on files of rigz; without it, a plain script.
+with_justz=0
+command -v justz >/dev/null 2>&1 && with_justz=1
+old_name_ok() {
+    if [[ "$with_justz" == 1 ]]; then
+        grep -q 'exec justz --as tz "\$@"' "$1/tz" && grep -q 'justz --as tzh' "$1/tzh" && [[ "$(jq -r 'has("tz")' "$2/rigz/names.json")" == true ]]
+    else
+        grep -q 'exec rigz "\$@"' "$1/tz" && grep -q 'exec rigz help "\$@"' "$1/tzh"
+    fi
+}
 cfg="$XDG_CONFIG_HOME" state="$XDG_STATE_HOME" bin="$HOME/.local/bin" old="/old/checkout"
 mkdir -p "$bin" "$cfg/tz" "$state/tz/phone" "$state/tz/other" "$XDG_CACHE_HOME/tz" "$HOME/.agents/skills/tz-cli"
 
@@ -124,11 +138,11 @@ if [[ "$zshrc" == *"export EDITOR=vim"* && "$zshrc" == *"# eza aliases (managed 
 else
     bad "6. startup file" "$zshrc"
 fi
-if [[ "$(cat "$bin/tz")" == *"# managed by rigz"*'exec rigz "$@"'* && "$(cat "$bin/s-claude")" == *'exec rigz ai claude -r -s seatbelt "$@"'* \
+if old_name_ok "$bin" "$state" && [[ "$(cat "$bin/s-claude")" == *'exec rigz ai claude -r -s seatbelt "$@"'* \
     && "$(cat "$bin/sbx-antigravity")" == *'exec rigz ai agy -r -s sbx "$@"'* && ! -L "$bin/sbx-antigravity" && ! -e "$bin/s-gemini" \
     && "$(cat "$bin/s-codex")" == *"my own codex wrapper"* && "$(cat "$bin/gk")" == *"my own gk"* && "$out" == *"s-codex was not written by rigz, so it is kept"* \
-    && "$(cat "$kept/tz")" == *"justz --as tz"* && "$(cat "$kept/s-gemini")" == *"gemini.sh"* && -L "$kept/sbx-antigravity" && "$(cat "$bin/tzh")" == *'exec rigz help "$@"'* && "$out" == *"Move it, then run: rigz setup core ai-launchers"* ]]; then
-    ok "7. the old shims are kept and replaced by those of rigz, tz runs rigz, and a file of the person stays"
+    && "$(cat "$kept/tz")" == *"justz --as tz"* && "$(cat "$kept/s-gemini")" == *"gemini.sh"* && -L "$kept/sbx-antigravity" && "$out" == *"Move it, then run: rigz setup core ai-launchers"* ]]; then
+    ok "7. the old shims are kept and replaced by those of rigz, tz is the old name of rigz, and a file of the person stays"
 else
     bad "7. shims" "$(ls -la "$bin" "$kept" 2>&1) | $out"
 fi
@@ -144,7 +158,7 @@ fi
 
 # 6. The uninstall of rigz takes the old names away again.
 bash -c 'source "$RIGZ_LIB/shell-setup.sh"; shell_shims_remove'
-if [[ ! -e "$bin/tz" && ! -e "$bin/s-claude" && -f "$bin/s-codex" && -f "$bin/gk" ]]; then
+if [[ ! -e "$bin/tz" && ! -e "$bin/tzh" && ! -d "$state/rigz/names/tz" && ! -e "$bin/s-claude" && -f "$bin/s-codex" && -f "$bin/gk" ]]; then
     ok "9. the removal of the shims of rigz removes tz too, and no file of the person"
 else
     bad "9. removal" "$(ls "$bin")"
@@ -160,32 +174,45 @@ fi
 out="$("$RIGZ" migrate -n 2>&1)"
 [[ "$out" != *"tz-cli"* ]] && ok "11. migrate no longer names the old skill" || bad "11. old skill still named" "$out"
 
-# 12. The old tool registered its name with justz. After the migration the shim files are those
-# of rigz, so the entry of justz goes too; justz takes away no file that it did not write. A
-# machine that migrated before this step existed gets it on the next run.
+# 12. The old tool registered its name with justz. The migration takes that entry away, and the
+# old name becomes a shim of justz on the files of rigz: a bare command name works as it did. A
+# second run finds nothing, though the shim has the text of the old one. A machine that migrated
+# while the old name was a plain script gets the same on the next run.
 if command -v justz >/dev/null 2>&1 && command -v just >/dev/null 2>&1; then
     j="$tmp/j"
-    mkdir -p "$j/home/.local/bin" "$j/old" "$j/cfg" "$j/state" "$j/cache"
+    mkdir -p "$j/home/.local/bin" "$j/old" "$j/cfg" "$j/state" "$j/cache" "$j/bin"
+    ln -s "$RIGZ" "$j/bin/rigz"
     printf '[doc("Say hi")]\nhi:\n    @echo hi\n' > "$j/old/justfile"
     (
         export HOME="$j/home" XDG_CONFIG_HOME="$j/cfg" XDG_STATE_HOME="$j/state" XDG_CACHE_HOME="$j/cache"
         export JUSTZ_SHIM_DIR="$j/home/.local/bin" JUSTZ_CONFIG_DIR="$j/cfg/justz"
+        export PATH="$JUSTZ_SHIM_DIR:$j/bin:$PATH"
+        mine="$j/state/rigz/names/tz/justfile"
+        owner() { justz shim list --json | jq -r '.shims[] | select(.name == "tz") | .justfile'; }
         justz shim add "$j/old" --name tz --suffix h >/dev/null 2>&1
         plan="$("$RIGZ" migrate -n 2>&1)" || true
         "$RIGZ" migrate -y >/dev/null 2>&1 && rc=0 || rc=$?
-        left="$(justz shim list --json | jq -r '.shims | length')"
+        first="$(owner)"
         again="$("$RIGZ" migrate -n 2>&1)" || true
-        # The machine that migrated before: the entry is back, and the shims are those of rigz.
+        bare="$(cd "$j" && tz git -h 2>&1)" || true
+        which="$(tz --which git 2>&1)" || true
+        # The machine that migrated before: plain scripts, and the entry of the old tool.
+        justz shim remove tz >/dev/null 2>&1
+        rm -f "$j/state/rigz/names.json"
+        printf '#!/usr/bin/env bash\n# managed by rigz\nexec rigz "$@"\n' > "$JUSTZ_SHIM_DIR/tz"
+        printf '#!/usr/bin/env bash\n# managed by rigz\nexec rigz help "$@"\n' > "$JUSTZ_SHIM_DIR/tzh"
+        chmod +x "$JUSTZ_SHIM_DIR/tz" "$JUSTZ_SHIM_DIR/tzh"
         jq -n --arg f "$j/old/justfile" '{shims: [{name: "tz", justfile: $f, suffix: "h"}]}' > "$JUSTZ_CONFIG_DIR/shims.json"
         "$RIGZ" migrate -y >/dev/null 2>&1 && late_rc=0 || late_rc=$?
-        late="$(justz shim list --json | jq -r '.shims | length')"
-        if [[ "$rc" -eq 0 && "$plan" == *"shim list of justz"*"justz shim remove tz"* && "$left" == 0 && "$again" == *"Nothing"* \
-            && "$late_rc" -eq 0 && "$late" == 0 ]] && grep -q 'exec rigz "\$@"' "$HOME/.local/bin/tz" && grep -q 'exec rigz help' "$HOME/.local/bin/tzh"; then
+        late="$(owner)"
+        if [[ "$rc" -eq 0 && "$plan" == *"shim list of justz"*"justz shim remove tz"* && "$first" -ef "$mine" && "$again" == *"Nothing"* \
+            && "$bare" == *"Usage: rigz tool git"* && "$which" == "tool git" \
+            && "$late_rc" -eq 0 && "$late" -ef "$mine" && ! -e "$JUSTZ_SHIM_DIR/tz.rigz-old" ]] && grep -q 'justz --as tz' "$JUSTZ_SHIM_DIR/tz"; then
             exit 0
         fi
-        echo "rc=$rc left=$left late=$late_rc/$late | $plan | $again" >&2
+        echo "rc=$rc first=$first late=$late_rc/$late which=$which | $plan | $again | ${bare:0:200}" >&2
         exit 1
-    ) && ok "12. the entry of the old tool in the list of justz goes, also on a machine that migrated before; the shims of rigz stay" \
+    ) && ok "12. the entry of the old tool in the list of justz goes, and tz becomes a shim of justz on the files of rigz, also on a machine that migrated before" \
         || bad "12. the entry of justz" "see above"
 else
     echo "  ⏭ 12. the entry of the old tool in the list of justz (skipped, needs just and justz)"

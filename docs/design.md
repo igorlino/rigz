@@ -70,7 +70,8 @@ rigz <group> <cmd>
 - `just` and `justz` run behind it.
   A command runs a script by default, or a recipe when the module supplies one, so the runner can change later without a change for users.
 - `rigz` writes one merged `commands.json` and one generated justfile per group, then hands help, bare command names and completion to `justz`.
-- `tz` stays as an alias on a migrated machine.
+- `tz` stays as the old name on a migrated machine: a shim of `justz` on files that `rigz` writes, as the command name of an overlay is.
+  Without `justz` it is a plain script that runs `rigz`.
 
 ### What is written in Go
 
