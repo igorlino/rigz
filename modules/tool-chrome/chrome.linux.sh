@@ -21,7 +21,9 @@ ROOT="$RIGZ_ROOT"
 source "$RIGZ_LIB/common.sh"
 ensure_brew_in_path
 
-EXT_DB="${CHROME_EXT_JSON_PATH:-${CHROME_EXT_JSON:-$ROOT/modules/tool-chrome/data/chrome-extensions.json}}"
+# shellcheck source=lib/lists.sh
+source "$RIGZ_LIB/lists.sh"
+EXT_DB="${CHROME_EXT_JSON_PATH:-${CHROME_EXT_JSON:-$(rigz_list "$ROOT/modules/tool-chrome/data/chrome-extensions.json")}}"
 # The entry of this command in the manifest of its module.
 COMMANDS_JSON="${COMMANDS_JSON_PATH:-$ROOT/modules/tool-chrome/module.json}"
 CHROME_APP_DIR="${APPLICATIONS_DIR:-${WINDOWS_APPS_DIR:-/mnt/c/Program Files}}"

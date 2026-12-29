@@ -1,6 +1,12 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "ai-mcp",
+  "lists": [
+    {
+      "file": "mcp.json",
+      "at": "bundles"
+    }
+  ],
   "requires": [
     "ai-skills"
   ],

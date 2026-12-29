@@ -17,7 +17,9 @@ source "$RIGZ_LIB/require-bash.sh"
 #   - Structured JSON output for coding agents (--json)
 
 ROOT="$RIGZ_ROOT"
-EXT_DB="${CHROME_EXT_JSON_PATH:-${CHROME_EXT_JSON:-$ROOT/modules/tool-chrome/data/chrome-extensions.json}}"
+# shellcheck source=lib/lists.sh
+source "$RIGZ_LIB/lists.sh"
+EXT_DB="${CHROME_EXT_JSON_PATH:-${CHROME_EXT_JSON:-$(rigz_list "$ROOT/modules/tool-chrome/data/chrome-extensions.json")}}"
 # The entry of this command in the manifest of its module.
 COMMANDS_JSON="${COMMANDS_JSON_PATH:-$ROOT/modules/tool-chrome/module.json}"
 CHROME_DATA_DIR="${CHROME_DATA_DIR:-$HOME/Library/Application Support/Google/Chrome}"

@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- An overlay changes every curated list, not only the apps: the VS Code extensions, the Chrome extensions, the MCP bundles, the external skills and the Brewfile.
+  A module of the overlay names the owner in `uses` and has a file of the same name in its `data/`, with entries to add or to put in the place of one, and keys to leave out.
 - CI scans every commit for a secret with gitleaks, pinned by version and `sha256`; `just secrets-check` does the same on a machine.
 
 ### Changed

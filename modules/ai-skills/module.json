@@ -1,6 +1,13 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "ai-skills",
+  "lists": [
+    {
+      "file": "external-skills.json",
+      "at": "skills",
+      "key": "name"
+    }
+  ],
   "timeout": {
     "check": 60
   },

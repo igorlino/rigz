@@ -92,6 +92,7 @@ func loadModules(dir, system string, skipped []string, overlays []overlayState) 
 		faults[folder] = reason
 	}
 	modules, err := module.Load(all, system, skipped, faults)
+	registerLists(modules)
 	return reg, modules, roots, err
 }
 
@@ -150,7 +151,8 @@ func (s *session) enabled() []string {
 // scriptEnv is the environment of an entry script or a hook of the module.
 func (s *session) scriptEnv(e env, m module.Module) []string {
 	out := engine.ScriptEnv(e.environ(), s.dir, e.self, m, filepath.Join(s.state, "modules", m.ID), s.enabled())
-	return append(out, engine.ModuleVars(s.modules)...)
+	out = append(out, engine.ModuleVars(s.modules)...)
+	return append(out, s.listVars(e, m))
 }
 
 // notice says that the modules of a checkout run. A checkout is not checked

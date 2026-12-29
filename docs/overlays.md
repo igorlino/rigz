@@ -61,14 +61,48 @@ my-overlay/
 | --- | --- |
 | A new command | A module with a group and `<command>.sh` |
 | A step in `rigz setup`, `rigz doctor` or `rigz update` | A hook in `hooks/` of a module |
-| More apps, or fewer, or other fields of one | `data/apps.<system>.json` in a module that names `apps` in `uses`; entries match by id |
-| Other VS Code extensions, Chrome extensions, Brewfile lines, MCP bundles or external skills | Not yet: these lists are not open to an overlay. Until they are, a person allows one VS Code extension for a time with `rigz tool vscode -t`, and an overlay installs what it needs in a hook of its own |
+| More apps, or fewer, or other fields of one | `data/apps.<system>.json` in a module that names `apps` in `uses`: `{"apps": [...], "skip": [...]}`, entries match by `key` |
+| Other VS Code extensions, Chrome extensions, MCP bundles or external skills | A file of the same name as the list, in `data/` of a module that names the owner in `uses`; see "Data lists" below |
+| More lines in the Brewfile | `data/Brewfile.<system>` in a module that names `apps` in `uses`; plain lines only |
 | Another way to start an agent, another sandbox kit, the git host of the fleet scan, the credential files of a private registry | The file `ext/<point>.sh` of a module that names the point in `extends` |
 | Another version of a whole module of `rigz` | A module with the id of that module in `provides`; the person disables the one of `rigz` |
 
 An overlay cannot change a script of `rigz`, and it cannot add an extension point.
 When no point fits, ask for one in `rigz` with the case that needs it.
 A point is added for a real need, and it must make sense without the name of your company.
+
+## Data lists
+
+The lists of `rigz` are a base.
+The apps and the extensions of one person are never those of another, so an overlay changes a list without a copy of it.
+
+| List | Owner to name in `uses` | File in `data/` of your module | Key of an entry |
+| --- | --- | --- | --- |
+| VS Code extensions | `tool-vscode` | `vscode-extensions.<system>.json` | `key` |
+| Chrome extensions | `tool-chrome` | `chrome-extensions.json` | `key` |
+| MCP bundles | `ai-mcp` | `mcp.json` | The name of the bundle |
+| External skills | `ai-skills` | `external-skills.json` | `name` |
+| Brewfile | `apps` | `Brewfile.<system>` | None: lines |
+
+```json
+{
+  "entries": [
+    { "key": "my-extension", "id": "publisher.my-extension", "category": "lang", "description": "Why I want it" }
+  ],
+  "skip": ["an-entry-of-rigz-that-i-do-not-want"]
+}
+```
+
+- An entry with the key of an entry of the list takes its place, whole; any other entry is added.
+  An entry has the fields that the list of `rigz` has.
+- `skip` names keys of the list; a key that the list does not have is a fault.
+- For the MCP bundles `entries` is an object, with the name of each bundle as its member.
+- A Brewfile of an overlay holds plain lines only, such as `brew "name"` or `cask "name"`.
+  A Brewfile is code, so a line with anything else leaves the whole file out.
+- A file with a fault is left out as a whole, with a line that says why, and the list of `rigz` is used.
+- Of two overlays that bring the same key, the first keeps it, and `rigz` says so.
+- `rigz module check` reads these files, and `rigz overlay add` names each list that an overlay changes.
+  A list that an overlay did not change before needs a new approval.
 
 ## Values, settings and secrets
 

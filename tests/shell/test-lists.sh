@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2015  # "cond && ok || bad": ok always succeeds
+# The data lists of rigz with two overlays, through the real binary: a module of an overlay that
+# names the owner of a list in "uses" and has a file of the same name in its data folder adds
+# entries, leaves entries out, and puts its own in the place of one. The scripts of the owner
+# then read the changed list. An overlay never changes what another overlay brought.
+set -euo pipefail
+
+ROOT="${RIGZ_ROOT:?run this test with: just sh-test}"
+export RIGZ_ROOT="$ROOT" RIGZ_LIB="$ROOT/lib"
+passed=0
+failed=0
+ok() { passed=$((passed + 1)); printf "  ✔ %s\n" "$1"; }
+bad() { failed=$((failed + 1)); printf "  ✖ %s\n    %s\n" "$1" "${2:-}" >&2; }
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+# shellcheck source=tests/shell/rigz-bin.sh
+source "$ROOT/tests/shell/rigz-bin.sh"
+rigz_test_bin "$tmp"
+# shellcheck source=lib/platform.sh
+source "$ROOT/lib/platform.sh"
+system="$(platform_os)"
+export HOME="$tmp/home"
+mkdir -p "$HOME"
+lists="$XDG_STATE_HOME/rigz/lists"
+
+# Two overlays, one module each, with a file for every list.
+one="$tmp/one/modules/one-picks/data" two="$tmp/two/modules/two-picks/data"
+mkdir -p "$one" "$two"
+manifest() { jq -n --arg id "$1" '{id: $id, uses: ["tool-vscode", "tool-chrome", "ai-mcp", "ai-skills", "apps"]}'; }
+manifest one-picks > "$tmp/one/modules/one-picks/module.json"
+manifest two-picks > "$tmp/two/modules/two-picks/module.json"
+vs="vscode-extensions.$system.json"
+first_vs="$(jq -r '.[0].key' "$ROOT/modules/tool-vscode/data/$vs")"
+second_vs="$(jq -r '.[1].key' "$ROOT/modules/tool-vscode/data/$vs")"
+first_chrome="$(jq -r '.[0].key' "$ROOT/modules/tool-chrome/data/chrome-extensions.json")"
+first_skill="$(jq -r '.skills[0].name' "$ROOT/modules/ai-skills/data/external-skills.json")"
+first_bundle="$(jq -r '.bundles | keys[0]' "$ROOT/modules/ai-mcp/data/mcp.json")"
+
+jq -n --arg skip "$first_vs" --arg over "$second_vs" '{skip: [$skip], entries: [
+    {key: $over, id: "mine.changed", category: "ai", description: "The entry of rigz, changed"},
+    {key: "one-ext", id: "one.ext", category: "lang", description: "An extension of the first overlay"}]}' > "$one/$vs"
+jq -n --arg over "$second_vs" '{skip: [$over], entries: [
+    {key: "one-ext", id: "two.wants-it-too", category: "lang", description: "The same key again"},
+    {key: "two-ext", id: "two.ext", category: "lang", description: "An extension of the second overlay"}]}' > "$two/$vs"
+jq -n --arg skip "$first_chrome" '{skip: [$skip], entries: [{key: "one-chrome", id: "abcdefghijklmnopabcdefghijklmnop",
+    category: "dev", recommended: false, description: "An extension of the first overlay"}]}' > "$one/chrome-extensions.json"
+jq -n '{entries: [{name: "one-skill", repo: "example/skills"}]}' > "$one/external-skills.json"
+jq -n --arg skip "$first_skill" '{skip: [$skip]}' > "$two/external-skills.json"
+jq -n --arg b "$first_bundle" --slurpfile m "$ROOT/modules/ai-mcp/data/mcp.json" \
+    '{entries: {"one-bundle": ($m[0].bundles[$b] + {description: "A bundle of the first overlay"})}}' > "$one/mcp.json"
+printf '# the picks of the first overlay\nbrew "one-formula"\ncask "one-cask", args: ["no-quarantine"]\n' > "$one/Brewfile.$system"
+printf 'brew "two-formula"; system "touch %s/owned"\n' "$tmp" > "$two/Brewfile.$system"
+
+mkdir -p "$XDG_CONFIG_HOME/rigz"
+jq -n --arg a "$tmp/one" --arg b "$tmp/two" '{schema: 1, overlays: [
+    {name: "one", path: $a, origin: $a, dev: true, approved: {}},
+    {name: "two", path: $b, origin: $b, dev: true, approved: {}}]}' > "$XDG_CONFIG_HOME/rigz/overlays.json"
+
+# 1. VS Code: add, skip, override, and the clash of two overlays.
+err="$("$RIGZ" tool vscode -h 2>&1 >/dev/null)" || true
+got="$(jq -r 'map(.key + "=" + .id) | join(" ")' "$lists/tool-vscode/$vs" 2>/dev/null || true)"
+if [[ " $got " != *" $first_vs="* && " $got " == *" $second_vs=mine.changed "* && " $got " == *" one-ext=one.ext "* \
+    && " $got " == *" two-ext=two.ext "* && "$err" == *"\"one-ext\" comes from one/one-picks already"* \
+    && "$err" == *"\"$second_vs\" comes from one/one-picks already"* \
+    && "$(jq length "$lists/tool-vscode/$vs")" == "$(($(jq length "$ROOT/modules/tool-vscode/data/$vs") + 1))" ]]; then
+    ok "1. VS Code extensions: an overlay adds, leaves out and changes an entry; the second overlay cannot change what the first brought"
+else
+    bad "1. vscode list" "got: ${got:0:300} | err: $err"
+fi
+
+# 2. The script of the owner reads the changed list; a script of another module does not get it.
+mkdir -p "$tmp/bin"
+printf '#!/bin/bash\nexit 0\n' > "$tmp/bin/code"
+chmod +x "$tmp/bin/code"
+out="$(PATH="$tmp/bin:$PATH" "$RIGZ" tool vscode -l 2>/dev/null)" || true
+if [[ "$out" == *"one.ext"* && "$out" == *"two.ext"* && "$out" == *"mine.changed"* && "$out" != *"two.wants-it-too"* ]]; then
+    ok "2. rigz tool vscode -l lists the extensions of the overlays"
+else
+    bad "2. vscode -l" "${out:0:600}"
+fi
+
+# 3. Chrome, the external skills and the MCP bundles.
+"$RIGZ" tool chrome -h >/dev/null 2>&1 || true
+"$RIGZ" ai skills -h >/dev/null 2>&1 || true
+"$RIGZ" ai mcp -h >/dev/null 2>&1 || true
+chrome_keys="$(jq -r 'map(.key) | join(" ")' "$lists/tool-chrome/chrome-extensions.json" 2>/dev/null || true)"
+skill_names="$(jq -r '.skills | map(.name) | join(" ")' "$lists/ai-skills/external-skills.json" 2>/dev/null || true)"
+bundles="$(jq -r '.bundles | keys | join(" ")' "$lists/ai-mcp/mcp.json" 2>/dev/null || true)"
+if [[ " $chrome_keys " == *" one-chrome "* && " $chrome_keys " != *" $first_chrome "* \
+    && " $skill_names " == *" one-skill "* && " $skill_names " != *" $first_skill "* \
+    && " $bundles " == *" one-bundle "* && " $bundles " == *" $first_bundle "* \
+    && "$(jq -r '.addMcp | type' "$lists/ai-mcp/mcp.json")" == object ]]; then
+    ok "3. Chrome extensions, external skills and MCP bundles take the entries of the overlays, and the rest of each file stays"
+else
+    bad "3. other lists" "chrome: $chrome_keys | skills: $skill_names | bundles: $bundles"
+fi
+out="$("$RIGZ" ai skills -l 2>/dev/null)" || true
+mcp_out="$("$RIGZ" ai mcp 2>/dev/null)" || true
+if [[ "$out" == *"one-skill"* && "$out" != *"$first_skill"* && "$mcp_out" == *"one-bundle"* ]]; then
+    ok "4. rigz ai skills -l and rigz ai mcp read the changed lists"
+else
+    bad "4. skills and mcp read the lists" "skills: ${out:0:300} | mcp: ${mcp_out:0:300}"
+fi
+
+# 4. The Brewfile: plain lines are added, and a file with code in it is left out whole.
+err="$("$RIGZ" apps list 2>&1 >/dev/null)" || true
+brewfile="$(cat "$lists/apps/Brewfile.$system" 2>/dev/null || true)"
+if [[ "$brewfile" == *"$(head -n 1 "$ROOT/modules/apps/data/Brewfile.$system")"* && "$brewfile" == *"# From the overlay one/one-picks"*'brew "one-formula"'*'cask "one-cask", args: ["no-quarantine"]'* \
+    && "$brewfile" != *"two-formula"* && "$err" == *"two/modules/two-picks/data/Brewfile.$system is left out"* && ! -e "$tmp/owned" ]]; then
+    ok "5. the Brewfile gets the plain lines of an overlay; a file with other code is left out and named"
+else
+    bad "5. Brewfile" "err: $err | tail: $(tail -n 6 <<<"$brewfile")"
+fi
+
+# 5. An upgrade of the pins never writes the copy, and refuses a bundle of an overlay.
+before="$(cksum < "$lists/ai-mcp/mcp.json")"
+out="$("$RIGZ" ai mcp -U one-bundle 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -ne 0 && "$out" == *"one-bundle is a bundle of an overlay"* && "$before" == "$(cksum < "$lists/ai-mcp/mcp.json")" ]]; then
+    ok "6. rigz ai mcp -U refuses a bundle of an overlay and leaves the copy alone"
+else
+    bad "6. mcp -U" "rc=$rc ${out:0:300}"
+fi
+
+# 6. Without "uses" the file is not read, and rigz says so.
+jq 'del(.uses)' "$tmp/two/modules/two-picks/module.json" > "$tmp/m.json" && mv "$tmp/m.json" "$tmp/two/modules/two-picks/module.json"
+err="$("$RIGZ" tool vscode -h 2>&1 >/dev/null)" || true
+got="$(jq -r 'map(.key) | join(" ")' "$lists/tool-vscode/$vs")"
+if [[ " $got " != *" two-ext "* && " $got " == *" one-ext "* && "$err" == *"the module two-picks does not name tool-vscode in \"uses\""* ]]; then
+    ok "7. a module that does not name the owner in \"uses\" changes nothing, and rigz says why"
+else
+    bad "7. uses" "got: ${got:0:200} | err: $err"
+fi
+
+# 7. rigz module check reads the files, and the summary of an overlay names them.
+out="$("$RIGZ" module check "$tmp/one" 2>&1)" && rc=0 || rc=$?
+jq '.entries += [{id: "no.key"}]' "$one/$vs" > "$tmp/v.json" && mv "$tmp/v.json" "$one/$vs"
+out2="$("$RIGZ" module check "$tmp/one" 2>&1)" && rc2=0 || rc2=$?
+if [[ "$rc" -eq 0 && "$rc2" -ne 0 && "$out2" == *"data/$vs"*"it has no \"key\""* ]]; then
+    ok "8. rigz module check accepts a good file and names the fault of a bad one"
+else
+    bad "8. module check" "rc=$rc rc2=$rc2 first: ${out:0:300} | second: ${out2:0:300}"
+fi
+# The faulty file is left out as a whole, and the list of rigz is used.
+err="$("$RIGZ" tool vscode -h 2>&1 >/dev/null)" || true
+got="$(jq -r 'map(.key) | join(" ")' "$lists/tool-vscode/$vs" 2>/dev/null || true)"
+if [[ "$err" == *"$one/$vs is left out"* && " $got " != *" one-ext "* && " $got " == *" $first_vs "* ]]; then
+    ok "9. a file with a fault changes nothing, and the list of rigz stays whole"
+else
+    bad "9. faulty file" "got: ${got:0:200} | err: $err"
+fi
+
+printf "list tests: %d passed, %d failed\n" "$passed" "$failed"
+[[ "$failed" -eq 0 ]]

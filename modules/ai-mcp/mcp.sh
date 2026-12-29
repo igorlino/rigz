@@ -9,7 +9,12 @@ source "$RIGZ_LIB/require-bash.sh"
 source "$RIGZ_LIB/platform.sh"
 
 ROOT="$RIGZ_ROOT"
-MANIFEST="${RIGZ_MCP_MANIFEST:-$ROOT/modules/ai-mcp/data/mcp.json}"
+# shellcheck source=lib/lists.sh
+source "$RIGZ_LIB/lists.sh"
+# MANIFEST_OWN is the file of this module: an upgrade of the pins (-U) reads and writes it, and
+# never the copy with the bundles of an overlay.
+MANIFEST_OWN="${RIGZ_MCP_MANIFEST:-$ROOT/modules/ai-mcp/data/mcp.json}"
+MANIFEST="${RIGZ_MCP_MANIFEST:-$(rigz_list "$ROOT/modules/ai-mcp/data/mcp.json")}"
 
 show_usage() {
     cat <<'EOF'
@@ -801,7 +806,15 @@ bump_image() {
 
 do_update_pins() {
     local b="$1" rc=0
-    need npm jq openssl tar
+    need jq
+    # The pins of rigz are raised in the file of this module. A bundle of an overlay has its
+    # pins in the overlay, and its author raises them there.
+    MANIFEST="$MANIFEST_OWN"
+    if [[ -n "$b" && "$(jq -r --arg b "$b" '.bundles | has($b)' "$MANIFEST")" != true ]]; then
+        echo "  ❌  $b is a bundle of an overlay: raise its pins in the file of the overlay." >&2
+        return 1
+    fi
+    need npm openssl tar
     echo "==> Checking MCP bundle pins (modules/ai-mcp/data/mcp.json)..."
     bump_entry ".addMcp" "add-mcp" || rc=1
     if [[ -n "$b" ]]; then

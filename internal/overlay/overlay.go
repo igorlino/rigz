@@ -18,6 +18,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/igorlino/rigz/internal/datalist"
 	"github.com/igorlino/rigz/internal/registry"
 )
 
@@ -259,11 +260,15 @@ type Summary struct {
 	Downloads []string `json:"downloads"`
 	// Apps are the entries of the app catalog that the overlay adds or changes.
 	Apps []string `json:"apps"`
+	// Lists are "<file> of <owner> (<module>)": the data lists of rigz that
+	// the overlay changes.
+	Lists []string `json:"lists"`
 }
 
 // manifest is the part of a module.json that the summary needs.
 type manifest struct {
 	ID       string   `json:"id"`
+	Uses     []string `json:"uses"`
 	Extends  []string `json:"extends"`
 	Provides []string `json:"provides"`
 	Groups   map[string]struct {
@@ -342,8 +347,16 @@ func Describe(dir string) (Summary, error) {
 			return s, err
 		}
 		s.Apps = append(s.Apps, apps...)
+		var names []string
+		entries, _ := os.ReadDir(filepath.Join(mod, "data"))
+		for _, entry := range entries {
+			names = append(names, entry.Name())
+		}
+		for _, found := range datalist.Find(names, m.Uses) {
+			s.Lists = append(s.Lists, found.Name+" of "+found.Owner+" ("+id+")")
+		}
 	}
-	for _, list := range []*[]string{&s.Modules, &s.Commands, &s.Hooks, &s.Shell, &s.Extends, &s.Provides, &s.Sudo, &s.Downloads, &s.Apps} {
+	for _, list := range []*[]string{&s.Modules, &s.Commands, &s.Hooks, &s.Shell, &s.Extends, &s.Provides, &s.Sudo, &s.Downloads, &s.Apps, &s.Lists} {
 		if *list == nil {
 			*list = []string{}
 		}
@@ -433,12 +446,13 @@ func (s Summary) Parts() []Part {
 		{"Stands in for", s.Provides},
 		{"May run commands as root", s.Sudo},
 		{"Downloads", s.Downloads},
+		{"Lists of what rigz installs", s.Lists},
 	}
 }
 
 // New lists what the summary has and the approved one does not, of the parts
 // that need a new approval: a hook, code for the shell, an extension point, a
-// module it stands in for, root rights and a download.
+// module it stands in for, root rights, a download and a list that it changes.
 func (s Summary) New(approved Summary) []string {
 	var out []string
 	now, old := s.Parts(), approved.Parts()

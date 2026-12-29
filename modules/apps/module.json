@@ -1,6 +1,12 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "apps",
+  "lists": [
+    {
+      "file": "Brewfile.<system>",
+      "text": true
+    }
+  ],
   "timeout": {
     "check": 120
   },

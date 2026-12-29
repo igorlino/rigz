@@ -12,13 +12,14 @@ import (
 	"strings"
 
 	"github.com/igorlino/rigz/internal/apps"
+	"github.com/igorlino/rigz/internal/datalist"
 	"github.com/igorlino/rigz/internal/fetch"
 	"github.com/igorlino/rigz/internal/registry"
 )
 
 // ManifestKeys are the top-level keys of a module.json
 // (schema/module.schema.json; a test compares the two).
-var ManifestKeys = []string{"$schema", "cli", "dryRun", "extends", "groups", "id", "name", "os", "provides", "requires", "tiers", "timeout", "uses"}
+var ManifestKeys = []string{"$schema", "cli", "dryRun", "extends", "groups", "id", "lists", "name", "os", "provides", "requires", "tiers", "timeout", "uses"}
 
 // coreKeys are the keys that only the core module of rigz uses: they are
 // about rigz as a whole.
@@ -204,6 +205,23 @@ func Verify(dir string, overlay bool) []string {
 				bad("data/%s: %s", filepath.Base(file), p)
 			}
 		}
+		// A file that changes a list of a module in "uses".
+		var names []string
+		entries, _ := os.ReadDir(filepath.Join(dir, "data"))
+		for _, entry := range entries {
+			names = append(names, entry.Name())
+		}
+		for _, found := range datalist.Find(names, listUses(dir)) {
+			file := filepath.Join(dir, "data", found.Name)
+			data, err := os.ReadFile(file)
+			if err != nil {
+				bad("data/%s: %v", found.Name, err)
+				continue
+			}
+			for _, p := range datalist.Check(found.Spec, datalist.Extra{File: "data/" + found.Name, Data: data}) {
+				bad("%s", p)
+			}
+		}
 	}
 
 	// No file leaves the folder: a link out of it would not be part of what a
@@ -268,4 +286,17 @@ func ShellFiles(dir string) []string {
 	})
 	sort.Strings(out)
 	return out
+}
+
+// listUses reads the "uses" of the manifest in dir.
+func listUses(dir string) []string {
+	data, err := os.ReadFile(filepath.Join(dir, registry.ManifestName))
+	if err != nil {
+		return nil
+	}
+	var m struct {
+		Uses []string `json:"uses"`
+	}
+	_ = json.Unmarshal(data, &m)
+	return m.Uses
 }

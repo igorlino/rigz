@@ -19,6 +19,21 @@
       "description": "Ids of modules that one path of a command needs. The command runs without them; the path does not.",
       "$ref": "#/$defs/ids"
     },
+    "lists": {
+      "description": "The data lists of this module that an overlay can change. A module of an overlay that names this module in uses and has a file of the same name in its data folder adds entries, leaves entries out, or puts its own in the place of one.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file"],
+        "properties": {
+          "file": { "description": "The name of the file in data/; <system> stands for macos or linux.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._<>-]*$" },
+          "at": { "description": "The member of the document that holds the entries. Without it the document is the list.", "type": "string" },
+          "key": { "description": "The field of an entry that names it. Without it the entries are the members of an object.", "type": "string" },
+          "text": { "description": "True for a list of lines, such as a Brewfile: the lines of an overlay are added at its end.", "type": "boolean" }
+        }
+      }
+    },
     "extends": {
       "description": "Ids of the extension points that this module claims. The module has one file ext/<point>.sh for each. A point with one owner takes the first enabled module that claims it.",
       "type": "array",

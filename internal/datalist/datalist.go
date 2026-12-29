@@ -1,0 +1,379 @@
+// Package datalist lets an overlay change a data list of a module.
+//
+// The owner of a list names it in its manifest ("lists"). A module of an
+// overlay that names the owner in "uses" and has a file of the same name in
+// its data folder changes the list: for a JSON list the file is
+//
+//	{"entries": [...], "skip": ["<key>", ...]}
+//
+// where an entry with the key of an entry of the list takes its place, any
+// other entry is added, and "skip" leaves entries out. For a list whose
+// entries are the members of an object, "entries" is an object. A text list
+// (a Brewfile) gets the lines of the file at its end.
+//
+// Of two overlays that bring the same key, the first keeps it and the second
+// is told: an overlay never changes what another overlay brought.
+package datalist
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// SystemMark stands for the system in the file name of a spec.
+const SystemMark = "<system>"
+
+// Spec is one list of a module.
+type Spec struct {
+	// File is the name in the data folder; "<system>" stands for the system.
+	File string `json:"file"`
+	// At is the member of the document that holds the entries; empty when the
+	// document itself is the list.
+	At string `json:"at,omitempty"`
+	// Key is the field of an entry that names it; empty when the entries are
+	// the members of an object, which their names then name.
+	Key string `json:"key,omitempty"`
+	// Text is true for a list of lines, such as a Brewfile.
+	Text bool `json:"text,omitempty"`
+}
+
+// Name is the file name of the list on a system.
+func (s Spec) Name(system string) string {
+	return strings.ReplaceAll(s.File, SystemMark, system)
+}
+
+// Extra is the file of one overlay module for a list.
+type Extra struct {
+	// Overlay and Module say where the file comes from, and File is its path.
+	Overlay, Module, File string
+	Data                  []byte
+}
+
+func (x Extra) origin() string { return x.Overlay + "/" + x.Module }
+
+// keyPattern is what the key of an entry may be: it becomes an argument of a
+// program in the scripts that read the list.
+var keyPattern = regexp.MustCompile(`^[A-Za-z0-9@][A-Za-z0-9@._/+-]*$`)
+
+// linePattern is a line that an overlay may add to a Brewfile. A Brewfile is
+// Ruby code, so a line of an overlay is one plain entry and nothing else.
+var linePattern = regexp.MustCompile(`^(tap|brew|cask|mas|vscode|go|cargo|uv) "[A-Za-z0-9@][A-Za-z0-9@._/+ -]*"(, (id: [0-9]+|args: \[("[a-z-]+"(, )?)+\]))?$`)
+
+type extraDoc struct {
+	Entries json.RawMessage `json:"entries"`
+	Skip    []string        `json:"skip"`
+}
+
+func parseExtra(spec Spec, x Extra) (keys []string, entries map[string]json.RawMessage, skip []string, err error) {
+	var doc extraDoc
+	dec := json.NewDecoder(bytes.NewReader(x.Data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&doc); err != nil {
+		return nil, nil, nil, fmt.Errorf(`it is not {"entries": ..., "skip": [...]}: %w`, err)
+	}
+	entries = map[string]json.RawMessage{}
+	add := func(key string, raw json.RawMessage) error {
+		if !keyPattern.MatchString(key) {
+			return fmt.Errorf("the key %q has a sign that a key must not have", key)
+		}
+		if _, twice := entries[key]; twice {
+			return fmt.Errorf("the key %q is there twice", key)
+		}
+		entries[key] = raw
+		keys = append(keys, key)
+		return nil
+	}
+	switch {
+	case len(doc.Entries) == 0 || string(doc.Entries) == "null":
+	case spec.Key == "":
+		var obj map[string]json.RawMessage
+		if err := json.Unmarshal(doc.Entries, &obj); err != nil {
+			return nil, nil, nil, fmt.Errorf(`"entries" must be an object for this list: %w`, err)
+		}
+		names := make([]string, 0, len(obj))
+		for name := range obj {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			if err := add(name, obj[name]); err != nil {
+				return nil, nil, nil, err
+			}
+		}
+	default:
+		var list []json.RawMessage
+		if err := json.Unmarshal(doc.Entries, &list); err != nil {
+			return nil, nil, nil, fmt.Errorf(`"entries" must be a list: %w`, err)
+		}
+		for i, raw := range list {
+			key, err := keyOf(raw, spec.Key)
+			if err != nil {
+				return nil, nil, nil, fmt.Errorf("entry %d: %w", i+1, err)
+			}
+			if err := add(key, raw); err != nil {
+				return nil, nil, nil, err
+			}
+		}
+	}
+	for _, key := range doc.Skip {
+		if _, both := entries[key]; both {
+			return nil, nil, nil, fmt.Errorf("the key %q is in \"entries\" and in \"skip\"", key)
+		}
+	}
+	return keys, entries, doc.Skip, nil
+}
+
+func keyOf(raw json.RawMessage, field string) (string, error) {
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &obj); err != nil {
+		return "", fmt.Errorf("it is not an object")
+	}
+	var key string
+	if err := json.Unmarshal(obj[field], &key); err != nil || key == "" {
+		return "", fmt.Errorf("it has no %q", field)
+	}
+	return key, nil
+}
+
+// Check lists what is wrong with the file of an overlay module, without the
+// list that it changes.
+func Check(spec Spec, x Extra) []string {
+	if spec.Text {
+		_, problems := textLines(x)
+		return problems
+	}
+	if _, _, _, err := parseExtra(spec, x); err != nil {
+		return []string{fmt.Sprintf("%s: %v", x.File, err)}
+	}
+	return nil
+}
+
+func textLines(x Extra) (lines, problems []string) {
+	for i, line := range strings.Split(string(x.Data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if !linePattern.MatchString(line) {
+			problems = append(problems, fmt.Sprintf(`%s: line %d is not one plain entry, such as: brew "name"`, x.File, i+1))
+			continue
+		}
+		lines = append(lines, line)
+	}
+	return lines, problems
+}
+
+// Merge gives the list with the files of the overlays applied, in their
+// order. A file with a fault is left out as a whole, and notes says why; a
+// note also names a key that an earlier overlay brought already.
+func Merge(spec Spec, base []byte, extras []Extra) (merged []byte, notes []string, err error) {
+	if spec.Text {
+		return mergeText(base, extras)
+	}
+	var root any
+	dec := json.NewDecoder(bytes.NewReader(base))
+	dec.UseNumber()
+	if err := dec.Decode(&root); err != nil {
+		return nil, nil, fmt.Errorf("the list is not JSON: %w", err)
+	}
+	holder, _ := root.(map[string]any)
+	var node any = root
+	if spec.At != "" {
+		if holder == nil {
+			return nil, nil, fmt.Errorf("the list has no %q", spec.At)
+		}
+		node = holder[spec.At]
+	}
+	owner := map[string]string{} // key -> the overlay module that brought it
+	for _, x := range extras {
+		keys, entries, skip, err := parseExtra(spec, x)
+		if err != nil {
+			notes = append(notes, fmt.Sprintf("%s is left out: %v", x.File, err))
+			continue
+		}
+		next, more, err := apply(spec, node, x, keys, entries, skip, owner)
+		if err != nil {
+			notes = append(notes, fmt.Sprintf("%s is left out: %v", x.File, err))
+			continue
+		}
+		node = next
+		notes = append(notes, more...)
+	}
+	if spec.At != "" {
+		holder[spec.At] = node
+	} else {
+		root = node
+	}
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(root); err != nil {
+		return nil, nil, err
+	}
+	return buf.Bytes(), notes, nil
+}
+
+func apply(spec Spec, node any, x Extra, keys []string, entries map[string]json.RawMessage, skip []string, owner map[string]string) (any, []string, error) {
+	decode := func(raw json.RawMessage) (any, error) {
+		var v any
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.UseNumber()
+		err := dec.Decode(&v)
+		return v, err
+	}
+	var notes []string
+	taken := func(key string) bool {
+		if first, ok := owner[key]; ok && first != x.origin() {
+			notes = append(notes, fmt.Sprintf("%s: %q comes from %s already, and stays as it is", x.File, key, first))
+			return true
+		}
+		return false
+	}
+	if spec.Key == "" {
+		obj, ok := node.(map[string]any)
+		if !ok {
+			return nil, nil, fmt.Errorf("the list is not an object")
+		}
+		out := make(map[string]any, len(obj))
+		for k, v := range obj {
+			out[k] = v
+		}
+		for _, key := range skip {
+			if _, ok := out[key]; !ok {
+				return nil, nil, fmt.Errorf("\"skip\" names %q, which the list does not have", key)
+			}
+			if !taken(key) {
+				delete(out, key)
+			}
+		}
+		for _, key := range keys {
+			if taken(key) {
+				continue
+			}
+			v, err := decode(entries[key])
+			if err != nil {
+				return nil, nil, err
+			}
+			out[key] = v
+			owner[key] = x.origin()
+		}
+		return out, notes, nil
+	}
+	list, ok := node.([]any)
+	if !ok {
+		return nil, nil, fmt.Errorf("the list is not a list")
+	}
+	index := func(items []any, key string) int {
+		for i, item := range items {
+			if obj, ok := item.(map[string]any); ok && obj[spec.Key] == key {
+				return i
+			}
+		}
+		return -1
+	}
+	out := append([]any(nil), list...)
+	for _, key := range skip {
+		i := index(out, key)
+		if i < 0 {
+			return nil, nil, fmt.Errorf("\"skip\" names %q, which the list does not have", key)
+		}
+		if !taken(key) {
+			out = append(out[:i], out[i+1:]...)
+		}
+	}
+	for _, key := range keys {
+		if taken(key) {
+			continue
+		}
+		v, err := decode(entries[key])
+		if err != nil {
+			return nil, nil, err
+		}
+		if i := index(out, key); i >= 0 {
+			out[i] = v
+		} else {
+			out = append(out, v)
+		}
+		owner[key] = x.origin()
+	}
+	return out, notes, nil
+}
+
+func mergeText(base []byte, extras []Extra) ([]byte, []string, error) {
+	var notes []string
+	have := map[string]bool{}
+	for _, line := range strings.Split(string(base), "\n") {
+		have[strings.TrimSpace(line)] = true
+	}
+	out := strings.TrimRight(string(base), "\n") + "\n"
+	for _, x := range extras {
+		lines, problems := textLines(x)
+		if len(problems) > 0 {
+			notes = append(notes, fmt.Sprintf("%s is left out: %s", x.File, strings.Join(problems, "; ")))
+			continue
+		}
+		var fresh []string
+		for _, line := range lines {
+			if !have[line] {
+				have[line] = true
+				fresh = append(fresh, line)
+			}
+		}
+		if len(fresh) > 0 {
+			out += "\n# From the overlay " + x.origin() + "\n" + strings.Join(fresh, "\n") + "\n"
+		}
+	}
+	return []byte(out), notes, nil
+}
+
+// Systems are the words that SystemMark stands for.
+var Systems = []string{"macos", "linux"}
+
+// Matches is true when name is the file of the list on one of the systems.
+func (s Spec) Matches(name string) bool {
+	for _, system := range Systems {
+		if s.Name(system) == name {
+			return true
+		}
+	}
+	return false
+}
+
+// known holds the lists of the modules of rigz, by the id of their owner.
+var known = map[string][]Spec{}
+
+// Register records the lists of a module of rigz, so that the check and the
+// summary of an overlay know which of its data files change one.
+func Register(owner string, specs []Spec) {
+	if len(specs) > 0 {
+		known[owner] = specs
+	}
+}
+
+// Found is a data file of an overlay module that changes a list.
+type Found struct {
+	Owner string
+	Spec  Spec
+	// Name is the file name, in the data folder of the overlay module.
+	Name string
+}
+
+// Find lists the data files that change a list of a module in uses.
+func Find(names, uses []string) []Found {
+	var out []Found
+	for _, owner := range uses {
+		for _, spec := range known[owner] {
+			for _, name := range names {
+				if spec.Matches(name) {
+					out = append(out, Found{Owner: owner, Spec: spec, Name: name})
+				}
+			}
+		}
+	}
+	return out
+}

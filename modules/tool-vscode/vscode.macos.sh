@@ -14,7 +14,9 @@ source "$RIGZ_LIB/platform.sh"
 ROOT="$RIGZ_ROOT"
 cd "$ROOT"
 
-VSCODE_EXT_JSON="${VSCODE_EXT_JSON_PATH:-${VSCODE_EXT_DB:-$ROOT/modules/tool-vscode/data/vscode-extensions.macos.json}}"
+# shellcheck source=lib/lists.sh
+source "$RIGZ_LIB/lists.sh"
+VSCODE_EXT_JSON="${VSCODE_EXT_JSON_PATH:-${VSCODE_EXT_DB:-$(rigz_list "$ROOT/modules/tool-vscode/data/vscode-extensions.macos.json")}}"
 VSCODE_EXTRA_JSON="${VSCODE_EXTRA_JSON_PATH:-$HOME/.config/rigz/vscode-extra.json}"
 # The entry of this command in the manifest of its module.
 COMMANDS_JSON="${COMMANDS_JSON_PATH:-$ROOT/modules/tool-vscode/module.json}"

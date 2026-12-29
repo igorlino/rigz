@@ -16,7 +16,9 @@ done
 unset _skills_dir
 SKILLS_SRC_DIRS+=("$ROOT/.agents/skills")
 # Skills from other repositories: installed with the skills CLI, never copied into skills/.
-EXTERNAL_SKILLS_FILE="${RIGZ_EXTERNAL_SKILLS_FILE:-$ROOT/modules/ai-skills/data/external-skills.json}"
+# shellcheck source=lib/lists.sh
+source "$RIGZ_LIB/lists.sh"
+EXTERNAL_SKILLS_FILE="${RIGZ_EXTERNAL_SKILLS_FILE:-$(rigz_list "$ROOT/modules/ai-skills/data/external-skills.json")}"
 
 # One real copy: ~/.agents/skills (read by Antigravity, Copilot and Codex). Claude Code reads only
 # ~/.claude/skills, so that is a symlink to it. ~/.codex/skills holds only Codex's own .system

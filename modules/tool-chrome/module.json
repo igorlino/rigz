@@ -1,6 +1,12 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "tool-chrome",
+  "lists": [
+    {
+      "file": "chrome-extensions.json",
+      "key": "key"
+    }
+  ],
   "groups": {
     "tool": {
       "commands": {

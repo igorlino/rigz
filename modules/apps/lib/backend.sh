@@ -41,7 +41,9 @@ else
 fi
 # shellcheck disable=SC2034
 USER_APPS_DIR="${USER_APPLICATIONS_DIR:-$HOME/Applications}"
-BREWFILE="${BREWFILE_PATH:-$RIGZ_ROOT/modules/apps/data/Brewfile.$OS}"
+# shellcheck source=lib/lists.sh
+source "$RIGZ_LIB/lists.sh"
+BREWFILE="${BREWFILE_PATH:-$(rigz_list "$RIGZ_ROOT/modules/apps/data/Brewfile.$OS")}"
 
 # The field separator of the rows and of the results: the unit separator. It is not white space,
 # so `read` keeps an empty field.

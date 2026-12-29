@@ -1,6 +1,12 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "tool-vscode",
+  "lists": [
+    {
+      "file": "vscode-extensions.<system>.json",
+      "key": "key"
+    }
+  ],
   "timeout": {
     "check": 90
   },

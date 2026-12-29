@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/igorlino/rigz/internal/datalist"
 	"github.com/igorlino/rigz/internal/registry"
 )
 
@@ -93,6 +94,8 @@ type Module struct {
 	Timeout map[string]int `json:"timeout,omitempty"`
 	// Sudo is true when a command of the module has the tag needs-sudo.
 	Sudo bool `json:"sudo,omitempty"`
+	// Lists are the data lists of the module that an overlay can change.
+	Lists []datalist.Spec `json:"lists,omitempty"`
 	// Hooks lists the hooks that the folder holds, in the order of Hooks.
 	Hooks   []string `json:"hooks"`
 	Enabled bool     `json:"enabled"`
@@ -104,14 +107,15 @@ type Module struct {
 
 // manifest is the part of a module.json that this package reads.
 type manifest struct {
-	ID       string         `json:"id"`
-	OS       []string       `json:"os"`
-	Requires []string       `json:"requires"`
-	Uses     []string       `json:"uses"`
-	Extends  []string       `json:"extends"`
-	Provides []string       `json:"provides"`
-	DryRun   []string       `json:"dryRun"`
-	Timeout  map[string]int `json:"timeout"`
+	ID       string          `json:"id"`
+	OS       []string        `json:"os"`
+	Requires []string        `json:"requires"`
+	Uses     []string        `json:"uses"`
+	Extends  []string        `json:"extends"`
+	Provides []string        `json:"provides"`
+	DryRun   []string        `json:"dryRun"`
+	Timeout  map[string]int  `json:"timeout"`
+	Lists    []datalist.Spec `json:"lists"`
 	Groups   map[string]struct {
 		Commands map[string]struct {
 			Tags    []string `json:"tags"`
@@ -290,7 +294,7 @@ func read(path string) (*Module, error) {
 	}
 	m := &Module{
 		ID: raw.ID, Dir: filepath.Dir(path), Source: registry.CoreSource,
-		OS: raw.OS, Requires: raw.Requires, Uses: raw.Uses, DryRun: raw.DryRun, Timeout: raw.Timeout,
+		OS: raw.OS, Requires: raw.Requires, Uses: raw.Uses, DryRun: raw.DryRun, Timeout: raw.Timeout, Lists: raw.Lists,
 		Extends: raw.Extends, Provides: raw.Provides,
 	}
 	for _, id := range raw.Extends {
