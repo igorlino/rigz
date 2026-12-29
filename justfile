@@ -90,6 +90,11 @@ pins-check:
 names-check:
     bash scripts/check-names.sh
 
+[doc('Scan every commit for a secret with gitleaks, as the secrets job of CI does; a finding names the file and the line, never the value')]
+[group('check')]
+secrets-check:
+    gitleaks git --no-banner --redact .
+
 [doc('Everything CI runs: format check, Markdown lint, ShellCheck, idiom lint, vet, Go tests, build, shell tests, tool pins, names')]
 [group('check')]
 ci: fmt-check md-lint sh-lint idiom-lint vet test build sh-test pins-check names-check

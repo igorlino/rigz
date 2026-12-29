@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Added
+
+- CI scans every commit for a secret with gitleaks, pinned by version and `sha256`; `just secrets-check` does the same on a machine.
+
 ### Changed
 
 - The bootstrap installs `rigz` from the Homebrew formula, after the step that trusts this one formula.

@@ -856,7 +856,7 @@ Today 2 download paths check a hash, and one of them skips the check when the fi
 - Workflows have read permissions by default and do not use `pull_request_target`.
 - A pull request from a fork gets no secrets.
   Scenario tests that need a model key run on the main branch only.
-- A secret scan runs on every push.
+- A secret scan runs on every push: GitHub refuses a push with a token of a known provider, and the `secrets` job of CI runs gitleaks on every commit of the history.
 
 ## For agents
 
@@ -944,28 +944,40 @@ Not built:
 
 - `rigz todo`: a step that waits for a person is in the summary and the exit code of the run.
 - The safety tags in `rigz help -j`, and `--redact`.
-- Profiles, and feature entries in the manifests.
+- Profiles, tiers and feature entries: the schema knows `tiers`, and nothing reads it.
+- A Windows host in `requires`: the schema has no such field.
 - Shims of an overlay, a minimum version of `rigz` in a manifest, and the record of who asked for a package.
+- The `rigz` binary in the sandbox image, and an entry of the skill in a plugin marketplace.
 - `rigz fmt`, and `docs/lessons.md`: the lessons are in `lib/lint/lessons.json`.
+- A first run on WSL2 from nothing: `bootstrap.sh` is for macOS only, and `bootstrap.ps1` still names the steps of the old tool.
 
-Planned next:
+Not proven:
 
-`rigz` knows two systems today, macOS and Linux, and its Linux is WSL2.
-No manifest declares a Windows host, three modules for WSL2 load on any Linux, 18 scripts call a Windows program without asking whether the host is Windows, and 33 of the 36 apps of the Linux catalog are winget packages.
-The tests pass on plain Ubuntu because they use stand-ins; `rigz setup` was never run on one.
+- `rigz setup`, `rigz doctor --fix` and `rigz migrate` on a real machine.
+  The tests run them in a temporary home folder, with stand-ins for the package managers.
 
-1. Every data list of a module is open to an overlay, by one rule: a list whose entries have an id can be changed by a module of an overlay that names the owner in `uses` and has a file of the same name in its `data/`.
-   The file adds, skips or overrides by id, and `rigz module check` reads it.
-   It applies to the VS Code extensions, the Chrome extensions, the Brewfile, the MCP bundles and the external skills, as it does to the apps today.
+Planned next, in this order:
+
+1. Every data list of a module is open to an overlay, by one rule.
+   A module of an overlay names the owner of the list in `uses` and has a file of the same name in its `data/`; the file adds entries, skips inherited ones, or overrides fields, and `rigz module check` reads it.
+   Entries match by the key of the list, which each list states: `key` for the apps, the VS Code extensions and the Chrome extensions, the name of a bundle for the MCP bundles, `name` for the external skills.
+   The Brewfile is text without entries, so it gets a rule of its own: a module of an overlay has a Brewfile of the same name, and its lines are added.
    What one machine allows for a time stays where it is (`~/.config/rigz/vscode-extra.json`).
+   The picks of one person then leave the lists of `rigz` for a personal overlay, and the lists become a neutral base.
 2. Linux without a Windows host and without a desktop: a server, a CI image, a dev container, a codespace.
-   The platform library gains the facts "Windows host" and "desktop".
+   `rigz` knows two systems today, macOS and Linux, and its Linux is WSL2: no manifest declares a Windows host, three modules for WSL2 load on any Linux, 18 scripts call a Windows program without asking whether the host is Windows, and 33 of the 36 apps of the Linux catalog are winget packages.
+   The schema and the loader gain a Windows host in `requires`, and the platform library gains the facts "Windows host" and "desktop".
    Each module and command that needs one declares it and is disabled elsewhere with the reason; a command that needs the host ends with `4`.
    The Ubuntu job of CI then runs `rigz setup` and `rigz doctor` for real, in a container.
 3. A dev container Feature that installs the binary and runs `rigz setup` with the modules that make sense in a container: the shell, `git`, the agent CLIs and the skills.
 4. A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.
-5. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
+5. A first run on a real Mac: `rigz migrate`, `rigz setup` and `rigz doctor`, with every finding fixed before the next release.
+   What that Mac has beyond the base goes in an overlay, which with `rigz` takes the place of the old tool there.
+6. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
+   What that machine has beyond the base goes in an overlay too: the same one when the machines belong to one person, with a file for each system.
+7. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
    It waits for a person who uses it, because CI cannot test a desktop.
+   Its app entries start in an overlay, and move to `rigz` when they are of use to others.
 
 ## Decisions
 
