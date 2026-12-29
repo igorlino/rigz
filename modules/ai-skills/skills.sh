@@ -220,6 +220,13 @@ install_external() {
         printf "  ⏭️   %-22s skipped (RIGZ_SETUP_SKIP_INSTALLS=1); from %s\n" "$name" "$repo"
         return 0
     fi
+    # On a new machine the Node.js of nvm was installed a moment ago, by the hook of tool-node,
+    # and this process does not have it on PATH yet.
+    if ! command -v npx &>/dev/null; then
+        # shellcheck source=lib/common.sh
+        source "$RIGZ_LIB/common.sh"
+        ensure_brew_in_path
+    fi
     if ! command -v npx &>/dev/null; then
         printf "  ⚠️   %-22s not installed: npx is missing (install Node.js, then run: rigz ai skills -i -s %s)\n" "$name" "$name"
         return 1

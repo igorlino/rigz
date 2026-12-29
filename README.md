@@ -19,14 +19,14 @@ rigz setup -n                             # what setup would do
 rigz setup
 ```
 
-A new Mac without Homebrew starts with the bootstrap script of a release.
+A new Mac or a new Linux (a server, a container, WSL2) without Homebrew starts with the bootstrap script of a release.
 Check the file before you run it:
 
 ```sh
-v=0.1.0
+v=0.1.1
 curl -fsSLO "https://github.com/igorlino/rigz/releases/download/v$v/bootstrap.sh"
 curl -fsSLO "https://github.com/igorlino/rigz/releases/download/v$v/rigz-$v-checksums.txt"
-shasum -a 256 -c --ignore-missing "rigz-$v-checksums.txt"
+shasum -a 256 -c --ignore-missing "rigz-$v-checksums.txt"   # on Linux: sha256sum -c --ignore-missing
 /bin/bash bootstrap.sh -n                 # what it would do
 /bin/bash bootstrap.sh
 ```
