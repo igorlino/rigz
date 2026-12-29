@@ -62,6 +62,14 @@ func TestModesFollowTheShebang(t *testing.T) {
 	}
 }
 
+// The policy of the shell lint is in the binary: without it "rigz module check"
+// of an installed rigz fails on every overlay, with no fault to show.
+func TestCarriesThePolicyOfTheShellLint(t *testing.T) {
+	if _, err := fs.Stat(Core, ".shellcheckrc"); err != nil {
+		t.Fatalf("the policy of the shell lint is not in the binary: %v", err)
+	}
+}
+
 // The skill of the CLI is in the binary: an installed rigz has no checkout,
 // and "rigz ai skills -i" installs the skill from the unpacked files.
 func TestCarriesTheSkillOfTheCLI(t *testing.T) {

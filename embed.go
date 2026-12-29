@@ -8,6 +8,8 @@ import "embed"
 // Core is the content that rigz unpacks on the first run of a version
 // (internal/coreroot). Go leaves out a file whose name starts with "." or "_";
 // no file in these folders has such a name, and a test fails on one.
+// .shellcheckrc is named by itself: "rigz module check" runs the shell lint of
+// lib/lint on the scripts of an overlay, and the lint reads its policy there.
 //
-//go:embed modules lib bootstrap skills
+//go:embed modules lib bootstrap skills .shellcheckrc
 var Core embed.FS
