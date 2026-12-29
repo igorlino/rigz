@@ -73,6 +73,8 @@ idiom-lint:
 sh-test:
     #!/usr/bin/env bash
     set -euo pipefail
+    # No test may find the Homebrew of the machine by itself: see ensure_brew_in_path.
+    export RIGZ_BREW_PLACES=
     for t in tests/shell/test-*.sh modules/*/tests/test-*.sh; do
         [[ -f "$t" ]] || continue
         echo "== $t"

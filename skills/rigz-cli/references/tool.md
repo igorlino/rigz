@@ -64,6 +64,10 @@ rigz tool phone -a -j                  # same for an agent: one JSON object on s
 rigz tool phone -c -j                  # check phone, login, every file size and leftover .partial files, as JSON
 rigz tool phone -m                     # preview a mirror; deleting needs -a --allow-delete (ask the user first)
 rigz tool phone -l -j                  # phone profiles (~/.config/rigz/phones.json) and whether each phone answers
+rigz tool devcontainer                  # check the devcontainer.json of this repository for rigz (user not root, the rigz Feature)
+rigz tool devcontainer -c ~/projects/api  # the same for another repository; exit 4 when it has no devcontainer.json
+rigz tool devcontainer -s               # print the lines of devcontainer.json that add the rigz Feature and a user
+rigz tool devcontainer -i               # install the dev container CLI (devcontainer) via Homebrew
 rigz tool tlrc                          # install tlrc (tldr) and download the pages cache
 rigz tool tlrc -c                       # check tlrc and the pages cache
 rigz tool sevenzip -i                   # install 7-Zip (7zz) via Homebrew

@@ -969,7 +969,9 @@ Planned next, in this order:
    It is built and tested (`features/src/rigz`, `scripts/test-feature.sh`): it installs the binary of a release after a check of its `sha256`, and runs the bootstrap and `rigz setup` as the user of the container, without `sudo`, with the shell, `git`, Node.js, the agent CLIs and the skills.
    `rigz` does not run as root, and stays so: in an image with root only the Feature installs the binary and says how to give the container a user.
    What is open: the Feature is in no registry, so a repository takes it as a folder, and its setup needs a release newer than 0.1.1.
-2. A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.
+2. A launcher tier that starts an agent inside the dev container of a project.
+   The module `tool-devcontainer` is built: `rigz tool devcontainer` checks each `devcontainer.json` of a repository (it can be read, its user is not root, it names the rigz Feature, each Feature has a version), prints the lines to add, and installs the dev container CLI.
+   What is open is the launcher: it needs a decision on how the credentials of an agent reach the container.
 3. What leaves a list leaves the machine, when the person says so.
    Today only the apps have a list of retired entries; an extension, a bundle, a skill or a formula that leaves a list, of `rigz` or of an overlay, stays installed, and only VS Code names it.
    Each owner of a list gets the same two parts: its check names what is installed and no longer in the list, and one command removes it after a question.

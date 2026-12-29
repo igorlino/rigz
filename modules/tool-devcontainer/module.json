@@ -1,0 +1,50 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "id": "tool-devcontainer",
+  "groups": {
+    "tool": {
+      "commands": {
+        "devcontainer": {
+          "desc": "Check the devcontainer.json of a repository for rigz, print the lines that add the rigz Feature, or install the dev container CLI",
+          "args": [
+            {
+              "name": "[path]",
+              "desc": "The repository to check (default: the current folder)"
+            },
+            {
+              "name": "-c, --check",
+              "desc": "Check each devcontainer.json: it can be read, its user is not root, and it names the rigz Feature (the default)"
+            },
+            {
+              "name": "-h, --help",
+              "desc": "Show help message"
+            },
+            {
+              "name": "-i, --install",
+              "desc": "Install the dev container CLI (devcontainer) via Homebrew if missing"
+            },
+            {
+              "name": "-s, --snippet",
+              "desc": "Print the lines of devcontainer.json that add the rigz Feature and a user that is not root"
+            }
+          ],
+          "exits": {
+            "0": "Every devcontainer.json is in order; a note does not fail",
+            "1": "A file cannot be read, or its user is root",
+            "2": "Wrong usage",
+            "4": "The folder has no devcontainer.json"
+          },
+          "tags": [
+            "read-only"
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just tool devcontainer -c ~/projects/api",
+          "desc": "Check the dev container of another repository"
+        }
+      ]
+    }
+  }
+}

@@ -35,11 +35,19 @@ sed_in_place() {
 ensure_brew_in_path() {
     if ! command -v brew &>/dev/null; then
         local candidate
-        for candidate in \
-            "/home/linuxbrew/.linuxbrew/bin" \
-            "$HOME/.linuxbrew/bin" \
-            "/opt/homebrew/bin" \
-            "/usr/local/bin"; do
+        local -a places=(
+            "/home/linuxbrew/.linuxbrew/bin"
+            "$HOME/.linuxbrew/bin"
+            "/opt/homebrew/bin"
+            "/usr/local/bin"
+        )
+        # RIGZ_BREW_PLACES, when set, replaces the places (folders, separated by ":"); empty
+        # means none. The tests set it, so that a test without a brew stub cannot reach the
+        # Homebrew of the machine and install something for real.
+        if [[ -n "${RIGZ_BREW_PLACES+set}" ]]; then
+            IFS=: read -r -a places <<<"$RIGZ_BREW_PLACES"
+        fi
+        for candidate in ${places[@]+"${places[@]}"}; do
             if [[ -x "$candidate/brew" ]]; then
                 export PATH="$candidate:$candidate/../sbin:$PATH"
                 break
