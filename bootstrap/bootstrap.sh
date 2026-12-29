@@ -35,7 +35,8 @@ BREW_INSTALL_SHA256="1a3e980f037257256f665a6dd3a67091d6f760e62459ea73c1bbd2e454c
 
 show_usage() {
     cat <<'EOF'
-Usage: rigz bootstrap [OPTIONS]     (on a new machine: /bin/bash bootstrap/bootstrap.sh)
+Usage: rigz bootstrap [OPTIONS] [module or group ...]
+       (on a new machine: /bin/bash bootstrap/bootstrap.sh)
 
 Prepare a new Mac or a new Linux (a server, a container, WSL2) for rigz: what Homebrew needs
 (the Xcode Command Line Tools; on Linux git, curl and a compiler), Homebrew on PATH, bash 5 and
@@ -48,17 +49,27 @@ Options:
   -n, --dry-run   Print each step without running it
   -h, --help      Show this help message
 
+A word limits the last step, rigz setup, to one module or to the modules of a group, as a
+container needs it: rigz bootstrap core tool-git ai-skills
+
 Steps that need you (a GUI dialog, a password, or a sign-in) are listed at the end.
 EOF
 }
 
-dry_run=0 bundle=0
+dry_run=0 bundle=0 setup_words=""
 while [ $# -gt 0 ]; do
     case "$1" in
         -b|--bundle) bundle=1 ;;
         -n|--dry-run) dry_run=1 ;;
         -h|--help) show_usage; exit 0 ;;
-        *) echo "Unknown argument: $1" >&2; show_usage >&2; exit 2 ;;
+        -*) echo "Unknown argument: $1" >&2; show_usage >&2; exit 2 ;;
+        *)
+            # A module or a group for rigz setup: one plain word, as an id is.
+            case "$1" in
+                *[!a-z0-9-]* | "") echo "Not a module or a group: $1" >&2; exit 2 ;;
+            esac
+            setup_words="$setup_words $1"
+            ;;
     esac
     shift
 done
@@ -148,7 +159,10 @@ done
 if [ -z "$brew_bin" ]; then
     # The official installer asks for your password (sudo), so it needs a terminal. As root, in
     # a container, it asks nothing.
-    if [ "$dry_run" -eq 0 ] && [ "$(id -u)" -ne 0 ] && ! can_ask_root; then
+    # It needs no root at all when the folder above its place is ours already, as a dev
+    # container Feature prepares it.
+    brew_parent="${brew_places%%/.linuxbrew/*}"
+    if [ "$dry_run" -eq 0 ] && [ "$(id -u)" -ne 0 ] && ! { [ "$system" = linux ] && [ -d "$brew_parent" ] && [ -w "$brew_parent" ]; } && ! can_ask_root; then
         echo "  ❌  Homebrew is missing and its installer needs a terminal (sudo). Run this script in a terminal." >&2
         exit 1
     fi
@@ -253,7 +267,8 @@ echo "==> [5/5] rigz setup..."
 # setup is a command of the binary, which step 3 installed. In a dry run nothing was installed,
 # so a new machine can be without it at this point.
 if command -v rigz >/dev/null 2>&1; then
-    run rigz setup
+    # shellcheck disable=SC2086  # the words are the arguments
+    run rigz setup $setup_words
 else
     echo "  ⏭️   rigz is not on PATH yet. Install it ($RIGZ_INSTALL_HINT), then run: rigz setup"
 fi

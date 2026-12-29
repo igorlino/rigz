@@ -99,6 +99,11 @@ build:
 snapshot:
     goreleaser release --snapshot --clean --skip=publish,announce
 
+[doc('Run the dev container Feature for real in two throwaway containers (needs Docker and some minutes)')]
+[group('check')]
+feature-test:
+    bash scripts/test-feature.sh
+
 [doc('Fail when a pinned tool version cannot be read, or two pins of one tool disagree')]
 [group('check')]
 pins-check:

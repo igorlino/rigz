@@ -29,6 +29,7 @@ Instructions for an agent that works on this repository.
   Put what it needs and changes in `detail`, and run `justz fmt`.
   This registry is about the repository only: a command of `rigz` is documented in the manifest of its module.
 - `scripts/`: checks of this repository, not commands of `rigz`.
+  `scripts/test-feature.sh` runs the dev container Feature (`features/src/rigz`) for real in two throwaway containers; it needs Docker.
   `scripts/first-run.sh` is a real first run (bootstrap, setup, doctor) for a CI runner or a throwaway container; it changes the machine, so never run it on the computer of a person.
   What the check hook of a module calls a fault, its install or configure hook must be able to repair; what only a person can do ends the hook with `needs-person`.
 - `tests/shell/`: the shell tests that span modules or test `lib/`; `modules/<id>/tests/` holds the tests of one module.

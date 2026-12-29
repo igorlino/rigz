@@ -32,9 +32,9 @@ if platform_is_macos; then
         fault
     fi
 fi
-# What rigz itself needs. The install hook of this module and that of tool-go bring them, so a
-# machine after rigz setup has them all.
-for cmd in just jq rumdl shellcheck go git; do
+# What rigz itself needs. The install hook of this module brings them, so a machine after
+# rigz setup core has them all. Go is the business of tool-go.
+for cmd in just jq rumdl shellcheck git; do
     if command -v "$cmd" &>/dev/null; then
         extra_info=""
         printf "  ✅  %-12s (%s)%s\n" "$cmd" "$(command -v "$cmd")" "$extra_info"
@@ -58,7 +58,7 @@ echo
 echo "==> Checking developer CLI utilities (Brewfile)..."
 # Tools of a person: a missing one is a note. A module that needs one checks it itself (tool-op,
 # sbx, tool-eza).
-utils=(op docker gh eza direnv rg fd bat fzf delta lazygit zoxide tldr 7zz shfmt rclone)
+utils=(op docker gh go eza direnv rg fd bat fzf delta lazygit zoxide tldr 7zz shfmt rclone)
 platform_is_macos && utils=(mas "${utils[@]}")
 missing_utils=0
 for util in "${utils[@]}"; do
@@ -88,8 +88,8 @@ if command -v gik &>/dev/null; then
             "$(jq -r '[.clients[] | select(.default) | .name][0] // "?"' <<<"$gik_report")"
     else
         gik_missing="$(jq -r '[(if (.clients | any(.installed)) then empty else "a git client" end), (.tools[] | select(.installed | not) | .name)] | join(", ")' <<<"$gik_report" 2>/dev/null || true)"
+        # A note: a git client is a tool of a person, and rigz setup core does not install one.
         printf "  ⚠️  %-24s missing: %s (run: gik -C)\n" "gik" "${gik_missing:-unknown}"
-        fault
     fi
 else
     printf "  ❌  %-24s MISSING (run: brew trust --formula igorlino/tap/gik && brew install igorlino/tap/gik, or rigz setup core)\n" "gik"

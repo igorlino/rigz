@@ -51,7 +51,7 @@ fi
 
 # The script alone, as a release gives it: no RIGZ_ROOT for the commands it starts.
 # sed to a new file: the -i of BSD sed and that of GNU sed take different arguments.
-sed 's/^    run rigz setup$/    rigz setup/' "$ROOT/bootstrap/bootstrap.sh" > "$tmp/alone/dl/bootstrap.sh"
+sed 's/^    run rigz setup \$setup_words$/    rigz setup/' "$ROOT/bootstrap/bootstrap.sh" > "$tmp/alone/dl/bootstrap.sh"
 grep -q '^    rigz setup$' "$tmp/alone/dl/bootstrap.sh" || bad "3. the test did not find the line of rigz setup"
 out="$(env -u RIGZ_ROOT -u RIGZ_LIB HOME="$tmp/home" PATH="$base_path" /bin/bash "$tmp/alone/dl/bootstrap.sh" -n 2>&1)" && rc=0 || rc=$?
 # The same script in a checkout: it has modules/ and lib/ beside its folder.
@@ -80,6 +80,18 @@ else
     else
         bad "4. Linux steps" "rc=$rc $out"
     fi
+fi
+
+# 5. Words limit rigz setup to modules or groups, as a container needs it; a word that is no id
+# is refused before any step.
+printf '#!/bin/bash\necho "stub-rigz $*"\n' > "$tmp/bin/rigz"
+chmod +x "$tmp/bin/rigz"
+out="$(HOME="$tmp/home" PATH="$base_path" /bin/bash "$ROOT/bootstrap/bootstrap.sh" -n core tool-git 2>&1)" && rc=0 || rc=$?
+bad_out="$(HOME="$tmp/home" PATH="$base_path" /bin/bash "$ROOT/bootstrap/bootstrap.sh" -n 'core;id' 2>&1)" && bad_rc=0 || bad_rc=$?
+if [[ "$rc" -eq 0 && "$out" == *"[dry-run] rigz setup core tool-git"* && "$bad_rc" -eq 2 && "$bad_out" == *"Not a module or a group"* && "$bad_out" != *"==> [1/5]"* ]]; then
+    ok "5. words go to rigz setup as modules, and a word that is no id is refused"
+else
+    bad "5. modules" "rc=$rc $(grep 'rigz setup' <<<"$out" || true) | bad_rc=$bad_rc $bad_out"
 fi
 
 printf "bootstrap tests: %d passed, %d failed\n" "$passed" "$failed"

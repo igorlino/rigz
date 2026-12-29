@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Added
+
+- A dev container Feature (`features/src/rigz`): it installs `rigz` and sets up the shell, `git`, Node.js, the agent CLIs and the skills for the user of the container, without `sudo`.
+  It is not in a registry yet.
+- `rigz bootstrap` takes modules or groups, and limits `rigz setup` to them.
+
+### Changed
+
+- The core check no longer asks for Go or for a git client of `gik`: `rigz setup core` installs neither, so each is a note.
+
 ## 0.1.1 - 2026-12-29
 
 ### Added

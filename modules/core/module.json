@@ -26,6 +26,10 @@
           "desc": "Prepare a new Mac or a new Linux for rigz: what Homebrew needs, Homebrew on PATH, bash 5 and the CLI prerequisites, then setup",
           "args": [
             {
+              "name": "[module or group ...]",
+              "desc": "Limit the last step, rigz setup, to these modules or groups"
+            },
+            {
               "name": "-b, --bundle",
               "desc": "Also install everything in the Brewfile (Mac App Store apps are skipped without a terminal)"
             },

@@ -1,0 +1,28 @@
+{
+  "id": "rigz",
+  "version": "0.1.0",
+  "name": "rigz",
+  "description": "Installs the rigz CLI and sets up the shell, git, the agent CLIs and the agent skills for the user of the container.",
+  "documentationURL": "https://github.com/igorlino/rigz/tree/main/features/src/rigz",
+  "licenseURL": "https://github.com/igorlino/rigz/blob/main/LICENSE",
+  "options": {
+    "version": {
+      "type": "string",
+      "default": "latest",
+      "description": "The release of rigz to install, such as 0.1.2, or latest. The setup needs 0.1.2 or newer."
+    },
+    "setup": {
+      "type": "boolean",
+      "default": true,
+      "description": "Run the bootstrap and rigz setup while the image is built: Homebrew, then the modules below. Without it only the binary is installed."
+    },
+    "modules": {
+      "type": "string",
+      "default": "core tool-git tool-omz tool-node ai-launchers ai-skills",
+      "description": "The modules or groups that rigz setup installs, separated by spaces."
+    }
+  },
+  "installsAfter": [
+    "ghcr.io/devcontainers/features/common-utils"
+  ]
+}

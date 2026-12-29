@@ -1,0 +1,49 @@
+# rigz (dev container Feature)
+
+Installs the [`rigz`](https://github.com/igorlino/rigz) CLI in a dev container and sets up the shell, `git`, Node.js, the agent CLIs and the agent skills for the user of the container.
+
+The Feature is not published yet.
+Until it is, copy this folder into the `.devcontainer` folder of a repository and name it by its path:
+
+```json
+{
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "./rigz": {}
+  }
+}
+```
+
+## Options
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `version` | `latest` | The release of `rigz` to install, such as `0.1.2`. The setup needs a release newer than 0.1.1 |
+| `setup` | `true` | Runs the bootstrap and `rigz setup` while the image is built: Homebrew, then the modules. Without it only the binary is installed |
+| `modules` | `core tool-git tool-omz tool-node ai-launchers ai-skills` | The modules or groups that `rigz setup` installs |
+
+## What it does
+
+1. It downloads the archive of the release, checks its `sha256` against the checksums of the release, and installs the binary to `/usr/local/bin/rigz`.
+1. It gives the folder `/home/linuxbrew` to the user of the container, so that Homebrew installs without `sudo`.
+1. It runs `rigz bootstrap` with the modules as that user.
+
+The setup takes some minutes and adds Homebrew to the image.
+
+## The user of the container
+
+`rigz` does not run as root.
+In an image whose user is root the Feature installs the binary, runs no setup, and prints what to add:
+
+```json
+{
+  "features": { "ghcr.io/devcontainers/features/common-utils:2": {} },
+  "remoteUser": "vscode"
+}
+```
+
+## After the build
+
+- `rigz doctor` reports the state.
+  A name and an address for `git` are yours to give, so `tool-git` waits for you.
+- Apps with a window and the modules of WSL2 are disabled in a container, each with its reason: `rigz module list`.

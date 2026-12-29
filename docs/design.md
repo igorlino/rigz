@@ -965,8 +965,10 @@ Not proven:
 
 Planned next, in this order:
 
-1. A dev container Feature that installs the binary and runs `rigz setup` with the modules that make sense in a container: the shell, `git`, the agent CLIs and the skills.
-   `rigz` does not run as root, and stays so: the Feature runs it as the user of the container, and makes one when the image has root only.
+1. The dev container Feature in a registry.
+   It is built and tested (`features/src/rigz`, `scripts/test-feature.sh`): it installs the binary of a release after a check of its `sha256`, and runs the bootstrap and `rigz setup` as the user of the container, without `sudo`, with the shell, `git`, Node.js, the agent CLIs and the skills.
+   `rigz` does not run as root, and stays so: in an image with root only the Feature installs the binary and says how to give the container a user.
+   What is open: the Feature is in no registry, so a repository takes it as a folder, and its setup needs a release newer than 0.1.1.
 2. A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.
 3. What leaves a list leaves the machine, when the person says so.
    Today only the apps have a list of retired entries; an extension, a bundle, a skill or a formula that leaves a list, of `rigz` or of an overlay, stays installed, and only VS Code names it.

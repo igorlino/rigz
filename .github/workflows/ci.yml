@@ -104,6 +104,20 @@ jobs:
       - name: Bootstrap, setup and doctor
         run: bash scripts/first-run.sh
 
+  # The dev container Feature for real: an image with a user, and one with root only.
+  feature:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Install the Feature in two containers
+        run: bash scripts/test-feature.sh
+
   # A secret scan of every commit that the repository holds. GitHub scans a push for the tokens
   # of known providers; gitleaks also finds a key or a password that no provider issued.
   secrets:

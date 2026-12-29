@@ -31,6 +31,8 @@ shasum -a 256 -c --ignore-missing "rigz-$v-checksums.txt"   # on Linux: sha256su
 /bin/bash bootstrap.sh
 ```
 
+A dev container gets `rigz` from the Feature in [`features/src/rigz`](features/src/rigz/README.md).
+
 Each release has build provenance: `gh attestation verify <file> --repo igorlino/rigz`.
 
 ## Build
