@@ -457,7 +457,17 @@ func runDoctor(args []string, e env) int {
 		parts = append(parts, fmt.Sprintf("%d %s", n, st))
 	}
 	sort.Strings(parts)
-	fmt.Fprintf(r.out, "\n%d modules checked: %s.\n", checks, strings.Join(parts, ", "))
+	switch {
+	case checks == 0 && len(f.words) > 0:
+		// A module of data, or of commands alone, has no check hook.
+		fmt.Fprintf(r.out, "\nNothing to check: %s has no check hook (hooks/check.sh).\n", strings.Join(f.words, ", "))
+	case checks == 0:
+		fmt.Fprint(r.out, "\nNothing to check: no enabled module has a check hook.\n")
+	case checks == 1:
+		fmt.Fprintf(r.out, "\n1 module checked: %s.\n", strings.Join(parts, ", "))
+	default:
+		fmt.Fprintf(r.out, "\n%d modules checked: %s.\n", checks, strings.Join(parts, ", "))
+	}
 	if code != exit.OK && !f.fix {
 		fmt.Fprint(r.out, "Repair what rigz can repair: rigz doctor --fix\n")
 	}
