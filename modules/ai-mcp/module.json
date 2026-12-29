@@ -52,6 +52,10 @@
               "desc": "With -U, only report newer releases; change nothing"
             },
             {
+              "name": "-p, --prune",
+              "desc": "Uninstall the bundles that left the list and are still installed, after a question; -y asks nothing, -P also deletes their assets"
+            },
+            {
               "name": "-P, --purge",
               "desc": "With -u, also delete downloaded assets (e.g. ~/.cache/camoufox)"
             },

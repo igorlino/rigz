@@ -33,6 +33,8 @@ Options:
   -c, --check        Check registered pins, assets, and the skill (a bundle that is not installed is skipped)
   -t, --test         Live test: start the server and browse https://example.com (headless)
   -u, --uninstall    Remove the server from every agent config and remove the skill
+  -p, --prune        Uninstall the bundles that left the list (of rigz or of an overlay) and are still
+                     installed, after a question; -y asks nothing, -P also deletes their assets
   -P, --purge        With -u, also delete the downloaded assets (e.g. the camoufox browser cache)
   -s, --sync         Re-apply modules/ai-mcp/data/mcp.json to installed bundles whose registration or assets drifted
   -U, --update-pins  Bump pins in modules/ai-mcp/data/mcp.json to the latest npm release, and the container image digest to
@@ -610,7 +612,14 @@ do_uninstall() {
         fi
     fi
     remove_server "$(bundle_field "$b" server)" || die "Some configs still register $(bundle_field "$b" server)"
-    bash "$ROOT/modules/ai-skills/skills.sh" -u -s "$(bundle_field "$b" skill)"
+    if [[ "$left_mode" -eq 1 ]]; then
+        # The skill of a bundle that left may have left the list of skills too: the command of
+        # the skills does not know it then, and rigz ai skills -p removes it.
+        bash "$ROOT/modules/ai-skills/skills.sh" -u -s "$(bundle_field "$b" skill)" 2>/dev/null \
+            || echo "  ℹ️   The skill $(bundle_field "$b" skill) is not in the list of skills any more (remove: rigz ai skills -p)"
+    else
+        bash "$ROOT/modules/ai-skills/skills.sh" -u -s "$(bundle_field "$b" skill)"
+    fi
     cache="$(browser_cache "$b")"
     if [[ -d "$cache" ]]; then
         if [[ "$purge" -eq 1 ]]; then
@@ -620,6 +629,95 @@ do_uninstall() {
             echo "  ℹ️   Kept ${cache/#$HOME/\~} ($(du -shL "$cache" 2>/dev/null | cut -f1)); add -P to delete it"
         fi
     fi
+}
+
+# with_left_bundles <file>: writes the list with the bundles that left it put back, as they
+# last were, so that the functions of this script can read them. A bundle that left is not put
+# back when a bundle of the list has its server (it was renamed, and is installed as that one),
+# or when its skill or its runner is not a plain path below the folder of the skills.
+with_left_bundles() {
+    local out="$1" record
+    record="$(rigz_list_left_file "$MANIFEST")"
+    [[ -n "$record" ]] || return 1
+    jq --slurpfile r "$record" '
+        . as $m
+        | ($r[0].left // {} | map_values(.entry)
+            | with_entries(select(.value | type == "object"))
+            | with_entries(select(.key as $k | $m.bundles | has($k) | not))
+            | with_entries(select(.value.server as $s | ($s | type) == "string" and ($m.bundles | any(.[]; .server == $s) | not)))
+            | with_entries(select([.value.server, .value.skill, (.value.container.runner // "x")]
+                | all(type == "string" and test("^[A-Za-z0-9][A-Za-z0-9._/-]*$") and (contains("..") | not))))
+          ) as $left
+        | .bundles = ($left + .bundles) | .left = ($left | keys)
+    ' "$MANIFEST" >"$out" 2>/dev/null
+}
+
+# left_registered <bundle>: true when an agent has a server of the bundle's name that runs the
+# bundle's own package (host mode) or the runner of its skill (container mode). A person can
+# register another server under the same name with npx add-mcp, and that one is theirs.
+left_registered() {
+    local b="$1" a args package skill
+    package="$(bundle_field "$b" package)"
+    skill="$(bundle_field "$b" skill)"
+    [[ -n "$package" ]] || return 1
+    while IFS= read -r a; do
+        args="$(registered_args "$a" "$(bundle_field "$b" server)")"
+        [[ -n "$args" ]] || continue
+        [[ "$args" == *"$package"* || ( -n "$skill" && "$args" == *"/skills/$skill/"* ) ]] && return 0
+    done < <(agent_bins)
+    return 1
+}
+
+# left_bundles prints the bundles that left the list and are still installed, one per line.
+left_bundles() {
+    local own="$MANIFEST" tmp b
+    tmp="$(mktemp)"
+    if with_left_bundles "$tmp"; then
+        MANIFEST="$tmp"
+        while IFS= read -r b; do
+            [[ -n "$b" ]] && left_registered "$b" && printf '%s\n' "$b"
+        done < <(jq -r '.left[]' "$tmp")
+        MANIFEST="$own"
+    fi
+    rm -f "$tmp"
+    return 0
+}
+
+# left_note: a note, not a fault. The person decides whether a bundle that left the list goes.
+left_note() {
+    local gone
+    gone="$(left_bundles | paste -sd' ' -)"
+    [[ -z "$gone" ]] || echo "  ℹ️   Left the list and still installed: $gone (remove: rigz ai mcp -p)"
+}
+
+# do_prune uninstalls them after a question. Returns 3 when the question has nobody to answer it.
+do_prune() {
+    local own="$MANIFEST" tmp gone=() b rc=0
+    echo "==> MCP bundles that left the list..."
+    mapfile -t gone < <(left_bundles)
+    if [[ ${#gone[@]} -eq 0 ]]; then
+        echo "  ✅  Nothing to remove: no bundle that left the list is installed"
+        return 0
+    fi
+    printf "  %s\n" "${gone[@]}"
+    rigz_left_confirm "$assume_yes" "Uninstall these ${#gone[@]} bundle(s): the server from every agent config, and the skill?" || rc=$?
+    if [[ "$rc" -eq 3 ]]; then
+        return 3
+    elif [[ "$rc" -ne 0 ]]; then
+        echo "  Nothing was removed."
+        return 0
+    fi
+    tmp="$(mktemp)"
+    with_left_bundles "$tmp" || { rm -f "$tmp"; return 1; }
+    MANIFEST="$tmp"
+    left_mode=1
+    for b in "${gone[@]}"; do
+        (do_uninstall "$b") || rc=1
+    done
+    left_mode=0
+    MANIFEST="$own"
+    rm -f "$tmp"
+    return "$rc"
 }
 
 # bundle_drifted <bundle> succeeds when an installed bundle no longer matches modules/ai-mcp/data/mcp.json: an
@@ -832,6 +930,7 @@ do_update_pins() {
 actions=()
 bundle=""
 assume_yes=0
+left_mode=0
 purge=0
 dry_run=0
 mode=""
@@ -842,6 +941,7 @@ while [[ $# -gt 0 ]]; do
         -c|--check) actions+=(check); shift ;;
         -t|--test) actions+=(test); shift ;;
         -u|--uninstall) actions+=(uninstall); shift ;;
+        -p|--prune) actions+=(prune); shift ;;
         -P|--purge) purge=1; shift ;;
         -m|--mode)
             [[ $# -ge 2 ]] || die "-m needs a mode: host or container"
@@ -872,12 +972,13 @@ fi
 status=0
 for action in "${actions[@]}"; do
     case "$action" in
-        list) do_list ;;
+        list) do_list; left_note ;;
         check)
             if [[ -n "$bundle" ]]; then
                 do_check "$bundle" || status=1
             else
                 while IFS= read -r b; do do_check "$b" || status=1; done < <(bundle_names)
+                left_note
             fi
             ;;
         sync)
@@ -888,6 +989,13 @@ for action in "${actions[@]}"; do
             fi
             ;;
         update-pins) do_update_pins "$bundle" || status=1 ;;
+        prune)
+            prune_rc=0
+            do_prune || prune_rc=$?
+            # 3: the question had nobody to answer it, and nothing was removed.
+            [[ "$prune_rc" -eq 3 ]] && exit 3
+            [[ "$prune_rc" -eq 0 ]] || status=1
+            ;;
         install|test|uninstall)
             [[ -n "$bundle" ]] || die "-${action:0:1} needs a bundle name (known: $(bundle_names | paste -sd' ' -))"
             case "$action" in

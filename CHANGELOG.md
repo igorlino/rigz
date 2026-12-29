@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `rigz` records what left each data list, of `rigz` or of an overlay.
   `rigz ai skills -c` names the skills that left and are still installed, and `rigz ai skills -p` removes them after a question.
   `rigz tool vscode -c` says which uncurated extensions left the list, and `rigz tool vscode -x left` uninstalls only those, after a question.
+  `rigz ai mcp -p` uninstalls the bundles that left, after a question.
+  A skill or a server of the same name that you installed yourself, from another repository or with another package, is left alone.
   `rigz tool chrome -L` lists the Chrome extensions that left the list and are still installed, with the page of Chrome that removes each.
 - `rigz tool devcontainer` checks the `devcontainer.json` of a repository for `rigz`, prints the lines that add the Feature, and installs the dev container CLI.
 

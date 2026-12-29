@@ -53,6 +53,21 @@ rigz_list_left() {
     return 0
 }
 
+# rigz_list_left_file <file of the module>
+#
+# prints the path of the record itself, for an owner that needs a whole entry as it last was
+# (.left.<key>.entry), or nothing when there is no record.
+rigz_list_left_file() {
+    local name="${1##*/}" file path
+    while IFS=$'\t' read -r file path; do
+        if [[ "$file" == "$name" && -f "$path" ]]; then
+            printf '%s\n' "$path"
+            return 0
+        fi
+    done <<<"${RIGZ_LISTS_LEFT:-}"
+    return 0
+}
+
 # rigz_left_confirm <yes: 1 or 0> <question>
 #
 # asks before a command removes what left a list. With yes 1 (the flag -y) it asks nothing.

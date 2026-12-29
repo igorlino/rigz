@@ -50,6 +50,7 @@ rigz ai skills -i -s biometric-1password # install one external skill (modules/a
 rigz ai skills -c -s rigz-cli             # validate one skill
 rigz ai skills -p                         # remove the external skills that left the list, after a question (exit 3 without a terminal)
 rigz ai skills -p -y                      # the same without the question (ask the user first)
+rigz ai mcp -p                            # uninstall the MCP bundles that left the list, after a question (exit 3 without a terminal)
 rigz ai skills -a <repo>                # add a community skill via npx skills add
 ```
 

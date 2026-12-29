@@ -29,12 +29,20 @@ with_skill() { jq -n '{entries: [{name: "left-demo", repo: "example/skills"}]}' 
 without_skill() { jq -n '{entries: []}' > "$data/external-skills.json"; }
 jq -n --arg a "$tmp/one" '{schema: 1, overlays: [{name: "one", path: $a, origin: $a, dev: true, approved: {}}]}' \
     > "$XDG_CONFIG_HOME/rigz/overlays.json"
-installed() { mkdir -p "$skills/$1" && printf -- '---\nname: %s\ndescription: a test skill\n---\n' "$1" > "$skills/$1/SKILL.md"; }
+# installed <name> [repository]: a copy of a skill, and with a repository the entry that the
+# skills CLI writes to its lock file for a skill that it installed from there.
+lock="$HOME/.agents/.skill-lock.json"
+installed() {
+    mkdir -p "$skills/$1" && printf -- '---\nname: %s\ndescription: a test skill\n---\n' "$1" > "$skills/$1/SKILL.md"
+    [[ -n "${2:-}" ]] || return 0
+    [[ -f "$lock" ]] || echo '{"version": 3, "skills": {}}' > "$lock"
+    jq --arg n "$1" --arg r "$2" '.skills[$n] = {source: $r, sourceType: "github"}' "$lock" > "$lock.new" && mv "$lock.new" "$lock"
+}
 left() { jq -r '.left | keys | join(" ")' "$record" 2>/dev/null || echo "no record"; }
 
 # 1. The first run records the keys and finds nothing.
 with_skill
-installed left-demo
+installed left-demo Example/Skills
 installed mine-alone
 "$RIGZ" ai skills -h >/dev/null 2>&1 || true
 if [[ "$(left)" == "" ]] && jq -e '.known | has("left-demo")' "$record" >/dev/null; then
@@ -64,8 +72,11 @@ fi
 with_skill
 "$RIGZ" ai skills -h >/dev/null 2>&1 || true
 back="$(left)"
-installed two-demo
-jq -n '{entries: [{name: "left-demo", repo: "example/skills"}, {name: "two-demo", repo: "example/skills"}]}' > "$data/external-skills.json"
+installed two-demo example/skills
+installed same-name someone/else
+installed no-origin
+jq -n '{entries: [{name: "left-demo", repo: "example/skills"}, {name: "two-demo", repo: "example/skills"},
+    {name: "same-name", repo: "example/skills"}, {name: "no-origin", repo: "example/skills"}]}' > "$data/external-skills.json"
 "$RIGZ" ai skills -h >/dev/null 2>&1 || true
 printf '{not json' > "$data/external-skills.json"
 "$RIGZ" ai skills -h >/dev/null 2>&1 || true
@@ -79,8 +90,9 @@ fi
 # 5. With -y the skills that left go, and a skill that was never in the list stays.
 without_skill
 out="$("$RIGZ" ai skills -p -y 2>&1)" && rc=0 || rc=$?
-if [[ "$rc" -eq 0 && ! -e "$skills/left-demo" && ! -e "$skills/two-demo" && -f "$skills/mine-alone/SKILL.md" && "$out" == *"Removed left-demo"* ]]; then
-    ok "5. -p -y removes what left the list, and leaves a skill that was never in it"
+if [[ "$rc" -eq 0 && ! -e "$skills/left-demo" && ! -e "$skills/two-demo" && -f "$skills/mine-alone/SKILL.md" && "$out" == *"Removed left-demo"* \
+    && -f "$skills/same-name/SKILL.md" && -f "$skills/no-origin/SKILL.md" && "$out" == *"Left alone"*"same-name"* && "$out" == *"Left alone"*"no-origin"* ]]; then
+    ok "5. -p -y removes what came from the list, and leaves a skill of the same name from elsewhere, one of unknown origin, and one never in it"
 else
     bad "5. prune" "rc=$rc $out | $(ls "$skills")"
 fi
@@ -178,6 +190,47 @@ if [[ "$out" == *"Left the list, still installed"*"left-chrome (see: rigz tool c
     ok "13. Chrome: the check names it as a note, and no more once Chrome removed it"
 else
     bad "13. Chrome check" "$(grep -i 'left' <<<"$out" || true) | $after"
+fi
+
+# MCP bundles. The agent CLIs are stubs that fail, so the removal goes through the config file.
+stubs="$tmp/stubs"
+mkdir -p "$stubs"
+for a in claude codex agy copilot; do printf '#!/bin/sh\nexit 1\n' > "$stubs/$a"; chmod +x "$stubs/$a"; done
+mcp() { PATH="$stubs:$PATH" "$RIGZ" ai mcp "$@"; }
+jq -n '{id: "one-picks", uses: ["ai-skills", "tool-vscode", "tool-chrome", "ai-mcp"]}' > "$tmp/one/modules/one-picks/module.json"
+bundle() { jq -n --arg s "$1" --arg p "$2" '{description: "A bundle of the overlay", server: $s, package: $p, version: "1.0.0",
+    integrity: "sha512-x", skill: "left-bundle-skill"}'; }
+jq -n --argjson a "$(bundle left-srv left-mcp-server)" --argjson b "$(bundle mine-srv mine-mcp-server)" \
+    '{entries: {"left-bundle": $a, "mine-bundle": $b}}' > "$data/mcp.json"
+# left-srv runs the package of the bundle; mine-srv is a server that the person registered
+# under the same name with another package.
+jq -n '{mcpServers: {"left-srv": {command: "npx", args: ["-y", "left-mcp-server@1.0.0"]},
+    "mine-srv": {command: "npx", args: ["-y", "my-own-server@2.0.0"]}, "untouched": {command: "x", args: ["y"]}}}' > "$HOME/.claude.json"
+mcp -l >/dev/null 2>&1 || true
+jq -n '{entries: {}}' > "$data/mcp.json"
+
+# 14. The list has a note for the bundle that left, and not for the server of the person.
+out="$(mcp -l 2>&1)" || true
+if [[ "$out" == *"Left the list and still installed: left-bundle (remove: rigz ai mcp -p)"* ]]; then
+    ok "14. MCP: the list names the bundle that left, and not a server that runs another package"
+else
+    bad "14. MCP note" "$(grep -i 'left' <<<"$out" || true) | $(cat "$XDG_STATE_HOME/rigz/lists/ai-mcp/mcp.json.left.json" 2>&1 | head -c 300)"
+fi
+
+# 15. Without a terminal and without -y nothing is removed.
+out="$(mcp -p </dev/null 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -eq 3 && "$(jq -r '.mcpServers | keys | join(" ")' "$HOME/.claude.json")" == "left-srv mine-srv untouched" ]]; then
+    ok "15. MCP: -p without a terminal: exit 3, no config changed"
+else
+    bad "15. MCP no terminal" "rc=$rc $out"
+fi
+
+# 16. -p -y removes the server of the bundle from the config, and nothing else.
+out="$(mcp -p -y 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -eq 0 && "$(jq -r '.mcpServers | keys | join(" ")' "$HOME/.claude.json")" == "mine-srv untouched" ]]; then
+    ok "16. MCP: -p -y removes the server of the bundle that left, and leaves the other servers"
+else
+    bad "16. MCP prune" "rc=$rc $out | $(jq -c '.mcpServers | keys' "$HOME/.claude.json")"
 fi
 
 printf "left tests: %d passed, %d failed\n" "$passed" "$failed"

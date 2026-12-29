@@ -269,16 +269,34 @@ uninstall_external() {
     done
 }
 
-# left_skills lists the external skills that left the list and are still installed, one name per
-# line. A name that is in the list again, or that is a bundled skill now, has not left.
+# installed_from <name>: the repository that the installed copy of a skill came from, in small
+# letters, as the skills CLI recorded it in its lock file; nothing when it recorded none.
+installed_from() {
+    local lock="${AGENTS_ROOT%/skills}/.skill-lock.json"
+    [[ -f "$lock" ]] || return 0
+    jq -r --arg n "$1" '.skills[$n].source // empty | ascii_downcase | sub("\\.git$"; "")' "$lock" 2>/dev/null || true
+}
+
+# left_skills [kept] lists the external skills that left the list and are still installed, one
+# name per line. A name that is in the list again, or that is a bundled skill now, has not left.
+#
+# A skill counts only when its installed copy came from the repository that the list named. A
+# person can install another skill of the same name with npx skills add, and that one is theirs:
+# with "kept" the function lists those instead, and the copies whose origin nobody recorded.
 left_skills() {
-    local name
-    while IFS= read -r name; do
+    local want="${1:-}" name repo from
+    while IFS=$'\t' read -r name repo; do
         [[ -n "$name" && -f "$AGENTS_ROOT/$name/SKILL.md" ]] || continue
         is_external "$name" && continue
         skill_src "$name" >/dev/null && continue
-        printf '%s\n' "$name"
-    done < <(rigz_list_left "$EXTERNAL_SKILLS_FILE")
+        from="$(installed_from "$name")"
+        repo="$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')"
+        if [[ -n "$from" && "$from" == "$repo" ]]; then
+            [[ "$want" == kept ]] || printf '%s\n' "$name"
+        elif [[ "$want" == kept ]]; then
+            printf '%s\n' "$name"
+        fi
+    done < <(rigz_list_left "$EXTERNAL_SKILLS_FILE" repo)
 }
 
 # discover_skills <filter> <mode> lists bundled skill names. Repo-scoped skills are never listed.
@@ -584,8 +602,12 @@ case "$action" in
     prune)
         echo "==> External skills that left the list..."
         mapfile -t gone < <(left_skills)
+        mapfile -t kept < <(left_skills kept)
+        if [[ ${#kept[@]} -gt 0 ]]; then
+            echo "  ℹ️   Left alone, not installed from the repository of the list: ${kept[*]} (remove one yourself: npx skills remove <name> -g)"
+        fi
         if [[ ${#gone[@]} -eq 0 ]]; then
-            echo "  ✅  Nothing to remove: no skill that left the list is installed"
+            echo "  ✅  Nothing to remove: no skill that left the list is installed from it"
             continue
         fi
         printf "  %s\n" "${gone[@]}"
@@ -598,6 +620,10 @@ case "$action" in
             continue
         fi
         for name in "${gone[@]}"; do
+            # The skills CLI drops its lock entry too; without it the copies are deleted directly.
+            if [[ "${RIGZ_SETUP_SKIP_INSTALLS:-0}" != "1" ]] && command -v npx &>/dev/null; then
+                npx -y skills remove "$name" -g -y >/dev/null 2>&1 </dev/null || true
+            fi
             for root in "$AGENTS_ROOT" "$CLAUDE_ROOT" "$CODEX_ROOT" "${LEGACY_ROOTS[@]}"; do
                 remove_skill_copy "$root" "$name"
             done
