@@ -42,6 +42,9 @@ func TestOldShim(t *testing.T) {
 	}
 	write("s-claude", "#!/usr/bin/env bash\nexec bash \"/old/scripts/ai/claude.sh\" -r -s seatbelt \"$@\"\n")
 	write("tz", "#!/bin/sh\n# managed by justz\nexec justz --as tz \"$@\"\n")
+	// The help shim that justz writes for the suffix "h".
+	write("tzh", "#!/bin/sh\n# managed by justz; remove it with: justz shim remove tzh\nexec justz --as tzh \"$@\"\n")
+	write("pj", "#!/bin/sh\nexec justz --as tzx \"$@\"\n")
 	write("s-codex", "#!/usr/bin/env bash\n# managed by rigz\nexec rigz ai codex -r -s seatbelt \"$@\"\n")
 	write("sbx-claude", "#!/usr/bin/env bash\necho mine\n")
 	write("gk", "#!/usr/bin/env bash\necho my gk\n")
@@ -52,8 +55,8 @@ func TestOldShim(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, want := range map[string]bool{
-		"s-claude": true, "tz": true, "s-agy": true,
-		"s-codex": false, "sbx-claude": false, "gk": false, "sbx-agy": false, "tzh": false,
+		"s-claude": true, "tz": true, "tzh": true, "s-agy": true,
+		"s-codex": false, "sbx-claude": false, "gk": false, "sbx-agy": false, "pj": false,
 	} {
 		if got := oldShim(dir, name); got != want {
 			t.Errorf("oldShim(%s) = %v, want %v", name, got, want)

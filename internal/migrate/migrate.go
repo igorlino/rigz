@@ -118,7 +118,7 @@ func shimNames() []string {
 
 var (
 	oldAgentShim = regexp.MustCompile(`(?m)^exec bash ".*/scripts/ai/[a-z]+\.sh" -r -s (seatbelt|sbx|bwrap) "\$@"$`)
-	oldRunShim   = regexp.MustCompile(`(?m)^exec justz --as tz( help)? "\$@"$|^exec just --justfile ".*" "\$@"$`)
+	oldRunShim   = regexp.MustCompile(`(?m)^exec justz --as tzh? "\$@"$|^exec justz --as tz help "\$@"$|^exec just --justfile ".*" "\$@"$`)
 )
 
 // oldShim reports whether the file is a shim of the old tool: a script that

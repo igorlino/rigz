@@ -32,6 +32,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `rigz migrate` did not see the help shim `tzh` that `justz` writes today, so the old one stayed and the new one was refused.
 - `rigz help` did not list the groups of an overlay on its first page; they have a part of their own now.
 
 ## 0.1.1 - 2026-12-29
