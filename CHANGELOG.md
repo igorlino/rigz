@@ -40,6 +40,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A command that fails under a command name, or through `just` in the folder of an overlay, no longer gets a second error line from `just`.
 - A group without a command under a command name (`acme ai`) shows the page with that name.
 - `rigz` keeps the files of a command name in step with the modules on every run, so a name knows a new command after an upgrade.
+  `rigz update` writes them with the `rigz` that the update brought.
+- When `justz` gives no shim for a command name, `rigz` says that the reason of `justz` is above its own line, and what to do.
 - The core check no longer asks for Go or for a git client of `gik`: `rigz setup core` installs neither, so each is a note.
 
 ### Fixed

@@ -362,6 +362,9 @@ func runUpdate(args []string, e env) int {
 			r.live(m, module.Update)
 		}
 	}
+	if !f.dryRun {
+		namesAfterUpdate(e, r.s)
+	}
 	return r.finish("Update")
 }
 

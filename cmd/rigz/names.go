@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/gen"
@@ -246,10 +247,14 @@ func overlayNames(e env, s *session, check bool) int {
 				for _, file := range aside {
 					_ = os.Rename(file+".rigz-old", file)
 				}
+				// justz says why on its error output, which is above this line.
+				what := fmt.Sprintf("the overlay %s does not get the command name %s", w.overlay, w.name)
 				if w.overlay == "" {
-					fmt.Fprintf(e.stderr, "rigz: %s stays a plain script; justz gives no shim for it:\n%s", w.name, indent(string(out)))
-				} else {
-					fmt.Fprintf(e.stderr, "rigz: the overlay %s does not get the command name %s:\n%s", w.overlay, w.name, indent(string(out)))
+					what = fmt.Sprintf("%s stays a plain script, which runs rigz by the full path of a command only", w.name)
+				}
+				fmt.Fprintf(e.stderr, "rigz: %s: justz gave no shim, for the reason above. rigz does not take a name from another program: move or rename the file that justz names, then run: rigz overlay names\n", what)
+				if text := strings.TrimSpace(string(out)); text != "" {
+					fmt.Fprint(e.stderr, indent(text+"\n"))
 				}
 				failed = true
 				continue
@@ -392,4 +397,19 @@ func refreshNames(s *session) {
 	for name := range names {
 		_, _ = gen.EnsureNamed(s.dir, s.state, s.system, s.roots[1:], skip, name)
 	}
+}
+
+// namesAfterUpdate writes the files of the command names with the rigz that
+// is on PATH after an update: the update may have brought a newer rigz, which
+// has commands that the running one does not know. A failure is not one of
+// the update; the next run of rigz tries again.
+func namesAfterUpdate(e env, s *session) {
+	if len(loadNames(s.state)) == 0 {
+		return
+	}
+	rigz, err := e.lookPath("rigz")
+	if err != nil {
+		return
+	}
+	_, _, _ = e.runCapture([]string{rigz, "overlay", "names"}, e.environ())
 }
