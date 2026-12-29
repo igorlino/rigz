@@ -205,3 +205,66 @@ func TestQuote(t *testing.T) {
 		t.Errorf("quote: %s", got)
 	}
 }
+
+// A command name answers --version as rigz, through a private recipe that
+// justz runs. The files that the justfile of an overlay imports keep the
+// commands of rigz itself in a root group of their own, in a tier, and show
+// the pages of the folder of the caller.
+func TestNamedAndImportFiles(t *testing.T) {
+	dir := root(t)
+	state := t.TempDir()
+	named, err := EnsureNamed(dir, state, "macos", nil, nil, "acme")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if main := read(t, filepath.Join(named, "justfile")); !strings.Contains(main, "[private]\n[no-exit-message]\nversion:\n    @rigz --version\n") {
+		t.Errorf("no version recipe under a command name:\n%s", main)
+	}
+	plain, err := Ensure(dir, state, "macos", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(read(t, filepath.Join(plain, "justfile")), "version:") {
+		t.Error("the files of rigz itself have a version recipe")
+	}
+
+	imp, err := EnsureImport(dir, state, "macos", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	main := read(t, filepath.Join(imp, "justfile"))
+	for _, want := range []string{"[group(\"rigz\")]\n[no-cd]\n[no-exit-message]\ndoctor *args:", "help *args:\n    @exec justz help \"$@\"\n"} {
+		if !strings.Contains(main, want) {
+			t.Errorf("the imported justfile lacks %q:\n%s", want, main)
+		}
+	}
+	for _, not := range []string{"[group(\"core\")]", "default:", "version:"} {
+		if strings.Contains(main, not) {
+			t.Errorf("the imported justfile has %q", not)
+		}
+	}
+	if mod := read(t, filepath.Join(imp, "just", "tool.just")); !strings.Contains(mod, "default:\n    @exec justz help tool\n") {
+		t.Errorf("the page of a group is not that of the caller:\n%s", mod)
+	}
+	var reg struct {
+		Tiers []struct {
+			Label  string
+			Groups []string
+		}
+		Groups map[string]struct {
+			Root     bool
+			Label    string
+			Commands map[string]json.RawMessage
+		}
+	}
+	if err := json.Unmarshal([]byte(read(t, filepath.Join(imp, "config", "commands.json"))), &reg); err != nil {
+		t.Fatal(err)
+	}
+	own := reg.Groups[ImportGroup]
+	if _, core := reg.Groups["core"]; core || !own.Root || own.Label == "" || own.Commands["doctor"] == nil || own.Commands["overlay"] == nil {
+		t.Errorf("the commands of rigz are not a root group of their own: %+v", reg.Groups)
+	}
+	if len(reg.Tiers) != 2 || len(reg.Tiers[0].Groups) != 1 || reg.Tiers[0].Groups[0] != ImportGroup || reg.Tiers[1].Label != "Commands" {
+		t.Errorf("tiers: %+v", reg.Tiers)
+	}
+}

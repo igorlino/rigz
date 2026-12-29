@@ -156,9 +156,11 @@ else
 fi
 
 # 9. The files for the author of an overlay are a project of justz of their own. A bare just shows
-# the page of rigz and then the recipes of the folder, both as justz presents them. The justfile
-# imports the recipes of rigz, so a command of rigz runs in the folder too, and a group without
-# a command shows its page: it never runs the first command of the group.
+# one page: the recipes of the folder, then the commands of rigz as a group of their own and the
+# groups of rigz, because the registry of the folder imports that of rigz. The justfile imports
+# the recipes of rigz, so a command of rigz runs in the folder too, and a group without a command
+# shows its page under the name of the folder: it never runs the first command of the group.
+# justz check there reports nothing about the commands of rigz.
 mkdir -p "$tmp/author/modules"
 cp -R "$ROOT/templates/overlay/." "$tmp/author/"
 "$RIGZ" help >/dev/null 2>&1 || true
@@ -167,11 +169,15 @@ ran="$(cd "$tmp/author" && just overlay list 2>&1)" || true
 grp="$(cd "$tmp/author" && just tool 2>&1)" || true
 one="$(cd "$tmp/author" && just tool git -h 2>&1)" || true
 alone="$(cd "$tmp/author" && XDG_STATE_HOME="$tmp/none" just --summary 2>&1)" || true
-if [[ "$out" == *"doctor "*"my-overlay"*"check "*"status "* && "$out" != *"Available recipes"* && "$ran" == *"one"* \
-    && "$grp" == *"Usage: rigz tool <command>"* && "$one" == *"rigz tool git"* && "$alone" == *"check"* && "$alone" != *"doctor"* ]]; then
-    ok "9. the justfile for the author of an overlay shows both pages in one style, and runs the commands of rigz"
+own="$(cd "$tmp/author" && just help rigz 2>&1)" || true
+chk="$(cd "$tmp/author" && justz check 2>&1)" && chk_rc=0 || chk_rc=$?
+if [[ "$out" == *"my-overlay"*"check "*"status "*"The commands of rigz itself"*" tool "* && "$out" != *"Available recipes"* \
+    && "$(grep -c 'my-overlay' <<<"$out")" -eq 1 && "$ran" == *"one"* && "$own" == *"doctor "*"overlay "* \
+    && "$grp" == *"Usage: just tool <command>"* && "$one" == *"rigz tool git"* && "$alone" == *"check"* && "$alone" != *"doctor"* \
+    && "$chk_rc" -eq 0 && "$chk" == "ok: "* ]]; then
+    ok "9. the justfile for the author of an overlay shows one page with the commands of rigz, and runs them"
 else
-    bad "9. template" "$(head -n 6 <<<"$out") | ran=${ran:0:80} | grp=${grp:0:80} | one=${one:0:80} | alone=$alone"
+    bad "9. template" "$(head -n 6 <<<"$out") | ran=${ran:0:80} | grp=${grp:0:80} | one=${one:0:80} | alone=$alone | own=${own:0:80} | chk=$chk_rc ${chk:0:200}"
 fi
 
 # 10. The old name of rigz. "rigz migrate" leaves tz and tzh as plain scripts where justz is
@@ -200,11 +206,15 @@ bare="$(cd "$tmp" && tz git -h 2>&1)" || true
 which="$(tz --which git 2>&1)" || true
 page="$(tz tool 2>&1)" || true
 fail="$(tz doctor no-such-module 2>&1)" && fail_rc=0 || fail_rc=$?
+# The version and the help of the name are those of rigz, not those of justz.
+ver="$(tz --version 2>&1)" || true
+hlp="$(tz --help 2>&1)" || true
 if [[ "$bare" == *"Usage: rigz tool git"* && "$which" == "tool git" && "$page" == *"Usage: tz tool <command>"* \
-    && "$fail_rc" -eq 2 && "$fail" == *"is not a module"* && "$fail" != *"error: "* ]]; then
-    ok "11. the old name finds a bare command name, shows a group under its name, and passes a failure of rigz on"
+    && "$fail_rc" -eq 2 && "$fail" == *"is not a module"* && "$fail" != *"error: "* \
+    && "$ver" == "$("$RIGZ" --version)" && "$hlp" == *"tz (rigz)"* ]]; then
+    ok "11. the old name finds a bare command name, shows a group under its name, passes a failure of rigz on, and answers --version as rigz"
 else
-    bad "11. old name in use" "which=$which rc=$fail_rc | ${bare:0:120} | ${page:0:160} | $fail"
+    bad "11. old name in use" "which=$which rc=$fail_rc ver=$ver | ${bare:0:120} | ${page:0:160} | $fail | ${hlp:0:120}"
 fi
 
 # 12. A name that another project of justz has stays its own, and the plain scripts stay too.

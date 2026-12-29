@@ -978,6 +978,7 @@ Planned next, in this order:
    Built: an overlay names one command in `cli` of a module, such as `acme`; `rigz overlay add` shows the name for approval, because it is a new program on the `PATH`.
    The name is a shim of `justz` on files that `rigz` writes for it in the state folder (`<state>/names/<name>`): a justfile, one file for each group, and one registry with the name as `cli`.
    So its interface is that of `justz`: the help with the groups of the overlays first, the docs of one command, a bare command name, and a second name for the help (`acmeh`).
+   `acme --version` prints the version of `rigz`, through a private recipe that `justz` 0.14.0 or newer runs for it.
    Every recipe starts `rigz`, which runs the approved copy of the overlay with the same checks, flags and exit codes; the commands of the binary itself (`overlay`, `module`, `help`) are there too.
    `rigz` never takes a name of another program, and of two overlays that want one name the first keeps it.
    `rigz overlay add`, `update` and `remove` write and remove the name, the configure hook of the core writes it again, and its check hook finds a name that is not in place.

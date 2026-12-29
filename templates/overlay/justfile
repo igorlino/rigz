@@ -14,11 +14,10 @@ set allow-duplicate-recipes
 # below exist.
 import? x'${XDG_STATE_HOME:-~/.local/state}/rigz/import/justfile'
 
-# A bare `just` shows the commands of rigz, which run from any folder as "rigz ...", and then the
-# recipes of this folder, both as justz presents them.
+# A bare `just` shows one page, as justz presents it: the recipes of this folder, and the commands
+# of rigz, which config/commands.json imports.
 [private]
 default:
-    @rigz help || true
     @justz help
 
 [doc("Check every module (manifest, scripts, lints) and run every test")]

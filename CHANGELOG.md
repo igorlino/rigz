@@ -27,6 +27,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `rigz setup` installs `justz`, which the help with examples and the command names need.
 - `templates/overlay`: a justfile with `check`, `lint`, `test`, `dev` and `status` for the author of an overlay, and its `config/commands.json`, so that a bare `just` there shows a page in the style of `rigz help`.
   The justfile imports the recipes of `rigz`, so a command of `rigz` runs in the folder of an overlay too (`just ai claude`).
+  Its registry imports that of `rigz`, so a bare `just` shows one page, and `justz check` there reports nothing about a command of `rigz`.
+  This needs `justz` 0.14.0 or newer.
+- A command name of an overlay, and the old name `tz`, answer `--version` with the version of `rigz` (with `justz` 0.14.0 or newer).
 - `rigz tool devcontainer` checks the `devcontainer.json` of a repository for `rigz`, prints the lines that add the Feature, and installs the dev container CLI.
 
 ### Changed

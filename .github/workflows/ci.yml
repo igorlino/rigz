@@ -59,7 +59,7 @@ jobs:
           # The hash of the linux.x86_64 archive of that version: change both together.
           SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
           # renovate: datasource=github-releases depName=igorlino/justz
-          JUSTZ_VERSION: v0.13.0
+          JUSTZ_VERSION: v0.14.0
           # The hash of the linux-amd64 archive of that version: change both together.
           JUSTZ_SHA256: 0fbd6ea40e65a5c5c830ffae165f94410ba547f2ff9e8ec58dbcfd56d6b153ff
         run: |

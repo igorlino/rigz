@@ -153,6 +153,22 @@ func EnsureNamed(root, stateDir, system string, more []registry.Root, skip map[s
 // justfile imports.
 const ImportDir = "import"
 
+// ImportGroup is the group of the commands of rigz itself in the files that
+// another justfile imports. That justfile has a core group of its own, and the
+// two must stay apart on its page.
+const ImportGroup = "rigz"
+
+// importLabel is the heading of that group.
+const importLabel = "The commands of rigz itself; each runs from any folder as rigz <command>"
+
+// rootGroup is the name of the group of the root recipes.
+func rootGroup(opts Options) string {
+	if opts.Import {
+		return ImportGroup
+	}
+	return registry.CoreGroup
+}
+
 // EnsureImport writes the recipes of rigz for a justfile that imports them:
 // the justfile of the checkout of an overlay, so that "just ai claude" in that
 // folder is "rigz ai claude". The place does not move, because the importing
@@ -387,7 +403,7 @@ var ownCommands = []struct{ name, desc string }{
 // format changes when this package writes other files from the same manifests.
 // It is part of the name of a generated folder, so that a new rigz does not
 // use the files that an older one wrote.
-const format = "gen-4\n"
+const format = "gen-5\n"
 
 // OwnCommand is a command that the binary runs without a manifest.
 type OwnCommand struct{ Name, Desc string }
@@ -417,8 +433,13 @@ func isOwn(commands []command, name string) bool {
 // overlay; every other command is rigz itself.
 func ownRecipe(b *bytes.Buffer, c struct{ name, desc string }, opts Options) {
 	// rigz says what failed; just adds no line of its own to that.
-	fmt.Fprintf(b, "\n[doc(%s)]\n[group(%s)]\n[no-cd]\n[no-exit-message]\n", quote(c.desc), quote(registry.CoreGroup))
-	if c.name == "help" && !opts.Import {
+	fmt.Fprintf(b, "\n[doc(%s)]\n[group(%s)]\n[no-cd]\n[no-exit-message]\n", quote(c.desc), quote(rootGroup(opts)))
+	if c.name == "help" && opts.Import {
+		// The page is that of the folder of the caller: its own recipes and these.
+		fmt.Fprintf(b, "help *args:\n    @exec justz help \"$@\"\n")
+		return
+	}
+	if c.name == "help" {
 		fmt.Fprintf(b, "help *args:\n    @cd {{ quote(justfile_directory()) }} && exec justz help \"$@\"\n")
 		return
 	}
@@ -442,7 +463,7 @@ type Options struct {
 func recipe(b *bytes.Buffer, groupName string, c command, opts Options) {
 	fmt.Fprintf(b, "\n[doc(%s)]\n", quote(c.desc))
 	if groupName == registry.CoreGroup {
-		fmt.Fprintf(b, "[group(%s)]\n", quote(registry.CoreGroup))
+		fmt.Fprintf(b, "[group(%s)]\n", quote(rootGroup(opts)))
 	}
 	if c.builtin || opts.CLI != "" {
 		// A command of a group has the name of the group before its own.
@@ -486,6 +507,8 @@ func files(manifests []manifest, root, system string, opts Options) (map[string]
 		// No default recipe: the importing file has its own.
 	case opts.CLI != "":
 		main.WriteString("\n# The bare name shows the commands.\n[private]\ndefault:\n    @cd {{ quote(justfile_directory()) }} && exec justz help\n")
+		// justz runs this recipe for --version of the name: the name is rigz.
+		main.WriteString("\n[private]\n[no-exit-message]\nversion:\n    @rigz --version\n")
 	default:
 		main.WriteString("\n# A bare `just` lists the commands.\n[private]\ndefault:\n    @just --justfile {{ quote(justfile()) }} --list --unsorted\n")
 	}
@@ -528,11 +551,19 @@ func files(manifests []manifest, root, system string, opts Options) (map[string]
 			}
 		}
 		out["commands"] = cmds
-		mergedGroups[g.name] = out
+		key := g.name
+		if g.name == registry.CoreGroup && opts.Import {
+			// A root group of its own, beside the core group of the importing file.
+			key = ImportGroup
+			out["root"] = true
+			out["label"] = importLabel
+			delete(out, "title")
+		}
+		mergedGroups[key] = out
 		if g.name == registry.CoreGroup {
-			order = append([]string{g.name}, order...)
+			order = append([]string{key}, order...)
 		} else {
-			order = append(order, g.name)
+			order = append(order, key)
 		}
 
 		if g.name == registry.CoreGroup {
@@ -554,7 +585,10 @@ func files(manifests []manifest, root, system string, opts Options) (map[string]
 		// never be a command: the page of the group is.
 		// Under a command name the page is that of justz in the folder of these
 		// files, so that it prints the name.
-		if opts.CLI != "" && !opts.Import {
+		if opts.Import {
+			// The page of the group in the folder of the caller, with its name.
+			fmt.Fprintf(&b, "\n[private]\n[no-cd]\n[no-exit-message]\ndefault:\n    @exec justz help %s\n", g.name)
+		} else if opts.CLI != "" {
 			fmt.Fprintf(&b, "\n[private]\n[no-exit-message]\ndefault:\n    @cd {{ quote(justfile_directory()) }} && exec justz help %s\n", g.name)
 		} else {
 			fmt.Fprintf(&b, "\n[private]\n[no-cd]\n[no-exit-message]\ndefault:\n    @rigz %s\n", g.name)
@@ -594,9 +628,14 @@ func files(manifests []manifest, root, system string, opts Options) (map[string]
 			inTier[name] = true
 		}
 	}
+	if opts.Import {
+		// The summary shows only the groups of a tier.
+		tiers = append([]tier{{Label: "rigz", Hint: "its own commands, on one page: just help rigz", Groups: []string{ImportGroup}}}, tiers...)
+		merged["tiers"] = tiers
+	}
 	extra := tier{Label: "From overlays", Hint: "run without args to see sub-commands"}
 	for _, name := range order {
-		if name != registry.CoreGroup && !inTier[name] {
+		if name != rootGroup(opts) && !inTier[name] {
 			extra.Groups = append(extra.Groups, name)
 		}
 	}

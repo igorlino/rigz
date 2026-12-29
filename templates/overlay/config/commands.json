@@ -1,6 +1,12 @@
 {
   "name": "my-overlay",
-  "tagline": "the recipes for the work on this overlay, in this folder. The commands above are those of rigz.",
+  "tagline": "the recipes for the work on this overlay, and the commands of rigz",
+  "imports": [
+    {
+      "path": "${XDG_STATE_HOME:-~/.local/state}/rigz/import/config/commands.json",
+      "optional": true
+    }
+  ],
   "groups": {
     "core": {
       "label": "Work on this overlay",

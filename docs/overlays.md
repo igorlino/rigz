@@ -162,10 +162,11 @@ rigz doctor acme-gateway                   # its check hook
 
 - Give the repository a `just check` that runs `rigz module check` on every module and then every test: copy the two files of [`templates/overlay`](../templates/overlay), the justfile and `config/commands.json`, and write the name of your overlay in `name` of the second.
   They are for you and for your CI; they are never on the `PATH` of a person who uses the overlay.
-  A bare `just` in the folder shows the page of `rigz` and then these recipes, both as `justz` presents them.
+  A bare `just` in the folder shows one page, as `justz` presents it: your recipes, then `rigz` with its own commands (`just help rigz`), then the groups of `rigz`.
+  The registry imports that of `rigz` for it, which needs `justz` 0.14.0 or newer; an older `justz` shows only your recipes.
   The justfile imports the recipes of `rigz` from its state folder, so `just ai claude` in the folder is `rigz ai claude`; on a machine without `rigz` only your recipes exist.
   A recipe of yours wins over a command of `rigz` with the same name.
-  Two things do not follow the import yet: the completion of `just` in the folder knows only your recipes, and `justz check` there reports the commands of `rigz` as missing from your registry.
+  The completion of `justz` and `justz check` follow the import: the check compares your recipes with your registry, and reports nothing about a command of `rigz`.
   Run it in the CI of the overlay, on each system that a module declares.
 - A test uses a temporary home folder and stand-ins for the programs of the company.
   It reaches no network and no password manager.
