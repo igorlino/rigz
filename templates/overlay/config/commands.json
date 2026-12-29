@@ -1,0 +1,28 @@
+{
+  "name": "my-overlay",
+  "tagline": "the recipes for the work on this overlay, in this folder. The commands above are those of rigz.",
+  "groups": {
+    "core": {
+      "label": "Work on this overlay",
+      "title": "Work on this overlay",
+      "desc": "Check, test and try the overlay in this folder",
+      "commands": {
+        "check": {
+          "desc": "Check every module (manifest, scripts, lints) and run every test"
+        },
+        "dev": {
+          "desc": "Use this folder itself on this machine, without a copy and without an approval of its content"
+        },
+        "lint": {
+          "desc": "Run rigz module check on every module of the overlay"
+        },
+        "status": {
+          "desc": "Show what rigz reads from this overlay: its modules, and why one is left out"
+        },
+        "test": {
+          "desc": "Run the tests of the modules; a test uses a temporary home folder and reaches no network"
+        }
+      }
+    }
+  }
+}

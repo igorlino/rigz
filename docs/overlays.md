@@ -160,8 +160,10 @@ rigz module check modules/acme-gateway     # the manifest, the scripts and the l
 rigz doctor acme-gateway                   # its check hook
 ```
 
-- Give the repository a `just check` that runs `rigz module check` on every module and then every test: copy [`templates/overlay/justfile`](../templates/overlay/justfile).
-  That justfile is for you and for your CI; it is never on the `PATH` of a person who uses the overlay.
+- Give the repository a `just check` that runs `rigz module check` on every module and then every test: copy the two files of [`templates/overlay`](../templates/overlay), the justfile and `config/commands.json`, and write the name of your overlay in `name` of the second.
+  They are for you and for your CI; they are never on the `PATH` of a person who uses the overlay.
+  A bare `just` in the folder shows the page of `rigz` and then these recipes, both as `justz` presents them.
+  The commands of `rigz` run from any folder as `rigz ...`; `just` in the folder runs only the recipes of the folder.
   Run it in the CI of the overlay, on each system that a module declares.
 - A test uses a temporary home folder and stand-ins for the programs of the company.
   It reaches no network and no password manager.

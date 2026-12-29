@@ -23,7 +23,7 @@ if [ -d "$ROOT/modules" ] && [ -d "$ROOT/lib" ]; then
     export RIGZ_ROOT="$ROOT" RIGZ_LIB="$ROOT/lib"
 fi
 ZPROFILE="$HOME/.zprofile"
-# Formulas and casks the toolz scripts need before anything else (doctor checks the rest).
+# Formulas and casks the scripts of rigz need before anything else (doctor checks the rest).
 PREREQ_FORMULAS="bash just jq rumdl shellcheck igorlino/tap/justz igorlino/tap/rigz"
 PREREQ_CASKS="1password-cli"
 # Homebrew trusts one formula of a tap, never the whole tap.

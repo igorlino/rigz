@@ -150,6 +150,16 @@ func dispatch(args []string, e env) int {
 		return exit.Usage
 	}
 	if len(args) == 1 || args[1] == "-h" || args[1] == "--help" {
+		// The page of the group is that of the help, when justz can make it:
+		// one presentation for every list of commands. The plain list below is
+		// for a machine without justz.
+		if _, err := e.lookPath("justz"); err == nil {
+			quiet := e
+			quiet.stderr = io.Discard
+			if runHelp([]string{args[0]}, quiet) == exit.OK {
+				return exit.OK
+			}
+		}
 		fmt.Fprintf(e.stdout, "%s\n%s\n\nUsage:\n  rigz %s <command> [flags]\n\nCommands:\n", group.Title, group.Desc, args[0])
 		printCommands(e, group, system)
 		return exit.OK

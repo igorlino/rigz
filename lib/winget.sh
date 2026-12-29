@@ -3,7 +3,7 @@
 # Windows host app upgrades through winget.exe from WSL2 for rigz update: a preview, running apps left
 # out, elevation through gsudo.exe or sudo.exe, each package's result read from winget's output (it
 # exits 0 when an installer fails), a retry without elevation, and packages remembered for it.
-# Needs lib/common.sh and lib/report.sh. SOURCE this file. WSL2 only (not in toolz-mac).
+# Needs lib/common.sh and lib/report.sh. SOURCE this file. WSL2 only.
 
 WINGET_UPGRADE_IDS=()
 # 1: close running apps that have an upgrade pending (RIGZ_APPS_AUTOCLOSE=1) instead of leaving them out.

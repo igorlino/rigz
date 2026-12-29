@@ -27,9 +27,9 @@ if [ "${BASH_VERSINFO[0]:-0}" -lt 5 ]; then
             RIGZ_BASH_REEXEC="${RIGZ_BASH_REEXEC:-${BASH:-bash}}" exec "$_rigz_bash" "$0" "$@"
         fi
     done
-    printf 'error: toolz needs bash 5 or newer; this is bash %s (%s).\n' "${BASH_VERSION:-?}" "${BASH:-bash}" >&2
+    printf 'error: rigz needs bash 5 or newer; this is bash %s (%s).\n' "${BASH_VERSION:-?}" "${BASH:-bash}" >&2
     printf '  Install it: brew install bash\n' >&2
     printf '  Then put Homebrew first on PATH: echo '\''eval "$(/opt/homebrew/bin/brew shellenv)"'\'' >> ~/.zprofile\n' >&2
-    printf '  On a new Mac, run: /bin/bash %s/core/bootstrap.sh\n' "${RIGZ_LIB%/lib}" >&2
+    printf '  On a new Mac, run: /bin/bash %s/bootstrap/bootstrap.sh\n' "${RIGZ_LIB%/lib}" >&2
     exit 1
 fi

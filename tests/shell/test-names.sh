@@ -152,5 +152,17 @@ else
     bad "8. removal" "rc=$rc $out | $(ls "$JUSTZ_SHIM_DIR") | $(cat "$record")"
 fi
 
+# 9. The files for the author of an overlay are a project of justz of their own. A bare just shows
+# the page of rigz and then the recipes of the folder, both as justz presents them.
+mkdir -p "$tmp/author/modules"
+cp -R "$ROOT/templates/overlay/." "$tmp/author/"
+out="$(cd "$tmp/author" && just 2>&1)" || true
+chk="$(cd "$tmp/author" && justz check 2>&1)" || true
+if [[ "$out" == *"doctor "*"my-overlay"*"check "*"status "* && "$out" != *"Available recipes"* && "$chk" == *"no problems"* ]]; then
+    ok "9. the justfile for the author of an overlay shows the page of rigz, then its own recipes in the same style"
+else
+    bad "9. template" "$(head -n 8 <<<"$out") | $(tail -n 3 <<<"$chk")"
+fi
+
 printf "names tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

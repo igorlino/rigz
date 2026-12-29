@@ -183,7 +183,7 @@ _op_item_state() {
 # secret. The older op-vault-map.tsv is not read: it kept the first account that
 # had a vault, which was wrong for a vault such as Private that every account has.
 _op_route_cache() {
-  printf '%s' "${HOME}/.config/toolz/op-account-map.tsv"
+  printf '%s' "${XDG_CONFIG_HOME:-$HOME/.config}/rigz/op-account-map.tsv"
 }
 
 _op_route_cache_get() { # vault item signed-in-accounts(comma)
@@ -224,7 +224,7 @@ _op_join() {
 #      reference's item.
 # It never guesses: a vault or an item in several accounts, in none, or a
 # lookup that failed (a prompt declined or timed out) returns 2 with the reason,
-# and nothing is cached. Answers are cached in ~/.config/toolz/op-account-map.tsv
+# and nothing is cached. Answers are cached in ~/.config/rigz/op-account-map.tsv
 # (0600, names only) while the same accounts stay signed in. Each lookup can
 # raise an approval prompt; it says so on stderr first.
 # ---------------------------------------------------------------------------

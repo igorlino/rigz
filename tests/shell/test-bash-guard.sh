@@ -77,7 +77,7 @@ fi
 
 # 3. Without any bash 5, it stops with the fix instead of failing later in unrelated ways.
 out="$(RIGZ_BASH_CANDIDATES="$tmp/none" "$old_bash" "$tmp/repo/scripts/grp/x.sh" 2>&1)" && rc=0 || rc=$?
-if [[ "$rc" -eq 1 && "$out" == *"toolz needs bash 5 or newer"* && "$out" == *"brew install bash"* && "$out" == *"bootstrap.sh"* ]]; then
+if [[ "$rc" -eq 1 && "$out" == *"rigz needs bash 5 or newer"* && "$out" == *"brew install bash"* && "$out" == *"bootstrap.sh"* ]]; then
     ok "3. no bash 5: exits 1 with the install hint"
 else
     bad "3. no bash 5" "rc=$rc $out"

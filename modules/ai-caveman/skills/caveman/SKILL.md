@@ -5,7 +5,7 @@ description: >
   Use for /caveman, "caveman mode", "talk like caveman", "be brief", "less
   tokens". Stays on until "stop caveman" or "normal mode".
 metadata:
-  author: toolz
+  author: rigz
   domain: communication
   version: "1.0.0"
 ---

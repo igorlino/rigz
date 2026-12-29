@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Edit Windows app settings JSON files used by wtoolz.
+"""Edit Windows app settings JSON files used by rigz on WSL2.
 
 Usage:
   settings_json.py terminal-get <file>

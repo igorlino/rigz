@@ -6,7 +6,7 @@ source "$RIGZ_LIB/require-bash.sh"
 
 # modules/tool-rumdl/rumdl.sh
 # Install rumdl and lint Markdown in the current directory with a rule preset.
-# The recipe is [no-cd]: it works on the caller's directory, not on toolz.
+# The recipe is [no-cd]: it works on the caller's directory, not on the folder of rigz.
 
 ROOT="$RIGZ_ROOT"
 PRESETS="$ROOT/modules/tool-rumdl/data/rumdl-presets.json"

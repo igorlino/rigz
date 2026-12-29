@@ -192,10 +192,10 @@ chmod +x "$route_bin/op"
 for tool in bash awk grep tr head cat mkdir mv chmod dirname env wc sed sort paste timeout; do
     command -v "$tool" >/dev/null 2>&1 && ln -sf "$(command -v "$tool")" "$route_tools/$tool"   # macOS has no timeout
 done
-route() { HOME="$route_bin" PATH="$route_bin:$PATH" bash -c 'set -euo pipefail; unset OP_ACCOUNT OP_ACCOUNT_FULL; . "$1"; op_resolve_account_for_vault "$2"' _ "$ROOT/lib/op-helpers.sh" "$1" 2>"$route_bin/err" </dev/null; }
+route() { HOME="$route_bin" XDG_CONFIG_HOME="$route_bin/.config" PATH="$route_bin:$PATH" bash -c 'set -euo pipefail; unset OP_ACCOUNT OP_ACCOUNT_FULL; . "$1"; op_resolve_account_for_vault "$2"' _ "$ROOT/lib/op-helpers.sh" "$1" 2>"$route_bin/err" </dev/null; }
 calls() { awk -v w="$1" '$1 == w { n++ } END { print n + 0 }' "$route_bin/op.log"; }
-reset_cache() { rm -f "$route_bin/.config/toolz/op-account-map.tsv"; }
-mkdir -p "$route_bin/.config/toolz"; printf 'Private\tone.example.com\n' > "$route_bin/.config/toolz/op-vault-map.tsv"   # a stale first-match entry
+reset_cache() { rm -f "$route_bin/.config/rigz/op-account-map.tsv"; }
+mkdir -p "$route_bin/.config/rigz"; printf 'Private\tone.example.com\n' > "$route_bin/.config/rigz/op-vault-map.tsv"   # a stale first-match entry
 r1_rc=0; r1="$(route 'op://OnlyInTwo/x/y')" || r1_rc=$?
 : > "$route_bin/op.log"; r2_rc=0; r2="$(route 'op://Private/OnlyTwoItem/password')" || r2_rc=$?; r2_items=$(calls item)
 : > "$route_bin/op.log"; r3="$(route 'op://Private/OnlyTwoItem/password')" || true; r3_calls=$(( $(calls vault) + $(calls item) ))
@@ -205,15 +205,15 @@ r6_rc=0; route 'Private' >/dev/null || r6_rc=$?; r6_err="$(cat "$route_bin/err")
 printf '# op:// refs below, see docs/x\nX=1 # see op://Docs/Readme/url\nA=op://Shared Infra/CI Token/token\n' > "$route_bin/env"; r7="$(route "$route_bin/env")" || true
 printf 'B=op://Private/OnlyTwoItem/password\n' > "$route_bin/env2"; r8="$(route "$route_bin/env2")" || true
 r9="$(HOME="$route_bin" PATH="$route_bin:$PATH" OP_ACCOUNT=chosen.example.com bash -c '. "$1"; op_resolve_account_for_vault "op://Private/BothItem/x"' _ "$ROOT/lib/op-helpers.sh" 2>/dev/null)" || true
-cache_mode="$(stat -c %a "$route_bin/.config/toolz/op-account-map.tsv" 2>/dev/null || stat -f %Lp "$route_bin/.config/toolz/op-account-map.tsv" 2>/dev/null || true)"
+cache_mode="$(stat -c %a "$route_bin/.config/rigz/op-account-map.tsv" 2>/dev/null || stat -f %Lp "$route_bin/.config/rigz/op-account-map.tsv" 2>/dev/null || true)"
 # A failed lookup is an error, and nothing is cached from it.
 reset_cache; f1_rc=0; FAIL_VAULT=one.example.com route 'op://OnlyInTwo/x/y' >/dev/null || f1_rc=$?; f1_err="$(cat "$route_bin/err")"
-f1_cached="$(grep -c . "$route_bin/.config/toolz/op-account-map.tsv" 2>/dev/null || true)"
+f1_cached="$(grep -c . "$route_bin/.config/rigz/op-account-map.tsv" 2>/dev/null || true)"
 reset_cache; f2_rc=0; FAIL_ITEM=one.example.com route 'op://Private/OnlyTwoItem/password' >/dev/null || f2_rc=$?; f2_err="$(cat "$route_bin/err")"
-f2_cached="$(grep -c . "$route_bin/.config/toolz/op-account-map.tsv" 2>/dev/null || true)"
+f2_cached="$(grep -c . "$route_bin/.config/rigz/op-account-map.tsv" 2>/dev/null || true)"
 # An empty vault list at exit 0 is a failed lookup, not "no vault here".
 reset_cache; e1_rc=0; EMPTY_VAULT=one.example.com route 'op://OnlyInTwo/x/y' >/dev/null || e1_rc=$?; e1_err="$(cat "$route_bin/err")"
-e1_cached="$(grep -c . "$route_bin/.config/toolz/op-account-map.tsv" 2>/dev/null || true)"
+e1_cached="$(grep -c . "$route_bin/.config/rigz/op-account-map.tsv" 2>/dev/null || true)"
 reset_cache; e2="$(HOME="$route_bin" PATH="$route_bin:$route_tools" EMPTY_VAULT=one.example.com bash -c '. "$1"; op_resolve_account_for_vault "op://OnlyInTwo/x/y"; echo " rc=$?"' _ "$ROOT/lib/op-helpers.sh" 2>/dev/null </dev/null)" || true
 # Signing in to another account asks again: it may have a vault of the same name.
 reset_cache; route 'op://OnlyInTwo/x/y' >/dev/null || true

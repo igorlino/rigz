@@ -3,7 +3,7 @@
 # Package versions before and after an update, for the summary of lib/report.sh (source that
 # first): Homebrew formulae and casks, global npm packages, and the agent CLI casks. SOURCE this file.
 #
-# Portable: carried byte-identical by toolz-mac (stock macOS bash 3.2, BSD awk and sort).
+# Portable: it runs on macOS too (stock macOS bash 3.2, BSD awk and sort).
 
 # Prints "<name> <version>" for every Homebrew formula and cask, the newest version when several are kept.
 brew_versions() {

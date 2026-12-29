@@ -25,12 +25,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   The startup block of `rigz` loads it; it needs `justz`.
 - `rigz bootstrap -o <folder or git address>` adds an overlay before `rigz setup`.
 - `rigz setup` installs `justz`, which the help with examples and the command names need.
-- `templates/overlay/justfile`: the `check`, `lint`, `test` and `dev` of an overlay, for its author.
+- `templates/overlay`: a justfile with `check`, `lint`, `test`, `dev` and `status` for the author of an overlay, and its `config/commands.json`, so that a bare `just` there shows a page in the style of `rigz help`.
 - `rigz tool devcontainer` checks the `devcontainer.json` of a repository for `rigz`, prints the lines that add the Feature, and installs the dev container CLI.
 
 ### Changed
 
-- A bare `rigz` shows the page of the help, with the groups and their titles, when `justz` is on the machine.
+- A bare `rigz`, and a group without a command (`rigz ai`), show the page of the help, as `justz` presents it, when `justz` is on the machine.
   `rigz -h` prints the usage as before.
 - The core check no longer asks for Go or for a git client of `gik`: `rigz setup core` installs neither, so each is a note.
 

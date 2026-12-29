@@ -5,7 +5,7 @@
 #   rigz apps bundle -i   # Install all formulas, casks, and Mac App Store apps
 
 # ── Core CLI & Shell Tooling ──────────────────────────────────
-# bash 5: the toolz scripts need it; stock macOS /bin/bash is 3.2 (see lib/require-bash.sh)
+# bash 5: the scripts of rigz need it; stock macOS /bin/bash is 3.2 (see lib/require-bash.sh)
 brew "bash"
 brew "just"
 brew "igorlino/tap/justz"

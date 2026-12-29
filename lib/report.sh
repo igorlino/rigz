@@ -4,7 +4,7 @@
 # record what changed, what needs review, what was skipped and what failed, and print one summary
 # at the end. SOURCE this file; it only defines functions and the variables below.
 #
-# Portable: carried byte-identical by toolz-mac, so it must run on stock macOS bash 3.2 (no mapfile,
+# Portable: it runs on macOS too, so it must run on stock macOS bash 3.2 (no mapfile,
 # no associative arrays, ${arr[@]+"${arr[@]}"} for an array that may be empty) and BSD tools.
 # It does not set shell options; the caller keeps its own.
 
