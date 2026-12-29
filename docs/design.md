@@ -948,9 +948,18 @@ Not built:
 
 Planned next:
 
-- A platform value for a container (a dev container, a CI image, a codespace): a module that needs a desktop or the host is disabled there with the reason, and a command that needs the host ends with `4`.
-- A dev container Feature that installs the binary and runs `rigz setup` with the modules that make sense in a container: the shell, `git`, the agent CLIs and the skills.
-- A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.
+`rigz` knows two systems today, macOS and Linux, and its Linux is WSL2.
+No manifest declares a Windows host, three modules for WSL2 load on any Linux, 18 scripts call a Windows program without asking whether the host is Windows, and 33 of the 36 apps of the Linux catalog are winget packages.
+The tests pass on plain Ubuntu because they use stand-ins; `rigz setup` was never run on one.
+
+1. Linux without a Windows host and without a desktop: a server, a CI image, a dev container, a codespace.
+   The platform library gains the facts "Windows host" and "desktop".
+   Each module and command that needs one declares it and is disabled elsewhere with the reason; a command that needs the host ends with `4`.
+   The Ubuntu job of CI then runs `rigz setup` and `rigz doctor` for real, in a container.
+2. A dev container Feature that installs the binary and runs `rigz setup` with the modules that make sense in a container: the shell, `git`, the agent CLIs and the skills.
+3. A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.
+4. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
+   It waits for a person who uses it, because CI cannot test a desktop.
 
 ## Decisions
 
