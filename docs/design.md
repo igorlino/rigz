@@ -946,6 +946,12 @@ Not built:
 - Shims of an overlay, a minimum version of `rigz` in a manifest, and the record of who asked for a package.
 - `rigz fmt`, and `docs/lessons.md`: the lessons are in `lib/lint/lessons.json`.
 
+Planned next:
+
+- A platform value for a container (a dev container, a CI image, a codespace): a module that needs a desktop or the host is disabled there with the reason, and a command that needs the host ends with `4`.
+- A dev container Feature that installs the binary and runs `rigz setup` with the modules that make sense in a container: the shell, `git`, the agent CLIs and the skills.
+- A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.
+
 ## Decisions
 
 | Decision | Choice | Reason |
