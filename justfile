@@ -1,4 +1,5 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
+set positional-arguments
 
 version := `git describe --tags --always --dirty 2>/dev/null || echo dev`
 
@@ -6,9 +7,27 @@ version := `git describe --tags --always --dirty 2>/dev/null || echo dev`
 export RIGZ_ROOT := justfile_directory()
 export RIGZ_LIB := justfile_directory() / "lib"
 
-# A bare `just` lists the recipes. Private, so it is not a row of its own listing.
+# A bare `just` shows the recipes with justz, from just/commands.json; without justz it is the
+# plain listing. Private, so it is not a row of its own listing.
 _default:
-    @just --list --unsorted
+    @if command -v justz >/dev/null 2>&1; then justz help; else just --list --unsorted; fi
+
+[doc('The recipes of this repository, or the focused docs of one (help [recipe]); -j emits JSON')]
+[group('core')]
+[no-exit-message]
+help *ARGS:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    command -v justz >/dev/null || { echo "justz not found: brew trust --formula igorlino/tap/justz && brew install igorlino/tap/justz" >&2; exit 1; }
+    if [[ $# -eq 0 ]]; then exec justz help --expanded; fi
+    exec justz help "$@"
+
+[doc('Check that each recipe has a [doc] line that matches just/commands.json, and that the file is sorted')]
+[group('core')]
+check:
+    @command -v justz >/dev/null || { echo "justz not found: brew trust --formula igorlino/tap/justz && brew install igorlino/tap/justz" >&2; exit 1; }
+    justz check
+    justz fmt --check
 
 [doc('Check formatting (fails on unformatted files)')]
 [group('check')]
@@ -90,11 +109,11 @@ pins-check:
 names-check:
     bash scripts/check-names.sh
 
-[doc('Scan every commit for a secret with gitleaks, as the secrets job of CI does; a finding names the file and the line, never the value')]
+[doc('Scan every commit for a secret with gitleaks, as the secrets job of CI does')]
 [group('check')]
 secrets-check:
     gitleaks git --no-banner --redact .
 
-[doc('Everything CI runs: format check, Markdown lint, ShellCheck, idiom lint, vet, Go tests, build, shell tests, tool pins, names')]
+[doc('Everything CI runs: recipe docs, format, lints, vet, Go tests, build, shell tests, tool pins, names')]
 [group('check')]
-ci: fmt-check md-lint sh-lint idiom-lint vet test build sh-test pins-check names-check
+ci: check fmt-check md-lint sh-lint idiom-lint vet test build sh-test pins-check names-check

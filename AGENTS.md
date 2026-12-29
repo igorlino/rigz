@@ -21,6 +21,10 @@ Instructions for an agent that works on this repository.
 - `bootstrap/`: the two scripts that run on a new machine, before `rigz` is installed.
 - `embed.go`: embeds `modules/`, `lib/` and `bootstrap/` in the binary.
 - `schema/module.schema.json`: the schema of a manifest.
+- `justfile` and `just/commands.json`: the recipes of this repository and their documentation, which `justz` renders (`just`, `just help <recipe>`).
+  A new recipe needs a `[doc]` line and an entry with the same text in `just/commands.json`, or `just check` fails.
+  Put what it needs and changes in `detail`, and run `justz fmt`.
+  This registry is about the repository only: a command of `rigz` is documented in the manifest of its module.
 - `scripts/`: checks of this repository, not commands of `rigz`.
 - `tests/shell/`: the shell tests that span modules or test `lib/`; `modules/<id>/tests/` holds the tests of one module.
   `just sh-test` runs both, and a test takes the root from `RIGZ_ROOT`, which `just` sets.

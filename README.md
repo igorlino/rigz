@@ -35,7 +35,8 @@ Each release has build provenance: `gh attestation verify <file> --repo igorlino
 
 ## Build
 
-The build needs Go, [`just`](https://github.com/casey/just), `rumdl` and ShellCheck.
+The build needs Go, [`just`](https://github.com/casey/just), [`justz`](https://github.com/igorlino/justz), `rumdl` and ShellCheck.
+A bare `just` shows the recipes, and `just help <recipe>` what one does and needs.
 
 ```sh
 just build        # writes ./rigz

@@ -1,0 +1,158 @@
+{
+  "$schema": "https://raw.githubusercontent.com/igorlino/justz/main/schema/commands.schema.json",
+  "name": "rigz",
+  "tagline": "The recipes of the rigz repository: build, check and release. The commands of rigz itself are in the manifests of the modules.",
+  "groups": {
+    "core": {
+      "label": "Repository",
+      "commands": {
+        "build": {
+          "desc": "Build the rigz binary into ./rigz",
+          "detail": "The version is the one of `git describe`. The shell tests that run the binary use `./rigz`, so build before `just sh-test`.",
+          "tags": [
+            "writes-files"
+          ]
+        },
+        "check": {
+          "desc": "Check that each recipe has a [doc] line that matches just/commands.json, and that the file is sorted",
+          "detail": "Needs `justz`. It is the first part of `just ci`.",
+          "tags": [
+            "read-only"
+          ]
+        },
+        "ci": {
+          "desc": "Everything CI runs: recipe docs, format, lints, vet, Go tests, build, shell tests, tool pins, names",
+          "detail": "The parts, in order: `check`, `fmt-check`, `md-lint`, `sh-lint`, `idiom-lint`, `vet`, `test`, `build`, `sh-test`, `pins-check`, `names-check`. It stops at the first that fails.\n\nRun it before you report a change as done. The secret scan (`just secrets-check`) and the release archives (`just snapshot`) are jobs of their own in CI.\n\nOn a system other than macOS, the cases that need macOS are skipped by name; a change of a script is done when this passes on macOS and on Linux.",
+          "exits": {
+            "0": "Every check passed",
+            "1": "A check failed; its output is the last one printed"
+          },
+          "tags": [
+            "long-running",
+            "writes-files"
+          ],
+          "seeAlso": [
+            "core.secrets-check",
+            "core.snapshot"
+          ]
+        },
+        "fmt": {
+          "desc": "Format all Go files",
+          "tags": [
+            "writes-files"
+          ]
+        },
+        "fmt-check": {
+          "desc": "Check formatting (fails on unformatted files)",
+          "tags": [
+            "read-only"
+          ]
+        },
+        "help": {
+          "desc": "The recipes of this repository, or the focused docs of one (help [recipe]); -j emits JSON",
+          "args": [
+            {
+              "name": "[recipe]",
+              "desc": "A recipe, to see its details and examples"
+            },
+            {
+              "name": "-j, --json",
+              "desc": "Emit JSON"
+            }
+          ],
+          "tags": [
+            "read-only"
+          ]
+        },
+        "idiom-lint": {
+          "desc": "Fail on a shell call that a lesson forbids and ShellCheck does not report",
+          "detail": "One pattern for each lesson in `lib/lint/shell-idioms.json`. One justified case gets `# idiom-ok: <lesson id>` at the end of its line, with the reason.",
+          "tags": [
+            "read-only"
+          ]
+        },
+        "md-fix": {
+          "desc": "Apply the rumdl fixes to the Markdown files (rewrites them)",
+          "tags": [
+            "writes-files"
+          ]
+        },
+        "md-lint": {
+          "desc": "Lint the Markdown files with rumdl and the rules in .rumdl.toml",
+          "detail": "One sentence per line. Fix what it can fix with `just md-fix`.",
+          "tags": [
+            "read-only"
+          ],
+          "seeAlso": [
+            "core.md-fix"
+          ]
+        },
+        "names-check": {
+          "desc": "Fail when a file names a host, an address or a private name that must not be public",
+          "detail": "It reads the allowed hosts and addresses in `scripts/`, and the list of private names in `.private-names`, which git ignores and each author keeps. It prints places, never the text.",
+          "tags": [
+            "read-only"
+          ]
+        },
+        "pins-check": {
+          "desc": "Fail when a pinned tool version cannot be read, or two pins of one tool disagree",
+          "tags": [
+            "read-only"
+          ]
+        },
+        "secrets-check": {
+          "desc": "Scan every commit for a secret with gitleaks, as the secrets job of CI does",
+          "detail": "Needs `gitleaks`. It reads the whole history. A finding names the file and the line, never the value.",
+          "tags": [
+            "read-only"
+          ]
+        },
+        "sh-lint": {
+          "desc": "Run ShellCheck on every shell script with the policy in .shellcheckrc, where each finding fails",
+          "detail": "Needs ShellCheck 0.12.0 or newer. One justified case gets an inline `# shellcheck disable=SCxxxx` with a comment.",
+          "tags": [
+            "read-only"
+          ]
+        },
+        "sh-test": {
+          "desc": "Run the shell tests: tests/shell, and the tests folder of every module",
+          "detail": "A test takes the root of the repository from `RIGZ_ROOT`, which this justfile sets, and uses a temporary home folder. The tests that run the binary use `./rigz`: build first.",
+          "tags": [
+            "long-running"
+          ],
+          "env": [
+            {
+              "name": "RIGZ_ROOT",
+              "desc": "The checkout whose scripts are tested; set by the justfile"
+            }
+          ]
+        },
+        "snapshot": {
+          "desc": "Build every release archive locally, without publishing anything (needs goreleaser)",
+          "detail": "Needs `goreleaser`. The archives go to `dist/`.",
+          "tags": [
+            "writes-files"
+          ]
+        },
+        "test": {
+          "desc": "Run the unit tests",
+          "tags": [
+            "read-only"
+          ]
+        },
+        "vet": {
+          "desc": "Run go vet",
+          "tags": [
+            "read-only"
+          ]
+        }
+      },
+      "examples": [
+        {
+          "cmd": "just help ci",
+          "desc": "What one recipe does, needs and changes"
+        }
+      ]
+    }
+  }
+}

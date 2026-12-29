@@ -668,6 +668,13 @@
           ]
         },
         {
+          "cmd": "just apps check -s winget -C dev",
+          "desc": "Check the developer apps that install on the Windows host with winget.exe",
+          "os": [
+            "linux"
+          ]
+        },
+        {
           "cmd": "just apps check -t optional",
           "desc": "Strictly verify optional (recommended=false) desktop apps",
           "os": [
@@ -689,6 +696,13 @@
           ]
         },
         {
+          "cmd": "just apps install -s deb -n",
+          "desc": "Preview the install of the apps that come as a Debian package",
+          "os": [
+            "linux"
+          ]
+        },
+        {
           "cmd": "just apps install -s mas",
           "desc": "Install the Mac App Store apps deferred earlier (needs a terminal and an App Store sign-in)",
           "os": [
@@ -704,6 +718,13 @@
           "desc": "List only the Mac App Store apps",
           "os": [
             "macos"
+          ]
+        },
+        {
+          "cmd": "just apps list -s winget",
+          "desc": "List only the apps of the Windows host",
+          "os": [
+            "linux"
           ]
         },
         {
@@ -734,6 +755,13 @@
         {
           "cmd": "just apps uninstall -r -n",
           "desc": "Preview removing retired apps that a replacement superseded"
+        },
+        {
+          "cmd": "just apps uninstall -s deb -n",
+          "desc": "Preview removing every app installed as a Debian package",
+          "os": [
+            "linux"
+          ]
         },
         {
           "cmd": "just apps uninstall -s dmg -n",

@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   A module of the overlay names the owner in `uses` and has a file of the same name in its `data/`, with entries to add or to put in the place of one, and keys to leave out.
 - A key to leave out that a list no longer has is a line, not a fault, also for the app catalog, where it stopped every `rigz apps` command.
 - `rigz` names an entry of its own that changed since an overlay put another in its place.
+- The recipes of the repository are documented in `just/commands.json`: `just` and `just help <recipe>` show them with `justz`, and `just check` keeps the file and the justfile in step.
 - CI scans every commit for a secret with gitleaks, pinned by version and `sha256`; `just secrets-check` does the same on a machine.
 
 ### Changed
