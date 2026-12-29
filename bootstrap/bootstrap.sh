@@ -2,7 +2,7 @@
 # bootstrap/bootstrap.sh — prepare a new Mac for toolz, in this order:
 #   1. Xcode Command Line Tools (git, compilers; Homebrew needs them)
 #   2. Homebrew, with its shellenv in ~/.zprofile so login shells put Homebrew before /bin
-#   3. bash 5 and the CLI prerequisites of `rigz setup`, `rigz doctor` and `rigz check`
+#   3. bash 5, the CLI prerequisites of `rigz setup` and `rigz doctor`, and rigz itself
 #   4. with -b, everything in modules/apps/data/Brewfile.macos (Mac App Store apps need a terminal and a sign-in)
 #   5. rigz setup, when the binary is on PATH
 #
@@ -10,16 +10,23 @@
 # so it does not source lib/require-bash.sh and must not use bash 4+ syntax (no mapfile,
 # no associative arrays, no empty "${arr[@]}" under set -u). Every step checks first, so it is
 # safe to re-run. Run it as: /bin/bash bootstrap/bootstrap.sh
+#
+# It runs from a checkout, from the binary (rigz bootstrap), and alone as a file of a release.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # The one script that computes these two paths: it runs before rigz is installed, and the
-# scripts it starts expect them.
-export RIGZ_ROOT="$ROOT" RIGZ_LIB="$ROOT/lib"
+# scripts it starts expect them. A script that was downloaded alone has no modules beside it:
+# rigz then runs the modules that the binary holds.
+if [ -d "$ROOT/modules" ] && [ -d "$ROOT/lib" ]; then
+    export RIGZ_ROOT="$ROOT" RIGZ_LIB="$ROOT/lib"
+fi
 ZPROFILE="$HOME/.zprofile"
 # Formulas and casks the toolz scripts need before anything else (doctor checks the rest).
-PREREQ_FORMULAS="bash just jq rumdl shellcheck igorlino/tap/justz"
+PREREQ_FORMULAS="bash just jq rumdl shellcheck igorlino/tap/justz igorlino/tap/rigz"
 PREREQ_CASKS="1password-cli"
+# Homebrew trusts one formula of a tap, never the whole tap.
+RIGZ_INSTALL_HINT="brew trust --formula igorlino/tap/rigz && brew install igorlino/tap/rigz"
 # The installer of Homebrew: a commit of Homebrew/install, and the sha256 of its install.sh.
 # modules/tool-wsl/data/downloads.json holds the same pin; change both together.
 BREW_INSTALL_COMMIT="1df8e3f87f3a84ebc3ec2ebde1e17fcd44909b68"
@@ -30,7 +37,7 @@ show_usage() {
 Usage: rigz bootstrap [OPTIONS]     (on a new Mac: /bin/bash bootstrap/bootstrap.sh)
 
 Prepare a new Mac for toolz: Xcode Command Line Tools, Homebrew on PATH (~/.zprofile),
-bash 5 and the CLI prerequisites (bash, just, jq, rumdl, shellcheck, justz, 1password-cli), then rigz setup.
+bash 5 and the CLI prerequisites (bash, just, jq, rumdl, shellcheck, justz, 1password-cli), rigz itself, then rigz setup.
 
 Options:
   -b, --bundle    Also install everything in modules/apps/data/Brewfile.macos (Mac App Store apps are skipped
@@ -131,6 +138,9 @@ for f in $PREREQ_FORMULAS; do
     name="${f##*/}"
     if [ -x "$brew_bin" ] && "$brew_bin" list --formula "$name" >/dev/null 2>&1; then
         echo "  ✅  $name"
+    elif [ "$name" = rigz ] && command -v rigz >/dev/null 2>&1; then
+        # A developer of rigz has a binary of their own on PATH; it is not replaced.
+        echo "  ✅  rigz ($(command -v rigz), not from Homebrew)"
     else
         # Homebrew 7 refuses a formula from an untrusted tap (owner/tap/name): trust only this
         # formula, never the whole tap. An older brew without `brew trust` loads any tap.
@@ -164,19 +174,19 @@ if [ "$bundle" -eq 1 ]; then
     if command -v rigz >/dev/null 2>&1; then
         run rigz apps bundle -i
     else
-        echo "  ⏭️   rigz is not on PATH yet. Build it (just build), put it on PATH, then run: rigz apps bundle -i"
+        echo "  ⏭️   rigz is not on PATH yet. Install it ($RIGZ_INSTALL_HINT), then run: rigz apps bundle -i"
     fi
 else
     echo "  ⏭️   skipped (add -b, or later: rigz apps bundle -i)"
 fi
 
 echo "==> [5/5] rigz setup..."
-# setup is a command of the binary. Until rigz has a Homebrew formula, the binary is built from a
-# checkout, so a new machine can be without it at this point.
+# setup is a command of the binary, which step 3 installed. In a dry run nothing was installed,
+# so a new machine can be without it at this point.
 if command -v rigz >/dev/null 2>&1; then
     run rigz setup
 else
-    echo "  ⏭️   rigz is not on PATH yet. Build it (just build), put it on PATH, then run: rigz setup"
+    echo "  ⏭️   rigz is not on PATH yet. Install it ($RIGZ_INSTALL_HINT), then run: rigz setup"
 fi
 
 cat <<'EOF'

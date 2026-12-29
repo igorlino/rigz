@@ -7,9 +7,31 @@ Every command is in a module, the binary holds the modules, and `rigz setup`, `r
 The binary also reads the app catalog and runs the `apps` group, and every file that a script downloads is pinned with a version and a `sha256`.
 An overlay adds modules that are not part of `rigz`, and four extension points let one replace how an agent starts, the sandbox kit, the host of the fleet scan and the credential files of a private registry.
 `rigz migrate` moves a machine from the old tool (`tz`), and `skills/rigz-cli/` is the skill for coding agents.
-It is not released yet: the release workflow and the Homebrew formula are ready, and the first release waits for the owner.
 [docs/design.md](docs/design.md) is the design, with the state of the implementation near its end.
 [docs/overlays.md](docs/overlays.md) says how to keep what one person or one company needs in a repository of its own.
+
+## Install
+
+```sh
+brew trust --formula igorlino/tap/rigz    # Homebrew trusts one formula of a tap, never the whole tap
+brew install igorlino/tap/rigz
+rigz setup -n                             # what setup would do
+rigz setup
+```
+
+A new Mac without Homebrew starts with the bootstrap script of a release.
+Check the file before you run it:
+
+```sh
+v=0.1.0
+curl -fsSLO "https://github.com/igorlino/rigz/releases/download/v$v/bootstrap.sh"
+curl -fsSLO "https://github.com/igorlino/rigz/releases/download/v$v/rigz-$v-checksums.txt"
+shasum -a 256 -c --ignore-missing "rigz-$v-checksums.txt"
+/bin/bash bootstrap.sh -n                 # what it would do
+/bin/bash bootstrap.sh
+```
+
+Each release has build provenance: `gh attestation verify <file> --repo igorlino/rigz`.
 
 ## Build
 

@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Changed
+
+- The bootstrap installs `rigz` from the Homebrew formula, after the step that trusts this one formula.
+
+### Fixed
+
+- The bootstrap script that was downloaded alone no longer points `rigz` at the folder of the download instead of the modules of the binary.
+
+## 0.1.0 - 2026-12-29
+
 ### Added
 
 - The `rigz` binary for macOS and WSL2, with its modules inside: the groups `ai`, `apps`, `sbx`, `sec` and `tool`.
