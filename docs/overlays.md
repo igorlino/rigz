@@ -102,8 +102,24 @@ The apps and the extensions of one person are never those of another, so an over
   A Brewfile is code, so a line with anything else leaves the whole file out.
 - A file with a fault is left out as a whole, with a line that says why, and the list of `rigz` is used.
 - Of two overlays that bring the same key, the first keeps it, and `rigz` says so.
+- An entry of yours that took the place of one of `rigz` does not get the later changes of that one.
+  `rigz` names the entry when the one of `rigz` changed since, until you change or remove yours.
+- What you take out of your file stays installed; remove it with the command of its owner, such as `rigz tool vscode -x <key>`.
 - `rigz module check` reads these files, and `rigz overlay add` names each list that an overlay changes.
   A list that an overlay did not change before needs a new approval.
+
+### VS Code extensions: allowed for good, or for a time
+
+`rigz tool vscode -s` writes `extensions.allowed` to the settings of VS Code, so an extension that is in no list is disabled, also when you installed it by hand.
+
+| You want | Do |
+| --- | --- |
+| An extension for good | An entry in `vscode-extensions.<system>.json` of your overlay, then `rigz tool vscode -s`. It is then a curated extension like one of `rigz` |
+| An extension for a time, to try it | `rigz tool vscode -t <id> -r 'why'`: 30 days, or `-d <days>` up to 90. The grant ends by itself |
+| One extension only, not all of its publisher | `"allow_scope": "extension"` in the entry. Without it the entry allows every extension of the publisher |
+
+A grant for a time is for one machine and is in `~/.config/rigz/vscode-extra.json`.
+An extension that you still use when its grant ends belongs in the overlay.
 
 ## Values, settings and secrets
 

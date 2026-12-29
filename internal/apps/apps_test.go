@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/igorlino/rigz/internal/datalist"
 )
 
 const hash = "f935d1d65c6ecc947c1d4e49f8853907f6cb83f3d1f9bad3bebe593dfad421b7"
@@ -327,12 +329,28 @@ func TestOverlayEntries(t *testing.T) {
 	for name, bad := range map[string]string{
 		"a package that reads as a flag": `{"apps": [{"key": "x", "source": "cask", "package": "--force", "bundle": "X.app", "category": "dev", "recommended": false, "description": "x"}]}`,
 		"an unknown field":               `{"apps": [], "remove": ["one"]}`,
-		"a key that is not there":        `{"skip": ["nine"]}`,
 		"a list":                         `[]`,
 	} {
 		p.Extra = []Extra{{Overlay: "corp", File: write("bad.json", bad)}}
 		if _, err := Load(p, "macos"); err == nil {
 			t.Errorf("%s was accepted", name)
 		}
+	}
+	// A key to leave out that the catalog does not have is a note: rigz can
+	// retire an app that an overlay left out, and the rest of the file counts.
+	p.Extra = []Extra{{Overlay: "corp", File: write("gone.json", `{"skip": ["nine", "one"]}`)}}
+	c, err = Load(p, "macos")
+	if err != nil || strings.Join(c.Keys(), " ") != "two" || len(c.Notes) != 1 || !strings.Contains(c.Notes[0], `"skip" names "nine"`) {
+		t.Errorf("a key that is not there: keys %v, notes %q, err %v", c.Keys(), c.Notes, err)
+	}
+	// An app of rigz that changes under the app of an overlay is named.
+	p.Seen = datalist.Seen{}
+	p.Extra = []Extra{{Overlay: "corp", File: write("extra.json", extra)}}
+	if c, err = Load(p, "macos"); err != nil || len(c.Notes) != 0 {
+		t.Fatalf("the first read: %q %v", c.Notes, err)
+	}
+	p.Apps = write("apps.json", strings.Replace(base, `"package": "two"`, `"package": "two-next"`, 1))
+	if c, err = Load(p, "macos"); err != nil || len(c.Notes) != 1 || !strings.Contains(c.Notes[0], `the entry "two" of rigz changed since`) {
+		t.Errorf("after a change of rigz: %q %v", c.Notes, err)
 	}
 }

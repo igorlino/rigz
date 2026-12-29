@@ -17,6 +17,8 @@ package datalist
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"regexp"
@@ -169,8 +171,10 @@ func textLines(x Extra) (lines, problems []string) {
 
 // Merge gives the list with the files of the overlays applied, in their
 // order. A file with a fault is left out as a whole, and notes says why; a
-// note also names a key that an earlier overlay brought already.
-func Merge(spec Spec, base []byte, extras []Extra) (merged []byte, notes []string, err error) {
+// note also names a key that an earlier overlay brought already, and an entry
+// of rigz that changed since an overlay put its own in its place (seen, which
+// can be nil).
+func Merge(spec Spec, base []byte, extras []Extra, seen Seen) (merged []byte, notes []string, err error) {
 	if spec.Text {
 		return mergeText(base, extras)
 	}
@@ -195,7 +199,7 @@ func Merge(spec Spec, base []byte, extras []Extra) (merged []byte, notes []strin
 			notes = append(notes, fmt.Sprintf("%s is left out: %v", x.File, err))
 			continue
 		}
-		next, more, err := apply(spec, node, x, keys, entries, skip, owner)
+		next, more, err := apply(spec, node, x, keys, entries, skip, owner, seen)
 		if err != nil {
 			notes = append(notes, fmt.Sprintf("%s is left out: %v", x.File, err))
 			continue
@@ -218,7 +222,20 @@ func Merge(spec Spec, base []byte, extras []Extra) (merged []byte, notes []strin
 	return buf.Bytes(), notes, nil
 }
 
-func apply(spec Spec, node any, x Extra, keys []string, entries map[string]json.RawMessage, skip []string, owner map[string]string) (any, []string, error) {
+func apply(spec Spec, node any, x Extra, keys []string, entries map[string]json.RawMessage, skip []string, owner map[string]string, seen Seen) (any, []string, error) {
+	var notes []string
+	// stale notes an entry of rigz that differs from the one this overlay
+	// entry was first read against.
+	stale := func(key string, have, mine any) {
+		if _, fromOverlay := owner[key]; fromOverlay {
+			return
+		}
+		b, _ := json.Marshal(have)
+		m, _ := json.Marshal(mine)
+		if seen.Stale(x.origin(), key, b, m) {
+			notes = append(notes, StaleNote(x.File, key))
+		}
+	}
 	decode := func(raw json.RawMessage) (any, error) {
 		var v any
 		dec := json.NewDecoder(bytes.NewReader(raw))
@@ -226,7 +243,6 @@ func apply(spec Spec, node any, x Extra, keys []string, entries map[string]json.
 		err := dec.Decode(&v)
 		return v, err
 	}
-	var notes []string
 	taken := func(key string) bool {
 		if first, ok := owner[key]; ok && first != x.origin() {
 			notes = append(notes, fmt.Sprintf("%s: %q comes from %s already, and stays as it is", x.File, key, first))
@@ -259,6 +275,9 @@ func apply(spec Spec, node any, x Extra, keys []string, entries map[string]json.
 			v, err := decode(entries[key])
 			if err != nil {
 				return nil, nil, err
+			}
+			if have, ok := out[key]; ok {
+				stale(key, have, v)
 			}
 			out[key] = v
 			owner[key] = x.origin()
@@ -297,6 +316,7 @@ func apply(spec Spec, node any, x Extra, keys []string, entries map[string]json.
 			return nil, nil, err
 		}
 		if i := index(out, key); i >= 0 {
+			stale(key, out[i], v)
 			out[i] = v
 		} else {
 			out = append(out, v)
@@ -385,4 +405,42 @@ func Find(names, uses []string) []Found {
 		}
 	}
 	return out
+}
+
+// Seen remembers, for every entry of rigz that an overlay put its own in the
+// place of, what the entry of rigz was then. It tells an author that the entry
+// of rigz changed since: their copy does not have the change.
+type Seen map[string]SeenEntry
+
+// SeenEntry holds the hash of the entry of rigz and of the entry of the
+// overlay, at the time the overlay entry was first read in this form.
+type SeenEntry struct {
+	Base string `json:"base"`
+	Mine string `json:"mine"`
+}
+
+// Stale records the pair and is true when the entry of rigz differs from the
+// one that was there when the overlay entry was first read. A changed overlay
+// entry starts again: its author has looked at it.
+func (s Seen) Stale(origin, key string, base, mine []byte) bool {
+	if s == nil {
+		return false
+	}
+	id := origin + "\t" + key
+	hb, hm := sum(base), sum(mine)
+	if e, ok := s[id]; ok && e.Mine == hm {
+		return e.Base != hb
+	}
+	s[id] = SeenEntry{Base: hb, Mine: hm}
+	return false
+}
+
+// StaleNote is the line for an entry that Stale reports.
+func StaleNote(file, key string) string {
+	return fmt.Sprintf("%s: the entry %q of rigz changed since this file put its own in its place; compare the two, then change or remove yours", file, key)
+}
+
+func sum(data []byte) string {
+	h := sha256.Sum256(data)
+	return hex.EncodeToString(h[:8])
 }

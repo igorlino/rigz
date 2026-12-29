@@ -473,6 +473,8 @@ source "$RIGZ_LIB/common.sh"
   The file is `{"entries": [...], "skip": [...]}`: an entry with the key of an entry of the list takes its place, any other entry is added, and `skip` leaves entries out.
   The owner states the key of each list in `lists` of its manifest; a Brewfile is text, and the plain lines of the overlay are added at its end.
   Of two overlays that bring the same key, the first keeps it.
+  A key to leave out that the list does not have is a line and no fault, because a later version of the list can drop it.
+  An entry of `rigz` that changes under the entry of an overlay is named on each run, until the author changes or removes theirs.
 - A feature entry loses `paths`, `sync` and `targetOS`.
   The folder and the `os` field say the same.
 
@@ -968,11 +970,15 @@ Planned next, in this order:
    The Ubuntu job of CI then runs `rigz setup` and `rigz doctor` for real, in a container.
 2. A dev container Feature that installs the binary and runs `rigz setup` with the modules that make sense in a container: the shell, `git`, the agent CLIs and the skills.
 3. A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.
-4. A first run on a real Mac: `rigz migrate`, `rigz setup` and `rigz doctor`, with every finding fixed before the next release.
+4. What leaves a list leaves the machine, when the person says so.
+   Today only the apps have a list of retired entries; an extension, a bundle, a skill or a formula that leaves a list, of `rigz` or of an overlay, stays installed, and only VS Code names it.
+   Each owner of a list gets the same two parts: its check names what is installed and no longer in the list, and one command removes it after a question.
+   A key that `rigz` renames is named in the list of retired entries with its new key, so that a file of an overlay that names the old one is told.
+5. A first run on a real Mac: `rigz migrate`, `rigz setup` and `rigz doctor`, with every finding fixed before the next release.
    What that Mac has beyond the base goes in an overlay, which with `rigz` takes the place of the old tool there.
-5. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
+6. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
    What that machine has beyond the base goes in an overlay too: the same one when the machines belong to one person, with a file for each system.
-6. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
+7. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
    It waits for a person who uses it, because CI cannot test a desktop.
    Its app entries start in an overlay, and move to `rigz` when they are of use to others.
 

@@ -18,6 +18,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/igorlino/rigz/internal/datalist"
 	"github.com/igorlino/rigz/internal/fetch"
 )
 
@@ -138,6 +139,10 @@ type Catalog struct {
 	own []App
 	// Paths of the three files, for the messages.
 	AppsFile, RetiredFile, Brewfile string
+	// Notes are what a person should know about the files of the overlays and
+	// what stops nothing: a key to leave out that the catalog does not have,
+	// and an app of rigz that changed since an overlay put its own in its place.
+	Notes []string
 }
 
 // Paths are the files of the catalog. A test, or a person who tries a change,
@@ -147,6 +152,9 @@ type Paths struct {
 	// Extra are the files with which the overlays change the catalog, in the
 	// order of their loading.
 	Extra []Extra
+	// Seen remembers the apps of rigz that an overlay put its own in the place
+	// of; nil when nobody keeps the record.
+	Seen datalist.Seen
 }
 
 // Extra is the file of one overlay module for the catalog:
@@ -172,7 +180,7 @@ func (c *Catalog) brewApps() []App {
 }
 
 // merge applies the file of one overlay.
-func (c *Catalog) merge(x Extra) error {
+func (c *Catalog) merge(x Extra, seen datalist.Seen) error {
 	data, err := os.ReadFile(x.File)
 	if err != nil {
 		return err
@@ -185,7 +193,9 @@ func (c *Catalog) merge(x Extra) error {
 		before := len(c.Apps)
 		c.Apps = slices.DeleteFunc(c.Apps, func(a App) bool { return a.Key == key })
 		if len(c.Apps) == before {
-			return fmt.Errorf("%s: skip names %q, which is not an app of the catalog", x.File, key)
+			// Not a fault: a later version of the catalog can retire an app that
+			// an overlay left out, and the rest of its file must still count.
+			c.Notes = append(c.Notes, fmt.Sprintf("%s: \"skip\" names %q, which is not an app of the catalog; take it out of the file", x.File, key))
 		}
 	}
 	// An entry of an overlay is checked before any command uses it: its
@@ -194,8 +204,15 @@ func (c *Catalog) merge(x Extra) error {
 		return fmt.Errorf("%s: %s", x.File, strings.Join(problems, "; "))
 	}
 	for _, a := range f.Apps {
+		mine, _ := json.Marshal(a)
 		a.Overlay = x.Overlay
 		if i := slices.IndexFunc(c.Apps, func(have App) bool { return have.Key == a.Key }); i >= 0 {
+			if c.Apps[i].Overlay == "" {
+				base, _ := json.Marshal(c.Apps[i])
+				if seen.Stale(x.Overlay, a.Key, base, mine) {
+					c.Notes = append(c.Notes, datalist.StaleNote(x.File, a.Key))
+				}
+			}
 			c.Apps[i] = a
 			continue
 		}
@@ -253,7 +270,7 @@ func Load(p Paths, system string) (*Catalog, error) {
 	if len(p.Extra) > 0 {
 		c.own = slices.Clone(c.Apps)
 		for _, x := range p.Extra {
-			if err := c.merge(x); err != nil {
+			if err := c.merge(x, p.Seen); err != nil {
 				return nil, err
 			}
 		}

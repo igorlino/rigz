@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -56,7 +57,10 @@ func (s *session) listVars(e env, m module.Module) string {
 		if err != nil {
 			continue
 		}
-		merged, notes, err := datalist.Merge(spec, base, extras)
+		path := filepath.Join(s.state, "lists", m.ID, name)
+		seen := loadSeen(path + seenSuffix)
+		merged, notes, err := datalist.Merge(spec, base, extras, seen)
+		saveSeen(path+seenSuffix, seen)
 		for _, note := range notes {
 			fmt.Fprintf(e.stderr, "rigz: %s\n", note)
 		}
@@ -64,7 +68,6 @@ func (s *session) listVars(e env, m module.Module) string {
 			fmt.Fprintf(e.stderr, "rigz: %s of %s: %v; the overlays do not change it\n", name, m.ID, err)
 			continue
 		}
-		path := filepath.Join(s.state, "lists", m.ID, name)
 		if err := writeIfChanged(path, merged); err != nil {
 			fmt.Fprintf(e.stderr, "rigz: %v; the overlays do not change %s\n", err, name)
 			continue
@@ -99,4 +102,27 @@ func writeIfChanged(path string, data []byte) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), path)
+}
+
+// seenSuffix ends the name of the file that remembers, beside the copy of a
+// list, which entries of rigz an overlay put its own in the place of.
+const seenSuffix = ".seen.json"
+
+func loadSeen(path string) datalist.Seen {
+	seen := datalist.Seen{}
+	if data, err := os.ReadFile(path); err == nil {
+		_ = json.Unmarshal(data, &seen)
+	}
+	return seen
+}
+
+// saveSeen keeps the record. A record that cannot be written costs only the
+// note about a changed entry, so the fault is not reported.
+func saveSeen(path string, seen datalist.Seen) {
+	if len(seen) == 0 {
+		return
+	}
+	if data, err := json.MarshalIndent(seen, "", "  "); err == nil {
+		_ = writeIfChanged(path, append(data, '\n'))
+	}
 }

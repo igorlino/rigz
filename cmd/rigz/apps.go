@@ -204,9 +204,15 @@ func runApps(s *session, command string, args []string, e env) int {
 		fmt.Fprintln(e.stdout, r.paths.Brewfile)
 		return exit.OK
 	}
+	seenFile := filepath.Join(s.state, "lists", "apps", overlay.AppsPrefix+s.system+".json"+seenSuffix)
+	r.paths.Seen = loadSeen(seenFile)
 	if r.cat, err = apps.Load(r.paths, s.system); err != nil {
 		fmt.Fprintf(e.stderr, "❌ %s\n", upperFirst(err.Error()))
 		return exit.Failed
+	}
+	saveSeen(seenFile, r.paths.Seen)
+	for _, note := range r.cat.Notes {
+		fmt.Fprintf(e.stderr, "rigz: %s\n", note)
 	}
 	if err := r.cat.Check(f.filter); err != nil {
 		fmt.Fprintf(e.stderr, "❌ %s\n", upperFirst(err.Error()))
