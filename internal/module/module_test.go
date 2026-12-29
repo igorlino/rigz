@@ -55,6 +55,31 @@ func TestOrder(t *testing.T) {
 	}
 }
 
+// A module also runs after the ones it uses, where the order is free: uses is
+// a wish, so a loop through it is no fault, and a disabled or unknown module in
+// it changes nothing.
+func TestOrderFollowsUses(t *testing.T) {
+	root := tree(t, map[string]string{
+		"a":    `{"id": "a", "uses": ["node", "gone"]}`,
+		"core": `{"id": "core"}`,
+		"node": `{"id": "node"}`,
+		"x":    `{"id": "x", "uses": ["y"]}`,
+		"y":    `{"id": "y", "uses": ["x"]}`,
+	})
+	modules, err := Load([]registry.Root{registry.CoreRoot(root)}, "macos", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(modules); got != "core node a y x" {
+		t.Errorf("order %q, want %q", got, "core node a y x")
+	}
+	for _, m := range modules {
+		if !m.Enabled {
+			t.Errorf("%s is disabled: %s", m.ID, m.Reason)
+		}
+	}
+}
+
 func TestLoopIsAnError(t *testing.T) {
 	root := tree(t, map[string]string{
 		"a": `{"id": "a", "requires": ["b"]}`,

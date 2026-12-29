@@ -10,8 +10,24 @@ source "$RIGZ_LIB/brew-trust.sh"
 
 # gik opens a repo in GitKraken, SourceGit or lazygit (gik .; giki picks one with fzf).
 platform_is_linux && ensure_brew_in_path
+# What the check of this module asks for. The bootstrap installs them; a person who installed
+# rigz alone gets them here.
+installed=""
+if [[ "${RIGZ_SETUP_SKIP_INSTALLS:-0}" != "1" ]] && command -v brew &>/dev/null; then
+    for tool in just jq rumdl shellcheck git; do
+        command -v "$tool" &>/dev/null && continue
+        brew install "$tool" || true
+        # brew can exit 0 without installing anything, so look for the program.
+        if command -v "$tool" &>/dev/null; then
+            installed+=" $tool"
+        else
+            hook_exit failed "$tool is not installed" "brew install $tool"
+        fi
+    done
+fi
 if command -v gik &>/dev/null; then
-    hook_exit ok "gik is installed"
+    [[ -n "$installed" ]] && hook_exit changed "installed$installed"
+    hook_exit ok "gik and the tools that rigz needs are installed"
 fi
 # GIK_BREW_FORMULA overrides the Homebrew formula to install.
 GIK_BREW_FORMULA="${GIK_BREW_FORMULA:-igorlino/tap/gik}"
@@ -26,6 +42,6 @@ fi
 # brew can exit 0 without installing anything, so look for the program.
 if command -v gik &>/dev/null; then
     echo "  ✅  Installed gik ($GIK_BREW_FORMULA)"
-    hook_exit changed "installed gik"
+    hook_exit changed "installed gik$installed"
 fi
 hook_exit failed "gik is not installed" "$(brew_install_hint "$GIK_BREW_FORMULA")"

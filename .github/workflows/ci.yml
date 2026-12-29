@@ -84,6 +84,26 @@ jobs:
           command -v column >/dev/null || sudo apt-get install -y bsdextrautils
       - run: just ci
 
+  # A real first run on a Linux without a Windows host and without a desktop: the bootstrap, then
+  # rigz setup, then rigz doctor, which must find no fault. The runner is thrown away after it.
+  first-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build the rigz under test
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          go build -o "$RUNNER_TEMP/bin/rigz" ./cmd/rigz
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Bootstrap, setup and doctor
+        run: bash scripts/first-run.sh
+
   # A secret scan of every commit that the repository holds. GitHub scans a push for the tokens
   # of known providers; gitleaks also finds a key or a password that no provider issued.
   secrets:

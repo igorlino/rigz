@@ -352,7 +352,8 @@ func (e *loopError) Error() string {
 	return "the modules require each other in a loop: " + strings.Join(e.ids, " -> ")
 }
 
-// sorted returns the ids so that a module comes after the ones it requires,
+// sorted returns the ids so that a module comes after the ones it requires
+// and, where it can, after the ones it uses,
 // and where that leaves a choice, the core module first and the others by id. A need that is not a module does not
 // take part in the order; Load reports it.
 func sorted(byID map[string]*Module, ids []string) ([]string, error) {
@@ -387,6 +388,19 @@ func sorted(byID map[string]*Module, ids []string) ([]string, error) {
 				continue
 			}
 			if err := visit(need); err != nil {
+				return err
+			}
+		}
+		// A module that one path uses comes earlier too, when the order is free:
+		// the skills install with the npx that the module of Node.js brings. It is
+		// a wish, not a need, so a loop through "uses" is no fault.
+		uses := slices.Clone(byID[id].Uses)
+		sort.Strings(uses)
+		for _, use := range uses {
+			if _, ok := byID[use]; !ok || state[use] != fresh {
+				continue
+			}
+			if err := visit(use); err != nil {
 				return err
 			}
 		}

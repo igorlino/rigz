@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Linux is no longer taken for WSL2.
   A module or a command says in `host` of its manifest that it needs a Windows host or a desktop; on a server, in a container and on a CI runner such a module is disabled with the reason, and such a command ends with `4`.
   The security audit runs without the module of VS Code.
+- `rigz setup` and `rigz doctor` agree on what a machine needs.
+  Setup installs `eza`, `lazygit`, `zoxide`, the curl of Homebrew and the tools that `rigz` itself needs; a tool of a person is a note in doctor, and a name for git or a sign-in to 1Password waits for the person (exit `3`).
+  The `first-run` job of CI runs the bootstrap, setup and doctor on a new Ubuntu.
 - The bootstrap runs on Linux too: a server, a container, WSL2.
   It installs what Homebrew needs with `apt-get`, then Homebrew, the prerequisites and `rigz`, and it writes the `PATH` of Homebrew to `~/.profile` as well.
 - An overlay changes every curated list, not only the apps: the VS Code extensions, the Chrome extensions, the MCP bundles, the external skills and the Brewfile.

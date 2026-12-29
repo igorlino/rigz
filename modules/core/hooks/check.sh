@@ -32,16 +32,11 @@ if platform_is_macos; then
         fault
     fi
 fi
-for cmd in just jq rumdl shellcheck op docker eza go git gh; do
+# What rigz itself needs. The install hook of this module and that of tool-go bring them, so a
+# machine after rigz setup has them all.
+for cmd in just jq rumdl shellcheck go git; do
     if command -v "$cmd" &>/dev/null; then
         extra_info=""
-        if [[ "$cmd" == docker ]] && platform_is_linux; then
-            if timeout 2 docker info </dev/null >/dev/null 2>&1; then
-                extra_info=" [daemon running]"
-            else
-                extra_info=" [daemon stopped]"
-            fi
-        fi
         printf "  ✅  %-12s (%s)%s\n" "$cmd" "$(command -v "$cmd")" "$extra_info"
     else
         printf "  ❌  %-12s MISSING\n" "$cmd"
@@ -61,7 +56,9 @@ fi
 
 echo
 echo "==> Checking developer CLI utilities (Brewfile)..."
-utils=(direnv rg fd bat fzf delta lazygit zoxide tldr 7zz shfmt rclone)
+# Tools of a person: a missing one is a note. A module that needs one checks it itself (tool-op,
+# sbx, tool-eza).
+utils=(op docker gh eza direnv rg fd bat fzf delta lazygit zoxide tldr 7zz shfmt rclone)
 platform_is_macos && utils=(mas "${utils[@]}")
 missing_utils=0
 for util in "${utils[@]}"; do

@@ -1,6 +1,9 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "ai-skills",
+  "uses": [
+    "tool-node"
+  ],
   "lists": [
     {
       "file": "external-skills.json",

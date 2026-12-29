@@ -206,6 +206,7 @@ A need can belong to a module, to one command, to one shim, or to one path insid
   Only the module level takes a minimum version of `rigz`.
 - A command inherits the `requires` of its module.
 - `uses` is for a need that depends on a flag.
+  A module also runs after the modules it uses, where the order is free: the skills install with the `npx` that the module of Node.js brings.
   The script asks the library with `require_module <id>` at the point of use; the library prints the reason and exits `4`.
 - The launchers are the case: `rigz ai <agent>` declares `uses` `sbx` for its microVM tier, and each `sbx-<agent>` shim declares `requires` `sbx`.
   A machine without Docker keeps the `s-*` launchers.
@@ -935,6 +936,7 @@ What differs from the design:
 | The Mac App Store and the Windows host | `mas` calls `sudo` itself, and `gsudo.exe` elevates `winget` | Each is a program of a third party, outside the scripts of `rigz` |
 | VS Code extensions, Homebrew formulas, winget packages | Not pinned | Each comes from a package manager that checks its own downloads |
 | Renovate | It does not raise the pins of the downloads | A pin has a hash for each file; a person changes version, address and hash together |
+| What `rigz doctor` asks for | Only what `rigz setup` installs is a fault; a tool of a person (`gh`, `docker`, `bat`) is a note, and a step that only a person can do (a name for git, a sign-in to 1Password) waits for the person, with exit `3` | A first run on Linux ended ok in setup and failed in doctor; the `first-run` job of CI now runs the bootstrap, setup and doctor on Ubuntu and fails on a fault |
 | A Windows host and a desktop as a need | `host` is a key of its own, for a module and for a command, with the words `windows` and `desktop`; `requires` stays a list of module ids | One kind of value for each key, and no change to the manifests that exist |
 | The data lists that an overlay can change | Each owner names its lists in `lists` of its manifest, and the binary gives the scripts a copy with the files of the overlays applied (`RIGZ_LISTS`, `lib/lists.sh`). The app catalog has its own, older form: `{"apps": [...], "skip": [...]}` | The catalog is read by the binary and the other lists by bash scripts; one rule serves both |
 | The approval of an overlay | No `--yes`; without a terminal `rigz overlay add` ends with `3` | The approval is the security boundary, and a script must not give it |
@@ -963,23 +965,14 @@ Not proven:
 
 Planned next, in this order:
 
-1. A first run of `rigz setup` and `rigz doctor` on a Linux without a Windows host and without a desktop, for real, in a container of the Ubuntu job of CI.
-   The modules and the commands say what they need of the machine since `host` (see "What differs from the design"), so a server gets the shell, `git`, the agents, the skills, the audit and the packages, and nothing of WSL2 or of the desktop.
-   `bootstrap.sh` runs on Linux too: it installs what Homebrew needs, Homebrew, the prerequisites and the formula.
-   A first run in a container, as a user with a `sudo` that asks nothing, went through: the bootstrap, then `rigz setup` with 12 hooks ok and 3 changes, in about two minutes.
-   What it found, and what is open:
-   - `rigz setup` ends ok and `rigz doctor` then fails for `eza`, `lazygit`, the curl of Homebrew, `gh`, `op` and `docker`: they come from the Brewfile, which neither the bootstrap without `-b` nor `rigz setup` installs.
-     Setup and doctor must agree on what a machine needs; on a server most of these are comforts.
-   - `rigz` refuses to run as root, and many container images have root only.
-   - The Ubuntu job of CI does not run this yet.
-   A Linux with a desktop and no Windows host still gets the WSL2 form of the scripts of VS Code and Chrome, and the winget entries of the app catalog; see the last item.
-2. A dev container Feature that installs the binary and runs `rigz setup` with the modules that make sense in a container: the shell, `git`, the agent CLIs and the skills.
-3. A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.
-4. What leaves a list leaves the machine, when the person says so.
+1. A dev container Feature that installs the binary and runs `rigz setup` with the modules that make sense in a container: the shell, `git`, the agent CLIs and the skills.
+   `rigz` does not run as root, and stays so: the Feature runs it as the user of the container, and makes one when the image has root only.
+2. A module for dev containers: the CLI, a check of the `devcontainer.json` of a repository, and a launcher tier that starts an agent inside the container of the project.
+3. What leaves a list leaves the machine, when the person says so.
    Today only the apps have a list of retired entries; an extension, a bundle, a skill or a formula that leaves a list, of `rigz` or of an overlay, stays installed, and only VS Code names it.
    Each owner of a list gets the same two parts: its check names what is installed and no longer in the list, and one command removes it after a question.
    A key that `rigz` renames is named in the list of retired entries with its new key, so that a file of an overlay that names the old one is told.
-5. A command name for an overlay, so that a person who uses one overlay need not learn `rigz`.
+4. A command name for an overlay, so that a person who uses one overlay need not learn `rigz`.
    An overlay names one command in its manifest, such as `acme`; `rigz overlay add` shows the name for approval, because it is a new command on the `PATH`, and `rigz setup` writes it.
    - The name is a pinned shim of `justz` on files that `rigz` generates for that overlay: a justfile, one file for each group, and one registry with the name as `cli`.
      So its interface is that of `justz`: the help with groups and examples, the docs of one command, a bare command name, completion, and a second name for the help (`acmeh`).
@@ -993,12 +986,13 @@ Planned next, in this order:
    - The files are in the state folder and are written again by `rigz overlay update`, by `rigz setup` and after an upgrade of `rigz`; `rigz doctor` checks them and the shim.
    - A machine with such a name needs `just` and `justz`; the bootstrap installs them, and takes an overlay to add, so that a new machine is one line and one approval.
    - The justfile that an author keeps in the checkout of an overlay (`dev`, `check`) is for work on the overlay, and is not on the `PATH`.
-6. A first run on a real Mac: `rigz migrate`, `rigz setup` and `rigz doctor`, with every finding fixed before the next release.
+5. A first run on a real Mac: `rigz migrate`, `rigz setup` and `rigz doctor`, with every finding fixed before the next release.
    What that Mac has beyond the base goes in an overlay, which with `rigz` takes the place of the old tool there.
-7. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
+6. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
    What that machine has beyond the base goes in an overlay too: the same one when the machines belong to one person, with a file for each system.
-8. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
+7. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
    It waits for a person who uses it, because CI cannot test a desktop.
+   Today such a machine gets the WSL2 form of the scripts of VS Code and Chrome, and the winget entries of the app catalog: each needs a Windows host and does not say so yet.
    Its app entries start in an overlay, and move to `rigz` when they are of use to others.
 
 ## Decisions
