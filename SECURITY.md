@@ -11,7 +11,7 @@ You get an answer within seven days.
 ## Scope
 
 `rigz` runs scripts on a developer machine, some of them with elevated rights.
-The "Security" section of [docs/design.md](docs/design.md) states the boundaries that the tool keeps and the ones it leaves to other tools.
+[docs/security.md](docs/security.md) states the boundaries that the tool keeps and the ones it leaves to other tools.
 A way across one of the stated boundaries is a vulnerability.
 
 ## Supported versions

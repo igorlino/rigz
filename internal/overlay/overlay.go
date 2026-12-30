@@ -1,6 +1,6 @@
 // Package overlay keeps the list of the overlays of this machine: folders
 // with modules that are not part of rigz, each approved by the person for one
-// content (docs/design.md, "Layers and overlays" and "Security", "Overlays").
+// content (docs/design.md, "Layers and overlays", and docs/security.md, "Overlays").
 package overlay
 
 import (

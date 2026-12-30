@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Guards the texts that name commands of rigz against drift from the manifests of the modules:
-# README.md, AGENTS.md, the rigz-cli and rigz-overlay-authoring skills, and the scenarios in evals/.
+# README.md, AGENTS.md, the pages for users in docs/, the rigz-cli and rigz-overlay-authoring
+# skills, and the scenarios in evals/.
 #
 #   1. Every `rigz <group> <cmd>` and `rigz <command>` in a code line exists.
 #   2. Every flag after such a command is declared in the manifest of the command. Flags after a
@@ -18,6 +19,10 @@ SKILL_DIR="$ROOT/skills/rigz-cli"
 OVERLAY_SKILL_DIR="$ROOT/skills/rigz-overlay-authoring"
 DOCS=("$ROOT/README.md" "$ROOT/AGENTS.md" "$SKILL_DIR/SKILL.md" "$SKILL_DIR"/references/*.md
     "$OVERLAY_SKILL_DIR/SKILL.md" "$OVERLAY_SKILL_DIR"/references/*.md)
+# The pages for users name only what is built. The design is left out: it names what is planned.
+for page in "$ROOT"/docs/*.md; do
+    [[ "$page" == */design.md ]] || DOCS+=("$page")
+done
 
 passed=0
 failed=0
@@ -52,13 +57,16 @@ code_lines() {
     local f
     for f in "$@"; do
         awk -v file="${f#"$ROOT"/}" '
-            /^[[:space:]]*```/ { fence = !fence; next }
+            /^[[:space:]]*```/ { fence = !fence; output = fence && /```(text|json)[[:space:]]*$/; next }
+            # A block of the kind "text" or "json" holds what rigz printed: only its prompt lines are calls.
+            fence && output && !/^\$ / { next }
             fence && /(^|[ |;(.\/])rigz / { print file ":" NR "\t" $0; next }
             !fence {
                 line = $0
                 while (match(line, /`[^`]*`/)) {
                     span = substr(line, RSTART + 1, RLENGTH - 2)
-                    if (span ~ /(^|[ |;(.\/])rigz /) print file ":" NR "\t" span
+                    # A span that starts with "rigz:" quotes a message of rigz, and is no call.
+                    if (span !~ /^rigz: / && span ~ /(^|[ |;(.\/])rigz /) print file ":" NR "\t" span
                     line = substr(line, RSTART + RLENGTH)
                 }
             }
@@ -131,7 +139,7 @@ else
     bad "2. a text uses a flag that the manifest does not declare" "$bad_flags"
 fi
 
-dq="$(code_lines "${DOCS[@]}" | awk -F'\t' '{ sub(/[[:space:]]#.*/, "", $2) } $2 ~ /rigz [a-z].*"/ && $2 !~ /eval "\$\(rigz shell init zsh\)"/ { print "    " $1 ": " $2 }')"
+dq="$(code_lines "${DOCS[@]}" | awk -F'\t' '{ sub(/[[:space:]]#.*/, "", $2) } $2 ~ /rigz [a-z].*"/ && $2 !~ /eval "\$\(rigz shell init (zsh|bash)\)"/ { print "    " $1 ": " $2 }')"
 if [[ -z "$dq" ]]; then
     ok "3. the examples put free text in single quotes"
 else

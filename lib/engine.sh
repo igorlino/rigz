@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # What a script asks of rigz: the result of a hook, a module that one path needs, and one command
-# that runs as root. docs/design.md, "Hook contract" and "Root", is the contract.
+# that runs as root. docs/design.md, "Hook contract", and docs/security.md, "Root", are the contract.
 # SOURCE this file; it only defines functions and the variable below.
 
 # Lines for the summary of the run, such as each package that a hook upgraded.

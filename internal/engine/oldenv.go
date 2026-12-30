@@ -6,7 +6,7 @@ import (
 )
 
 // OldPrefix and NewPrefix are the starts of the variable names of the old tool
-// and of rigz. docs/design.md, "Migration from the old tool": an old name is
+// and of rigz. docs/migrate.md: an old name is
 // still read, with a warning that names the new one.
 const (
 	OldPrefix = "TZ_"
