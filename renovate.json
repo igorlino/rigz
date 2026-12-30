@@ -20,7 +20,12 @@
     {
       "customType": "regex",
       "description": "A tool version on the line below a '# renovate:' comment",
-      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/", "/^scripts/.+\\.sh$/"],
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/",
+        "/^scripts/.+\\.sh$/",
+        "/^templates/overlay/ci/.+\\.ya?ml$/",
+        "/^skills/[^/]+/assets/ci/.+\\.ya?ml$/"
+      ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n[^\\n]*?[:=]\\s*[\"']?(?<currentValue>v?\\d[^\"'\\s]*)"
       ]

@@ -1,0 +1,9 @@
+{
+  "files": [
+    ".github/workflows/*.yml",
+    ".github/workflows/*.yaml",
+    "scripts/*.sh",
+    "templates/overlay/ci/*.yml",
+    "skills/*/assets/ci/*.yml"
+  ]
+}

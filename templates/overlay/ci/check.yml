@@ -45,6 +45,7 @@ jobs:
       - name: Install the tools of the lints (Linux)
         if: runner.os == 'Linux'
         env:
+          # renovate: datasource=github-releases depName=koalaman/shellcheck
           SHELLCHECK_VERSION: v0.12.0
           # The hash of the linux.x86_64 archive of that version: change both together.
           SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754

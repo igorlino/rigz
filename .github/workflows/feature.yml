@@ -34,6 +34,7 @@ jobs:
       - name: Publish the Feature
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # renovate: datasource=npm depName=@devcontainers/cli
           CLI_VERSION: "0.93.0"
           CLI_SHA256: 96000b6035ba7052213827f7ee0cefa30fb29531f7485384dfe7b1da3d5556d9
         run: |
