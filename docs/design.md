@@ -878,7 +878,8 @@ With a terminal it starts the sign-in that works in a container: a device code f
 The browser sign-in of Copilot does not work there, because it calls back to the container; and Copilot asks before it stores its token as plain text, which the other three agents do without a question.
 It reads `.devcontainer/devcontainer.json` or `.devcontainer.json` and does not choose between named configurations.
 It does not call the launch route of an overlay, takes no `-d`, and has no check with `-c`.
-The launcher needs `rigz-agents` in the registry, so the workflow `feature` must publish it before a release that has the tier.
+The launcher takes `rigz-agents` from the registry, where the workflow `feature` published version `0.1.0`.
+A change of the Feature reaches the launcher only after a new `version` and a new run of the workflow.
 
 Not proven:
 

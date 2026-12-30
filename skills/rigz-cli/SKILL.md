@@ -7,7 +7,8 @@ description: >
   `rigz update`; git with an isolated config or a commit with `rigz tool git`; desktop apps with
   `rigz apps`; dependency, secret, permission and TLS audits or multi-repo scans with `rigz sec`;
   Git/SSH, Node, Go, 1Password and editor setup with `rigz tool`; launching Claude Code, Codex,
-  Antigravity or Copilot in a sandbox with `rigz ai` or the `s-*`/`sbx-*` shims; Docker Sandbox
+  Antigravity or Copilot in a sandbox or in the dev container of a project with `rigz ai` or the
+  `s-*`/`sbx-*`/`dc-*` shims; Docker Sandbox
   microVMs with `rigz sbx`; modules and overlays with `rigz module` and `rigz overlay`; or moving a
   machine from the old tool with `rigz migrate`. Do not use for writing an overlay
   (use `rigz-overlay-authoring`), or for tasks that a repository defines in its own `justfile`.
