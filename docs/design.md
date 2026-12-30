@@ -860,7 +860,7 @@ Today 2 download paths check a hash, and one of them skips the check when the fi
 | A download of a module, with its `sha256` | `just pins-stale`, before each tag | A person; `just pin-raise <name>` writes the pin |
 
 - Renovate is the hosted app, for this repository alone, and reads only what `renovate.json` names.
-  It can write to the repository, as every app with pull requests can, and a tag `v*` starts a release: a ruleset of the repository must let only the owner create such a tag and push to `main`.
+  It can write to the repository, as every app with pull requests can, and a tag `v*` starts a release: two rulesets of the repository, `release tags` and `main`, let only an admin create, move or delete such a tag and push to `main`.
   To remove it: take the repository out of the app on GitHub, and delete `renovate.json` and the comments.
 - A version with a hash next to it gets the new hash in the same pull request.
   Renovate raises the version alone, and no check of a pull request downloads the file: the job that does runs on `main`.
