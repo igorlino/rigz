@@ -3,6 +3,13 @@
 Notable changes to `rigz`.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- The dev container Feature is in a registry: `ghcr.io/igorlino/rigz/rigz`, at version 0.2.0.
+  `rigz tool devcontainer -s` prints the lines with that address.
+
 ## 0.1.2 - 2026-12-30
 
 ### Added

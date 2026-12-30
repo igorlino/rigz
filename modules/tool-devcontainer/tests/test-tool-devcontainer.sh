@@ -119,7 +119,7 @@ echo "snippet and usage"
 run "$BARE_PATH" -s
 assert_eq "the snippet: exit 0" 0 "$rc"
 assert_contains "the snippet names a user" '"remoteUser": "vscode"' "$out"
-assert_contains "the snippet names the Feature" '"./rigz": {}' "$out"
+assert_contains "the snippet names the Feature in its registry, with a version" '"ghcr.io/igorlino/rigz/rigz:0": {}' "$out"
 run "$BARE_PATH" --nope
 assert_eq "an unknown flag: exit 2" 2 "$rc"
 run "$BARE_PATH" "$good" "$root"

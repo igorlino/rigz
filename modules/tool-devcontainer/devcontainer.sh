@@ -10,7 +10,8 @@ CALLER_PWD="$PWD"
 source "$RIGZ_LIB/common.sh"
 ensure_brew_in_path
 
-# The folder that holds the Feature, until it is in a registry.
+# The Feature in its registry, at its major version, and the page of its options.
+FEATURE_REF="ghcr.io/igorlino/rigz/rigz:0"
 FEATURE_SOURCE="https://github.com/igorlino/rigz/tree/main/features/src/rigz"
 
 show_usage() {
@@ -36,18 +37,17 @@ EOF_USAGE
 
 print_snippet() {
     cat <<EOF_SNIPPET
-The Feature is not in a registry yet. Copy its folder into .devcontainer/ of the repository
-($FEATURE_SOURCE), then add to devcontainer.json:
+Add to devcontainer.json:
 
   "features": {
     "ghcr.io/devcontainers/features/common-utils:2": {},
-    "./rigz": {}
+    "$FEATURE_REF": {}
   },
   "remoteUser": "vscode"
 
 common-utils makes the user vscode in an image that has root only; an image of
 mcr.microsoft.com/devcontainers has that user already. Options of the Feature: version, setup,
-modules ($FEATURE_SOURCE).
+modules, overlay ($FEATURE_SOURCE).
 EOF_SNIPPET
 }
 

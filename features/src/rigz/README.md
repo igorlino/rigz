@@ -2,17 +2,18 @@
 
 Installs the [`rigz`](https://github.com/igorlino/rigz) CLI in a dev container and sets up the shell, `git`, Node.js, the agent CLIs and the agent skills for the user of the container.
 
-The Feature is not published yet.
-Until it is, copy this folder into the `.devcontainer` folder of a repository and name it by its path:
+Name it in `devcontainer.json`, at its major version:
 
 ```json
 {
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
   "features": {
-    "./rigz": {}
+    "ghcr.io/igorlino/rigz/rigz:0": {}
   }
 }
 ```
+
+`rigz tool devcontainer` checks the `devcontainer.json` of a repository, and with `-s` prints these lines.
 
 ## Options
 

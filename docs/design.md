@@ -871,6 +871,8 @@ Today 2 download paths check a hash, and one of them skips the check when the fi
 ### CI workflows
 
 - Workflows have read permissions by default and do not use `pull_request_target`.
+- A workflow that publishes takes the one permission that it needs, in its job: `release` writes the release, `feature` writes the package of the Feature.
+  The CLI that publishes the Feature is one version, used only when its `sha256` is the pinned one.
 - A pull request from a fork gets no secrets.
   Scenario tests that need a model key run on the main branch only.
 - A secret scan runs on every push: GitHub refuses a push with a token of a known provider, and the `secrets` job of CI runs gitleaks on every commit of the history.
@@ -976,6 +978,13 @@ Not built:
 Proven on one real machine: `rigz migrate`, `rigz setup` and `rigz doctor` ran on a Mac that had the old tool.
 That Mac runs `rigz` now; what it has beyond the base is in a personal overlay, and the old name is a command name of `rigz`.
 
+The dev container Feature is in a registry: `ghcr.io/igorlino/rigz/rigz` (`features/src/rigz`, tested by `scripts/test-feature.sh`).
+It installs the binary of a release after a check of its `sha256`, and runs the bootstrap and `rigz setup` as the user of the container, without `sudo`, with the shell, `git`, Node.js, the agent CLIs and the skills.
+`rigz` does not run as root, and stays so: in an image with root only the Feature installs the binary and says how to give the container a user.
+It takes an overlay as an option and adds none: only a person can approve what an overlay brings, and the build of an image has nobody to ask.
+So the build records the origin, and the Feature says the command to run each time a person attaches, until the overlay is there.
+The workflow `feature` publishes it, on a tag and by hand; a version that the registry has stays as it is, so a change of the Feature needs a new `version` in `devcontainer-feature.json`.
+
 Not proven:
 
 - The same on a real WSL2 machine, and a first run from nothing on a real Mac.
@@ -983,16 +992,10 @@ Not proven:
 
 Planned next, in this order:
 
-1. The dev container Feature in a registry.
-   It is built and tested (`features/src/rigz`, `scripts/test-feature.sh`): it installs the binary of a release after a check of its `sha256`, and runs the bootstrap and `rigz setup` as the user of the container, without `sudo`, with the shell, `git`, Node.js, the agent CLIs and the skills.
-   `rigz` does not run as root, and stays so: in an image with root only the Feature installs the binary and says how to give the container a user.
-   It takes an overlay as an option and adds none: only a person can approve what an overlay brings, and the build of an image has nobody to ask.
-   So the build records the origin, and the Feature says the command to run each time a person attaches, until the overlay is there.
-   What is open: the Feature is in no registry, so a repository takes it as a folder, and its setup needs the release 0.1.2 or a newer one.
-2. A launcher tier that starts an agent inside the dev container of a project.
+1. A launcher tier that starts an agent inside the dev container of a project.
    The module `tool-devcontainer` is built: `rigz tool devcontainer` checks each `devcontainer.json` of a repository (it can be read, its user is not root, it names the rigz Feature, each Feature has a version), prints the lines to add, and installs the dev container CLI.
    What is open is the launcher: it needs a decision on how the credentials of an agent reach the container.
-3. The rest of a command name for an overlay, so that a person who uses one overlay need not learn `rigz`.
+2. The rest of a command name for an overlay, so that a person who uses one overlay need not learn `rigz`.
    Built: an overlay names one command in `cli` of a module, such as `acme`; `rigz overlay add` shows the name for approval, because it is a new program on the `PATH`.
    The name is a shim of `justz` on files that `rigz` writes for it in the state folder (`<state>/names/<name>`): a justfile, one file for each group, and one registry with the name as `cli`.
    So its interface is that of `justz`: the help with the groups of the overlays first, the docs of one command, a bare command name, and a second name for the help (`acmeh`).
@@ -1007,9 +1010,9 @@ Planned next, in this order:
    `rigz bootstrap -o <origin>` adds an overlay before `rigz setup`, so that a new machine is one line and one approval, and `rigz setup` installs `justz`.
    An author takes the justfile for the work on an overlay from `templates/overlay/justfile`; it is not on the `PATH`.
    Nothing of it is open.
-4. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
+3. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
    What that machine has beyond the base goes in an overlay too: the same one when the machines belong to one person, with a file for each system.
-5. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
+4. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
    It waits for a person who uses it, because CI cannot test a desktop.
    Today such a machine gets the WSL2 form of the scripts of VS Code and Chrome, and the winget entries of the app catalog: each needs a Windows host and does not say so yet.
    Its app entries start in an overlay, and move to `rigz` when they are of use to others.
