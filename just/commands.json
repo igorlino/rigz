@@ -45,8 +45,8 @@
           ]
         },
         "feature-test": {
-          "desc": "Run the dev container Feature for real in two throwaway containers (needs Docker and some minutes)",
-          "detail": "An image with a user: the Feature installs the binary of this checkout and runs the bootstrap and `rigz setup` as that user, without `sudo`; `rigz doctor` must then find no fault. An image with root only: the binary is installed and no setup runs.\n\nIt is not a part of `just ci`; the `feature` job of CI runs it.",
+          "desc": "Run the dev container Features for real in throwaway containers (needs Docker and some minutes)",
+          "detail": "An image with a user: the Feature installs the binary of this checkout and runs the bootstrap and `rigz setup` as that user, without `sudo`; `rigz doctor` must then find no fault. An image with root only: the binary is installed and no setup runs. The Feature `rigz-agents`: the folder of each agent belongs to the user, and the folder in the home folder is a link to it.\n\nIt is not a part of `just ci`; the `feature` job of CI runs it.",
           "tags": [
             "long-running"
           ]

@@ -13,6 +13,8 @@ s-agy -d ../lib                       # agy --sandbox; :ro NOT enforced (use sbx
 s-copilot -d ../lib                   # copilot --sandbox; :ro NOT enforced (use sbx-copilot)
 sbx-claude -d ../shared-lib:ro        # Docker Sandbox microVM
 sbx-agy -d ../shared-lib:ro -p 'audit cross-repo API usage'
+dc-claude                             # inside the dev container of the project; sign in there once
+dc-codex --rebuild                    # remove the container and build it again
 ```
 
 ## `rigz ai <agent>`
@@ -22,7 +24,8 @@ No flags opens the usage dashboard (`-p` prints the URL). `-c` checks the binary
 | Flag | Meaning |
 | --- | --- |
 | `-r` | Launch in `$PWD` with the persisted sandbox default |
-| `-s <mode>` | On-demand sandbox: `none`, `seatbelt`, `docker` (same as `sbx`), `sbx` |
+| `-s <mode>` | On-demand sandbox: `none`, `seatbelt`, `docker` (same as `sbx`), `sbx`; `devcontainer` starts the agent inside the dev container of the project (no `-d`) |
+| `--rebuild` | With `-s devcontainer`: remove the container and build it again |
 | `-S <mode>` | Persist the default (`enableTerminalSandbox` for agy, `sandbox.enabled` for copilot) |
 | `-P <profile>` | Codex only: `read-only`, `workspace-write`, `danger-full-access` |
 | `-l`, `-m <method>`, `-L` | Codex only: sign in (`device` default, `browser`, `key` from 1Password) or out; skips when signed in |

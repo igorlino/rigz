@@ -35,7 +35,7 @@ A page for users never names a command or a flag that is not built.
   A test that makes a shim of `justz` sets `JUSTZ_SHIM_DIR` and `JUSTZ_CONFIG_DIR` to folders of the test (`tests/shell/test-names.sh`): without them `justz` writes the shim and its list into the home folder of the person.
   A test that runs the binary uses `./rigz` when it is there, so build it first (`just build`) when a test is run alone after a change of Go code.
   A test that runs a script without a `brew` stub must not reach the Homebrew of the machine: `ensure_brew_in_path` searches fixed places, whatever `PATH` and `HOME` are, so `just sh-test` sets `RIGZ_BREW_PLACES` to nothing, and a test that is run alone must set it too.
-  `scripts/test-feature.sh` runs the dev container Feature (`features/src/rigz`) for real in two throwaway containers; it needs Docker.
+  `scripts/test-feature.sh` runs the dev container Features (`features/src/rigz`, `features/src/rigz-agents`) for real in throwaway containers; it needs Docker.
   `scripts/first-run.sh` is a real first run (bootstrap, setup, doctor) for a CI runner or a throwaway container; it changes the machine, so never run it on the computer of a person.
   What the check hook of a module calls a fault, its install or configure hook must be able to repair; what only a person can do ends the hook with `needs-person`.
 - `tests/shell/`: the shell tests that span modules or test `lib/`; `modules/<id>/tests/` holds the tests of one module.
@@ -66,8 +66,8 @@ A setting of a script is `RIGZ_<NAME>`.
 A line that the old tool wrote on disk with the mark "managed by toolz" keeps its text, because the tool commands find their own lines by it.
 A release is made by the workflow on a tag, never from a machine; `scripts/render-formula.sh` writes the formula.
 Before a tag, run `just pins-stale`; judge and raise a pin, and judge a pull request of an updater, as "Upstream updates" in [docs/security.md](docs/security.md) says.
-The workflow `feature` publishes the dev container Feature to `ghcr.io/igorlino/rigz/rigz`, on a tag and by hand.
-It leaves a version that the registry has, so a change in `features/src/rigz` needs a new `version` in its `devcontainer-feature.json`.
+The workflow `feature` publishes the dev container Features to `ghcr.io/igorlino/rigz/rigz` and `ghcr.io/igorlino/rigz/rigz-agents`, on a tag and by hand.
+It leaves a version that the registry has, so a change in a folder of `features/src` needs a new `version` in its `devcontainer-feature.json`.
 
 ## Modules
 

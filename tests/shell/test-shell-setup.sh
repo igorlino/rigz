@@ -21,14 +21,14 @@ bin="$HOME/.local/bin"
 zshrc="$HOME/.zshrc"
 
 echo "shims"
-# 1. Ten shims, each one runs rigz and holds no path.
+# 1. Fifteen shims, each one runs rigz and holds no path.
 shell_shims_install
 count="$(find "$bin" -type f -perm -u+x | wc -l | tr -d ' ')"
 paths="$(grep -l '/' "$bin"/s-* "$bin"/sbx-* | xargs grep -L '^#!/usr/bin/env bash$' || true)"
 body="$(sed -n 3p "$bin/sbx-antigravity") | $(sed -n 3p "$bin/s-claude")"
 slashes="$(tail -n +2 "$bin"/s-codex | grep -c '/' || true)"
-if [[ "$count" == 10 && -z "$paths" && "$slashes" == 0 && "$body" == 'exec rigz ai agy -r -s sbx "$@" | exec rigz ai claude -r -s seatbelt "$@"' ]]; then
-    ok "1. setup writes ten shims; each runs rigz ai <agent> with its tier and holds no path"
+if [[ "$count" == 15 && -z "$paths" && "$slashes" == 0 && "$body" == 'exec rigz ai agy -r -s sbx "$@" | exec rigz ai claude -r -s seatbelt "$@"' ]]; then
+    ok "1. setup writes fifteen shims; each runs rigz ai <agent> with its tier and holds no path"
 else
     bad "1. shims" "count=$count body=$body slashes=$slashes"
 fi

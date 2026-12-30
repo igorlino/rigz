@@ -1,0 +1,39 @@
+{
+  "id": "rigz-agents",
+  "version": "0.1.0",
+  "name": "rigz agents",
+  "description": "Keeps the sign-in and the settings of Claude Code, Codex, Copilot CLI and Antigravity CLI in volumes of the container, so that a rebuild of the container keeps them.",
+  "documentationURL": "https://github.com/igorlino/rigz/tree/main/features/src/rigz-agents",
+  "licenseURL": "https://github.com/igorlino/rigz/blob/main/LICENSE",
+  "mounts": [
+    {
+      "source": "rigz-agents-claude-${devcontainerId}",
+      "target": "/var/lib/rigz-agents/claude",
+      "type": "volume"
+    },
+    {
+      "source": "rigz-agents-codex-${devcontainerId}",
+      "target": "/var/lib/rigz-agents/codex",
+      "type": "volume"
+    },
+    {
+      "source": "rigz-agents-copilot-${devcontainerId}",
+      "target": "/var/lib/rigz-agents/copilot",
+      "type": "volume"
+    },
+    {
+      "source": "rigz-agents-agy-${devcontainerId}",
+      "target": "/var/lib/rigz-agents/agy",
+      "type": "volume"
+    }
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/var/lib/rigz-agents/claude",
+    "CODEX_HOME": "/var/lib/rigz-agents/codex",
+    "COPILOT_HOME": "/var/lib/rigz-agents/copilot"
+  },
+  "installsAfter": [
+    "ghcr.io/devcontainers/features/common-utils",
+    "ghcr.io/igorlino/rigz/rigz"
+  ]
+}

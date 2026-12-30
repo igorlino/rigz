@@ -8,7 +8,7 @@ source "$RIGZ_LIB/common.sh"
 # shellcheck source=lib/shell-setup.sh
 source "$RIGZ_LIB/shell-setup.sh"
 
-# The check of the launchers: the s-* and sbx-* shims, the agent CLIs that they start, and the
+# The check of the launchers: the s-*, sbx-* and dc-* shims, the agent CLIs that they start, and the
 # settings of each agent. A missing agent CLI is a note, because no machine needs all four.
 platform_is_linux && ensure_brew_in_path
 
@@ -72,6 +72,6 @@ if [[ "$faults" -gt 0 ]]; then
     hook_exit failed "$faults shims are missing, old or not written by rigz" "rigz doctor --fix ai-launchers"
 fi
 if [[ "$missing_agents" -gt 0 ]]; then
-    hook_exit ok "the ten shims are in place; $missing_agents of the four agent CLIs are not installed (rigz doctor -v ai-launchers)"
+    hook_exit ok "the fifteen shims are in place; $missing_agents of the four agent CLIs are not installed (rigz doctor -v ai-launchers)"
 fi
-hook_exit ok "the ten shims and the four agent CLIs are in place"
+hook_exit ok "the fifteen shims and the four agent CLIs are in place"

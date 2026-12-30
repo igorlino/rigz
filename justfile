@@ -107,7 +107,7 @@ banner: build
 snapshot:
     goreleaser release --snapshot --clean --skip=publish,announce
 
-[doc('Run the dev container Feature for real in two throwaway containers (needs Docker and some minutes)')]
+[doc('Run the dev container Features for real in throwaway containers (needs Docker and some minutes)')]
 [group('check')]
 feature-test:
     bash scripts/test-feature.sh

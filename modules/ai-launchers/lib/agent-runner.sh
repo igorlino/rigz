@@ -54,9 +54,10 @@ show_agent_usage() {
 Usage: rigz ai ${AGENT_KEY} [OPTIONS] [URL] [-- <agent-args...>]
        s-${AGENT_KEY} [-d <path[:ro]>] [-P <profile>] [-n] [<agent-args...>]
        sbx-${AGENT_KEY} [-d <path[:ro]>] [-n] [<agent-args...>]
+       dc-${AGENT_KEY} [--rebuild] [-n] [<agent-args...>]
 
 Manage ${AGENT_LABEL} usage dashboard, persistent sandbox policy, and multi-repo CLI sessions.
-When in run mode (-r, s-${AGENT_KEY}, sbx-${AGENT_KEY}), unknown flags are auto-forwarded to ${AGENT_BIN}.
+When in run mode (-r, s-${AGENT_KEY}, sbx-${AGENT_KEY}, dc-${AGENT_KEY}), unknown flags are auto-forwarded to ${AGENT_BIN}.
 
 Options:
   -u, --usage              Open the ${AGENT_LABEL} usage dashboard in Google Chrome (default action)
@@ -64,7 +65,9 @@ Options:
   -c, --check              Check ${AGENT_BIN} binary, configured sandbox mode, and sbx status
   -S, --configure <mode>   Persist default host sandbox policy (none|seatbelt|docker)
   -r, --run                Launch ${AGENT_BIN} in the current working directory
-  -s, --sandbox <mode>     Launch with on-demand sandbox mode (none|seatbelt|docker|sbx)
+  -s, --sandbox <mode>     Launch with on-demand sandbox mode (none|seatbelt|docker|sbx), or inside
+                           the dev container of the project (devcontainer)
+      --rebuild            With -s devcontainer: remove the container and build it again
   -P, --profile <profile>  Codex sandbox profile (read-only|workspace-write|danger-full-access); Codex only
   -l, --login              Sign in to Codex (skips when already signed in); Codex only
   -m, --method <method>    Login method for -l: device (default), browser, or key (1Password); Codex only
@@ -517,6 +520,18 @@ run_agent_session() {
 
     # Remaining args are parsed from arrays set in caller:
     #   EXTRA_DIRS_RAW, AGENT_PASSTHROUGH_ARGS
+
+    # The dev container of the project: the agent starts inside it (lib/devcontainer-tier.sh).
+    if [[ "$sandbox_mode" == "devcontainer" ]]; then
+        # shellcheck source=modules/ai-launchers/lib/devcontainer-tier.sh
+        source "$SCRIPT_DIR/lib/devcontainer-tier.sh"
+        run_agent_devcontainer "$seatbelt_profile" "$dry_run" "${DC_REBUILD:-0}"
+        return 0
+    fi
+    if [[ "${DC_REBUILD:-0}" -eq 1 ]]; then
+        echo "❌ --rebuild is for -s devcontainer only." >&2
+        exit 2
+    fi
     local resolved_dirs=()
     local resolved_modes=()
     local entry d_path d_mode
@@ -570,7 +585,7 @@ run_agent_session() {
                 "")
                     ;;
                 *)
-                    echo "❌ Unsupported sandbox mode '$sandbox_mode' for Antigravity (expected: none, seatbelt, docker, sbx)" >&2
+                    echo "❌ Unsupported sandbox mode '$sandbox_mode' for Antigravity (expected: none, seatbelt, docker, sbx, devcontainer)" >&2
                     exit 1
                     ;;
             esac
@@ -600,7 +615,7 @@ run_agent_session() {
                 "")
                     ;;
                 *)
-                    echo "❌ Unsupported sandbox mode '$sandbox_mode' for Copilot (expected: none, seatbelt, docker, sbx)" >&2
+                    echo "❌ Unsupported sandbox mode '$sandbox_mode' for Copilot (expected: none, seatbelt, docker, sbx, devcontainer)" >&2
                     exit 1
                     ;;
             esac
@@ -640,7 +655,7 @@ run_agent_session() {
                 "")
                     ;;
                 *)
-                    echo "❌ Unsupported sandbox mode '$sandbox_mode' for Claude (expected: none, seatbelt, docker, sbx)" >&2
+                    echo "❌ Unsupported sandbox mode '$sandbox_mode' for Claude (expected: none, seatbelt, docker, sbx, devcontainer)" >&2
                     exit 1
                     ;;
             esac
@@ -663,7 +678,7 @@ run_agent_session() {
                     codex_profile="$seatbelt_profile"
                     ;;
                 *)
-                    echo "❌ Unsupported sandbox mode '$sandbox_mode' for Codex (expected: none, seatbelt, docker, sbx)" >&2
+                    echo "❌ Unsupported sandbox mode '$sandbox_mode' for Codex (expected: none, seatbelt, docker, sbx, devcontainer)" >&2
                     exit 1
                     ;;
             esac
@@ -760,6 +775,7 @@ dispatch_agent_cli() {
     local url="$USAGE_URL"
     EXTRA_DIRS_RAW=()
     AGENT_PASSTHROUGH_ARGS=()
+    DC_REBUILD=0
 
     while [[ $# -gt 0 ]]; do
         # Codex-only auth flags; in run mode -m/-l/-L stay codex passthrough flags (-m is --model).
@@ -823,10 +839,15 @@ dispatch_agent_cli() {
                 action="run"
                 sandbox_mode="${2:-}"
                 if [[ -z "$sandbox_mode" ]]; then
-                    echo "❌ --sandbox requires a mode (none|seatbelt|docker|sbx)" >&2
+                    echo "❌ --sandbox requires a mode (none|seatbelt|docker|sbx|devcontainer)" >&2
                     exit 2
                 fi
                 shift 2
+                ;;
+            --rebuild)
+                action="run"
+                DC_REBUILD=1
+                shift
                 ;;
             -P|--profile)
                 action="run"

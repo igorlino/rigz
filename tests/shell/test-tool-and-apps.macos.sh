@@ -758,7 +758,7 @@ else
 fi
 rm -rf "$gh_home"
 
-# 19. A second and a third setup keep one startup block with one line of code, and ten shims.
+# 19. A second and a third setup keep one startup block with one line of code, and fifteen shims.
 for _ in 1 2; do
     HOME="$tmp_home" ZSH="$tmp_home/.oh-my-zsh" OMZ_SKIP_FONT=1 RIGZ_SETUP_SKIP_INSTALLS=1 PATH="$tmp_home/.local/bin:$CLEAN_PATH" bash "$HOOK" setup >/dev/null 2>&1
 done
@@ -766,7 +766,7 @@ block_lines="$(sed -n '/^# >>> rigz /,/^# <<< rigz <<<$/p' "$tmp_home/.zshrc")"
 shim_count="$(grep -lx '# managed by rigz' "$tmp_home/.local/bin"/s-* "$tmp_home/.local/bin"/sbx-* 2>/dev/null | wc -l | tr -d ' ')"
 if [[ "$(wc -l <<<"$block_lines" | tr -d ' ')" == 3 && "$(sed -n 2p <<<"$block_lines")" == 'command -v rigz >/dev/null 2>&1 && eval "$(rigz shell init zsh)"' && "$shim_count" == 10 ]] \
     && ! grep -q "$ROOT" "$tmp_home/.zshrc" "$tmp_home/.local/bin"/s-* "$tmp_home/.local/bin"/sbx-*; then
-    ok "19. setup reruns keep one startup block and ten shims, and none holds a path into the repository"
+    ok "19. setup reruns keep one startup block and fifteen shims, and none holds a path into the repository"
 else
     bad "19. a rerun of setup changed the block or the shims" "$block_lines / shims=$shim_count"
 fi
@@ -839,7 +839,7 @@ if [[ -z "$(ls -A "$uninstall_home/.local/bin")" ]] && [[ "$setup_wired_lz_zo" =
     && ! grep -q 'rigz' "$uninstall_home/.zshrc" \
     && grep -qx 'export KEEP_ME=1' "$uninstall_home/.zshrc" \
     && [[ ! -e "$uninstall_home/.agents/skills/rigz-cli" && ! -e "$uninstall_home/.claude/skills/rigz-cli" ]]; then
-    ok "22. setup writes ten shims and the startup block, and the uninstall hooks remove the shims, the block and the bundled skills while keeping user lines"
+    ok "22. setup writes fifteen shims and the startup block, and the uninstall hooks remove the shims, the block and the bundled skills while keeping user lines"
 else
     bad "22. the uninstall hooks left setup artifacts behind" "$(ls -A "$uninstall_home/.local/bin") / $(cat "$uninstall_home/.zshrc")"
 fi

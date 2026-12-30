@@ -93,12 +93,13 @@ An overlay is code of another repository that runs with your rights.
 
 ## Agent sandboxes
 
-`rigz ai <agent>` and the shims start a coding agent in one of two tiers.
+`rigz ai <agent>` and the shims start a coding agent in one of three tiers.
 
 | Tier | Shims | What it is |
 | --- | --- | --- |
 | The sandbox of the agent | `s-claude`, `s-codex`, `s-agy`, `s-copilot` | What the agent itself enforces; `rigz` builds no process sandbox of its own |
 | A microVM | `sbx-claude`, `sbx-codex`, `sbx-agy`, `sbx-copilot`, `rigz sbx run` | A Docker Sandbox; it mounts only the current folder and the folders that you name with `-d` |
+| The dev container of the project | `dc-claude`, `dc-codex`, `dc-agy`, `dc-copilot` | The agent runs inside the dev container, with the toolchain of the project; it is not a sandbox |
 
 The limits of the first tier:
 
@@ -113,6 +114,18 @@ The microVM tier:
 - `rigz sbx run -Y` turns off the permission prompts of the agent; the microVM is the boundary.
 - With `rigz sbx run -H` a credential stays on the host and the proxy of the sandbox injects it.
   Without `-H` you sign in inside the sandbox.
+
+The dev container tier:
+
+- A dev container is not a boundary for code that you do not trust; the launcher says so at each start.
+- You sign in inside the container, once for each project.
+  A volume of that container keeps the sign-in, also when the container is built again; the Feature [`rigz-agents`](../features/src/rigz-agents/README.md) makes the volume, and the launcher adds it.
+- The agent can read its own sign-in, and so can every program that runs as the user of the container.
+  A container has no keyring, so each agent keeps its sign-in in a plain file of its volume; Copilot asks before it does.
+- The launcher passes no variable of the host to the container: a key or a token in your shell does not reach the agent.
+- Without a terminal the launcher asks nothing.
+  When the agent is not signed in, it ends with `3` and names the command to run in a terminal.
+- A container that an editor made has no volume for the sign-in: the launcher ends with `4`, and `--rebuild` builds the container again.
 
 When in doubt, choose the microVM.
 

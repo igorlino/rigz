@@ -5,7 +5,7 @@
 # Keep every line safe to run twice and quick: it runs at the start of every shell.
 # `rigz shell init zsh --time` prints how long this file takes.
 
-# The shims of rigz (s-<agent>, sbx-<agent>) are in ~/.local/bin.
+# The shims of rigz (s-<agent>, sbx-<agent>, dc-<agent>) are in ~/.local/bin.
 case ":$PATH:" in
     *":$HOME/.local/bin:"*) ;;
     *) export PATH="$HOME/.local/bin:$PATH" ;;

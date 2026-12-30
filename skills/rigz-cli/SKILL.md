@@ -90,11 +90,13 @@ rigz update -n           # what update would do
 | Daily work in a trusted repository | `s-claude`, `s-codex`, `s-agy`, `s-copilot` (the sandbox of the system) |
 | A sibling repository that must stay read-only | `-d ../lib:ro` with `s-claude` or `s-codex`; for Antigravity or Copilot use `sbx-agy` or `sbx-copilot`, because their own sandboxes do not enforce `:ro` |
 | Untrusted code, a run without a person, a limit on the network | `sbx-<agent>` or `rigz sbx run -a <agent>` (a Docker Sandbox microVM) |
+| The toolchain of a project that has a `devcontainer.json`, in a trusted repository | `dc-claude`, `dc-codex`, `dc-agy`, `dc-copilot` (the agent runs inside the dev container; it is not a sandbox) |
 | Credentials that must not enter the VM | `rigz sbx setup`, then `rigz sbx run -a <agent> -H` |
 
 - `rigz ai <agent>` without a flag opens the usage page in a browser. To start the agent use `-r`, `-s <mode>` or a shim.
 - When in doubt, choose the stronger tier. A lower tier is a decision of the user.
 - Stay in the repository that the agent must work on: the sandbox mounts the current folder.
+- `dc-<agent>` needs a person once: the sign-in happens inside the container. Without a terminal and without a sign-in it ends with `3`; tell the user to run it in a terminal. Exit `4` with "made without the Feature" asks for `--rebuild`, which removes the container: ask the user first.
 
 ## Rules for every call
 

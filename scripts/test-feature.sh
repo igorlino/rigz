@@ -10,6 +10,8 @@
 #   3. An overlay: the build adds none, because only a person can approve one. It records the
 #      origin, and the notice says the command to run until the list of rigz has that origin.
 #      A value that is no folder and no git address stops the build.
+#   4. The Feature rigz-agents: the folder of each agent belongs to the user, the folder in the
+#      home folder is a link to it, and what was in the home folder before is kept.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -63,6 +65,25 @@ if [[ "$out" != *"install-rc=0"* || "$out" != *"recorded=/opt/kit-overlay"* \
     || "$(grep '^after=' <<<"$out")" != "after=" || "$out" != *"none=overlay-notice.sh "* \
     || "$out" != *"the option overlay must be a folder or a git address"* || "$out" != *"bad-rc=1"* || "$out" != *"flag-rc=1"* || "$out" == *hit ]]; then
     echo "test-feature: 3 failed" >&2
+    failed=1
+fi
+
+echo "== 4. rigz-agents gives the folders of the agents to the user"
+cp -R "$ROOT/features/src/rigz-agents" "$work/agents"
+out="$(docker run --rm -v "$work":/in:ro mcr.microsoft.com/devcontainers/base:ubuntu bash -c '
+    su vscode -s /bin/bash -c "mkdir -p ~/.claude/skills && echo kept > ~/.claude/skills/one"
+    _REMOTE_USER=vscode _REMOTE_USER_HOME=/home/vscode bash /in/agents/install.sh; echo "install-rc=$?"
+    su vscode -s /bin/bash -c "
+        echo link=\$(readlink ~/.claude) \$(readlink ~/.codex) \$(readlink ~/.copilot) \$(readlink ~/.gemini)
+        echo kept=\$(cat ~/.claude/skills/one)
+        touch ~/.claude/a ~/.codex/a ~/.copilot/a ~/.gemini/a && echo writable=yes
+        echo mode=\$(stat -c %a:%U /var/lib/rigz-agents/claude)"
+    _REMOTE_USER=vscode _REMOTE_USER_HOME=/home/vscode bash /in/agents/install.sh >/dev/null; echo "again-rc=$?"
+    _REMOTE_USER=nobody-here bash /in/agents/install.sh >/dev/null 2>&1; echo "nouser-rc=$?"' 2>&1)" || true
+printf '%s\n' "$out"
+if [[ "$out" != *"install-rc=0"* || "$out" != *"link=/var/lib/rigz-agents/claude /var/lib/rigz-agents/codex /var/lib/rigz-agents/copilot /var/lib/rigz-agents/agy"* \
+    || "$out" != *"kept=kept"* || "$out" != *"writable=yes"* || "$out" != *"mode=700:vscode"* || "$out" != *"again-rc=0"* || "$out" != *"nouser-rc=1"* ]]; then
+    echo "test-feature: 4 failed" >&2
     failed=1
 fi
 
