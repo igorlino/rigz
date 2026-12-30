@@ -1,0 +1,44 @@
+name: feature
+
+# Publishes the dev container Feature (features/src/rigz) to ghcr.io/igorlino/rigz/rigz.
+# The Feature has a version of its own, in devcontainer-feature.json. A version that the
+# registry has already is left as it is, so a run without a new version changes nothing.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+# Nothing runs at the same time, and a publish is never cancelled half way.
+concurrency:
+  group: feature
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push the Feature to the registry of this repository
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The CLI of the dev container project: one version, taken only when its sha256 is the one
+      # below. The package has no dependency and needs no install script. To raise the version,
+      # change the version and the hash together.
+      - name: Publish the Feature
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CLI_VERSION: "0.93.0"
+          CLI_SHA256: 96000b6035ba7052213827f7ee0cefa30fb29531f7485384dfe7b1da3d5556d9
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/cli.tgz" "https://registry.npmjs.org/@devcontainers/cli/-/cli-$CLI_VERSION.tgz"
+          echo "$CLI_SHA256  $RUNNER_TEMP/cli.tgz" | sha256sum -c -
+          npm install --global --ignore-scripts "$RUNNER_TEMP/cli.tgz"
+          devcontainer features publish --registry ghcr.io --namespace "$GITHUB_REPOSITORY" features/src

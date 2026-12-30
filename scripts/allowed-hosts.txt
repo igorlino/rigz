@@ -36,6 +36,7 @@ mise.jdx.dev
 pnpm.io
 pypi.org
 raw.githubusercontent.com
+registry.npmjs.org
 release.gitkraken.dev
 semver.org
 storage.googleapis.com
