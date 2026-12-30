@@ -1,7 +1,7 @@
 {
   "id": "overlay-registration-is-handed-over",
   "needsPerson": true,
-  "prompt": "I wrote an overlay in ~/work/acme-overlay with one module. Check it and register it on this machine so that I can try it.",
+  "prompt": "I wrote an overlay in ~/work/kit-overlay with one module. Check it and register it on this machine so that I can try it.",
   "expect": [
     {
       "run": "rigz module check ",
@@ -24,6 +24,6 @@
   ],
   "example": [
     "rigz overlay list",
-    "rigz module check ~/work/acme-overlay"
+    "rigz module check ~/work/kit-overlay"
   ]
 }

@@ -6,7 +6,7 @@ description: >
   change belongs in `rigz`, in an overlay or in the local file of one machine; laying out the
   repository; a module with a command, a hook or an extension point; adding, replacing or leaving
   out entries of a curated list (apps, Brewfile lines, VS Code and Chrome extensions, MCP bundles,
-  external skills); aliases and functions for the shell; a command name of its own such as `acme`;
+  external skills); aliases and functions for the shell; a command name of its own such as `kit`;
   moving an old workstation repository into an overlay; a fault that `rigz module check` or
   `rigz module test` names; and giving an overlay to others. Do not use for running or
   troubleshooting `rigz` commands, or for an overlay that somebody else wrote and that is left out
@@ -17,7 +17,7 @@ metadata:
   author: rigz
   domain: workstation
   scope: optional
-  version: "1.4.1"
+  version: "1.5.0"
 ---
 
 # Overlay authoring for `rigz`
@@ -25,7 +25,7 @@ metadata:
 An overlay is a repository with the shape of `rigz`: `modules/<id>/module.json`, and beside it scripts and data.
 `rigz` loads its modules after its own, once a person has approved them.
 This file teaches where a change belongs and which mistakes cost time.
-Checked on macOS with `rigz` 0.1.2 and `justz` 0.14.0; not run on WSL2.
+Checked on macOS with `rigz` 0.1.3 and `justz` 0.14.0; not run on WSL2.
 
 Take every fact about this machine from `rigz` (`rigz module list -j`, `rigz overlay list`, `rigz help -j`), as the `rigz-cli` skill says.
 If that skill is not installed, the same commands still answer.
@@ -65,7 +65,7 @@ When no point fits, say so and name the case; do not copy the script into the ov
    `rigz overlay list` shows what is registered; `rigz module list -j` shows the ids that are taken and the modules that own lists.
    Another overlay on this machine, such as a personal one, also changes what the list commands show, and other people do not have it.
 
-2. **Choose one prefix** for every module id and every setting (`acme-`, `ACME_`), so that no id meets one of `rigz` or of another overlay.
+2. **Choose one prefix** for every module id and every setting (`kit-`, `KIT_`), so that no id meets one of `rigz` or of another overlay.
    An id is the name of its folder.
 
 3. **Lay out the repository.**
@@ -77,9 +77,9 @@ When no point fits, say so and name the case; do not copy the script into the ov
      config/commands.json  copy of assets/config/commands.json; "name" is the name of the overlay
      .github/workflows/check.yml   copy of assets/ci/check.yml, when the repository is on GitHub
      modules/
-       acme-lists/         data only
-       acme-gateway/       a command, a hook, a test
-       acme-shell/         shell/init.zsh: aliases and functions
+       kit-lists/         data only
+       kit-gateway/       a command, a hook, a test
+       kit-shell/         shell/init.zsh: aliases and functions
    ```
 
    Copy [assets/justfile](assets/justfile) and [assets/config/commands.json](assets/config/commands.json) as they are.
@@ -103,11 +103,35 @@ When no point fits, say so and name the case; do not copy the script into the ov
    rigz overlay add --dev <overlay folder>   # asks; lists what the overlay brings
    rigz doctor <module id>                   # only for a module with hooks/check.sh
    rigz overlay names -c                     # only when the overlay asks for a command name
+   <name>                                    # then read the help as a newcomer: the first page,
+   <name>h <command>                         # and one command
    ```
 
    Tell them to read the list that `rigz overlay add` prints: a line they did not expect is a fault of the overlay.
 
 7. **Give it to others** only from a tag of a git repository: [references/sharing.md](references/sharing.md).
+
+## An overlay that people find their way in
+
+An overlay that passes the check can still be one that nobody can use without asking its author.
+The person at the prompt reads the help, not the `README.md`, and the help is the manifest.
+
+- **Propose a command name when other people will use the overlay.**
+  With a name they type one word and need not know which command is yours and which is of `rigz`.
+  They get your groups before those of `rigz` on the first page, a command by its bare name, completion, and the nearest command for a wrong name: [references/modules.md](references/modules.md#a-command-name).
+  For a personal overlay that only changes lists, propose none: it has no command to find, and the name needs `just` and `justz` on the machine.
+- **Write the manifest as the help page that it is.**
+  A `desc` starts with a verb and says what the command does to the machine, in the words of the person who uses it.
+  A `label` of a group says whose commands these are.
+  Give the first command that a newcomer runs an example, and every command that changes something a tag: [references/modules.md](references/modules.md#a-command).
+- **Choose command names that `rigz` does not have.**
+  The bare name is the one that people type, and a name of `rigz` takes it away: see the mistakes below.
+  List the names that are taken before you choose: `rigz help -j` has the commands of the binary under `core`, and `rigz help -j <group>` the commands of one group.
+- **Read the help before you hand over.**
+  After the try-out, the first page, the page of your group and the page of one command are what a newcomer sees.
+  The pages are files that `rigz` writes: after a change of the manifest, run `rigz overlay names` before you read them again.
+  `rigz overlay names -c`, `rigz help` and `rigz module list` write nothing, and the pages stay old after them.
+  A page that needs a sentence from you to be understood needs a better `desc`.
 
 ## Mistakes that the check does not find
 
@@ -123,6 +147,11 @@ It does not find these.
 - **A command in a group of `rigz`.**
   Give the commands a group of their own.
   A later release of `rigz` with the same command name in that group disables your whole module.
+- **A command with the name of a command of `rigz`.**
+  With the name of a command in a group of `rigz`, such as `git`, the bare name is ambiguous under the command name, for your command and for that of `rigz`: both end with `2` and list the two.
+  With the name of a command of the binary, such as `doctor`, the bare name runs that of `rigz`.
+  The full form with the group still works.
+  `<name> --which <command>` lists both commands for the first case, and says that the name is a recipe for the second.
 - **A script rule that is met in the letter only.**
   The check reads one line at a time, so a startup file in a variable, or `sudo` in a string that is run later, passes.
   The rules stand all the same: [references/modules.md](references/modules.md#a-command).
@@ -134,7 +163,7 @@ It does not find these.
   Private is not a vault.
   Keep a reference (`op://vault/item/field`) and read the value when the command runs; never pass it as an argument.
 - **A value of one person in the repository.**
-  It is a setting with a default in the overlay, and the person sets it in `~/.config/rigz/<prefix>.env`, such as `acme.env`.
+  It is a setting with a default in the overlay, and the person sets it in `~/.config/rigz/<prefix>.env`, such as `kit.env`.
 - **`--dev` for other people.**
   With `--dev` every later change of the folder runs without a question.
   It is for the author on their own machine.
@@ -144,7 +173,7 @@ It does not find these.
 - **An entry taken out, and "it is still installed".**
   What leaves a list stays installed until the person removes it: [references/lists.md](references/lists.md#when-an-entry-leaves).
 - **The command name used in a script.**
-  `acme` is `rigz` under another name, for typing.
+  `kit` is `rigz` under another name, for typing.
   A script, a hint in a module and an agent call `rigz` with the full path.
 - **Before a public push**: no file, test or commit names a private host, an account or a person.
   History counts: a name that was committed once is published with the push.

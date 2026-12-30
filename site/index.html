@@ -32,6 +32,7 @@
     <a href="#why">Why</a>
     <a href="#start">Quickstart</a>
     <a href="#features">What you get</a>
+    <a href="#overlay">Overlays</a>
     <a href="#trust">Your machine</a>
     <a href="#agents">Agents</a>
     <a href="#docs">Docs</a>
@@ -116,6 +117,24 @@
     </div>
   </section>
 
+  <section id="overlay" class="reveal">
+    <h2>Your own tool on top</h2>
+    <p class="sect-lede"><code>rigz</code> has many commands, and a person in your team needs few of them. An overlay is a repository of your own, with no fork. Give it a name, and your team types <code>kit</code>: <code>rigz</code> is the engine below it.</p>
+    <ul class="pills">
+      <li class="spot"><b>You write a manifest and a script.</b> No argument table, no help text, no completion, no installer.</li>
+      <li class="spot"><b>A command that explains itself.</b> <code>kit</code> shows your groups before those of <code>rigz</code>, <code>kith status</code> one command with its examples, and Tab completes the flags. A bare name finds its group, and a wrong name gets the nearest one.</li>
+      <li class="spot"><b>Check, set up, update.</b> Your hooks run in <code>kit doctor</code>, <code>kit setup</code> and <code>kit update</code>, with the rest of the machine.</li>
+      <li class="spot"><b>A new machine in one command.</b> Once <code>rigz</code> is installed, <code>rigz bootstrap <span class="nb">-o</span> &lt;git address&gt;</code> brings what it needs, your overlay and its name.</li>
+      <li class="spot"><b>A repository that is checked.</b> Lints for the manifest and the scripts, tests in a temporary home folder, and a workflow for macOS and Ubuntu.</li>
+      <li class="spot"><b>Trust that each person gives.</b> Pinned to one commit, and asked again only when the overlay brings more.</li>
+    </ul>
+    <div class="term static" role="group" aria-label="What the command name of a small overlay prints">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>kit</span></div>
+      <pre id="overlay-term" tabindex="0">The command name of a small overlay prints its own page of help here; the same text is in the README.</pre>
+    </div>
+    <p class="note">Real output of <code>rigz</code>, <code>just</code> and <code>justz</code> on a small overlay of a test; the ten commands of the binary, which the first page lists above your groups, are left out. It works small too: a personal overlay can be one manifest of five lines and a list. <a href="https://github.com/igorlino/rigz/blob/main/docs/overlays.md#what-an-overlay-gets">What an overlay gets</a>.</p>
+  </section>
+
   <section id="trust" class="reveal">
     <h2>What it does to your machine</h2>
     <p class="sect-lede">A tool that sets up a machine asks for trust. These are the rules that it keeps.</p>
@@ -195,5 +214,6 @@
 <script src="demo.js"></script>
 <script src="player.js"></script>
 <script src="site.js"></script>
+<script src="overlay.js"></script>
 </body>
 </html>

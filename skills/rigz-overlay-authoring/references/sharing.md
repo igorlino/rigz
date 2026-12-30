@@ -68,7 +68,7 @@ When nobody answers, the table is the first part of the result, and the work goe
 People register a tag, never a branch tip and never `--dev`:
 
 ```bash
-rigz overlay add git@example.com:acme/rigz-overlay.git --ref v1.4.0
+rigz overlay add git@example.com:team/rigz-overlay.git --ref v1.4.0
 rigz overlay update rigz-overlay
 ```
 

@@ -33,7 +33,7 @@ An owner that `rigz module list -j` does not show as enabled on this machine has
 A data module needs no script:
 
 ```json
-{ "id": "acme-lists", "uses": ["tool-vscode", "tool-chrome"] }
+{ "id": "kit-lists", "uses": ["tool-vscode", "tool-chrome"] }
 ```
 
 ```json

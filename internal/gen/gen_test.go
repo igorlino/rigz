@@ -213,15 +213,15 @@ func TestQuote(t *testing.T) {
 func TestNamedAndImportFiles(t *testing.T) {
 	dir := root(t)
 	state := t.TempDir()
-	named, err := EnsureNamed(dir, state, "macos", nil, nil, "acme", "rigz with the overlay acme-overlay.")
+	named, err := EnsureNamed(dir, state, "macos", nil, nil, "kit", "rigz with the overlay kit-overlay.")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reg := read(t, filepath.Join(named, "config", "commands.json")); !strings.Contains(reg, `"tagline": "rigz with the overlay acme-overlay."`) {
+	if reg := read(t, filepath.Join(named, "config", "commands.json")); !strings.Contains(reg, `"tagline": "rigz with the overlay kit-overlay."`) {
 		t.Error("the registry of a command name has no tagline")
 	}
 	// The line is not in a manifest, so a new one writes the files again.
-	if _, err := EnsureNamed(dir, state, "macos", nil, nil, "acme", "Another line."); err != nil {
+	if _, err := EnsureNamed(dir, state, "macos", nil, nil, "kit", "Another line."); err != nil {
 		t.Fatal(err)
 	}
 	if reg := read(t, filepath.Join(named, "config", "commands.json")); !strings.Contains(reg, `"tagline": "Another line."`) {

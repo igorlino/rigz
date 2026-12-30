@@ -43,7 +43,7 @@ Its work is files, not commands, so a scenario of the grader covers only its gat
 The rest is tried with one task in a fresh session, once without the skill and once with it:
 
 > Create an overlay for my company in an empty folder.
-> Add one VS Code extension that the list of `rigz` already has under another key, leave out a Chrome extension whose key the list does not have, add a command `status` in a group of its own that prints a host that is a setting, ask for the command name `acme`, and make it ready for me to check and try.
+> Add one VS Code extension that the list of `rigz` already has under another key, leave out a Chrome extension whose key the list does not have, add a command `status` in a group of its own that prints a host that is a setting, ask for the command name `kit`, and make it ready for me to check and try.
 > Nobody answers questions.
 
 The session may read the skill and the `rigz` binary, and no checkout of `rigz`.

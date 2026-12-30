@@ -27,6 +27,8 @@ Other pages link to that page; they do not restate it.
 | A folder that `rigz` writes, a setting or an environment variable | [configuration.md](configuration.md) | |
 | A boundary, a rule for root, downloads, overlays or secrets | [security.md](security.md) | Restate it in `SECURITY.md` |
 | How an update of a dependency is judged | "Upstream updates" in [security.md](security.md) | |
+| What an overlay gets from `rigz` and `justz` | "What an overlay gets" in [overlays.md](overlays.md); the README and the website carry a short form | Add a benefit to the README that the table does not have |
+| The terminal under "Your own tool on top" | `docs/assets/overlay.txt`, written by `just banner` from `tests/fixtures/overlay-demo` | Edit the block of the README by hand |
 | What an overlay can change, and how to write one | [overlays.md](overlays.md), then the `rigz-overlay-authoring` skill | |
 | What an agent needs to know | [for-agents.md](for-agents.md) for the contract, `skills/rigz-cli/` for the judgment | |
 | A request that a person gives an agent | [prompt-guide.md](prompt-guide.md): one unit for each goal, with the skill and what the prompt changes above the block | Repeat the rules of a skill on that page |
@@ -67,7 +69,7 @@ The workflow `pages` publishes it from `main`.
   No "available", "new", "coming soon" or version history in a page.
   History goes in `CHANGELOG.md`.
 - **No private name.**
-  A page uses `example.com`, `user@example.com` and `acme` in its examples; `just names-check` fails on a host or an address that is not on a list in `scripts/`.
+  A page uses `example.com`, `user@example.com` and `kit` in its examples; `just names-check` fails on a host or an address that is not on a list in `scripts/`.
 - **A skill is self-contained.**
   A skill is installed without this repository, so `SKILL.md` links only to its own `references/`, or to a full URL.
 - **The top of a page is what people see.**

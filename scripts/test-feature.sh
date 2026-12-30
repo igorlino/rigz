@@ -46,11 +46,11 @@ fi
 
 echo "== 3. an overlay waits for the person"
 out="$(docker run --rm -v "$work":/in:ro ubuntu:24.04 bash -c '
-    _REMOTE_USER=root OVERLAY=/opt/acme-overlay RIGZ_FEATURE_BINARY=/in/rigz bash /in/feature/install.sh >/dev/null 2>&1; echo "install-rc=$?"
+    _REMOTE_USER=root OVERLAY=/opt/kit-overlay RIGZ_FEATURE_BINARY=/in/rigz bash /in/feature/install.sh >/dev/null 2>&1; echo "install-rc=$?"
     echo "recorded=$(cat /usr/local/share/rigz-feature/overlay)"
     echo "before=$(/usr/local/share/rigz-feature/overlay-notice.sh)"
     mkdir -p "$HOME/.config/rigz"
-    printf "{\"overlays\": [{\"origin\": \"/opt/acme-overlay\"}]}\n" > "$HOME/.config/rigz/overlays.json"
+    printf "{\"overlays\": [{\"origin\": \"/opt/kit-overlay\"}]}\n" > "$HOME/.config/rigz/overlays.json"
     echo "after=$(/usr/local/share/rigz-feature/overlay-notice.sh)"
     _REMOTE_USER=root RIGZ_FEATURE_BINARY=/in/rigz bash /in/feature/install.sh >/dev/null 2>&1
     echo "none=$(ls /usr/local/share/rigz-feature | tr "\n" " ")"
@@ -58,8 +58,8 @@ out="$(docker run --rm -v "$work":/in:ro ubuntu:24.04 bash -c '
     _REMOTE_USER=root OVERLAY="--yes" RIGZ_FEATURE_BINARY=/in/rigz bash /in/feature/install.sh >/dev/null 2>&1; echo "flag-rc=$?"
     [ -e /hit ] && echo hit' 2>&1)" || true
 printf '%s\n' "$out"
-if [[ "$out" != *"install-rc=0"* || "$out" != *"recorded=/opt/acme-overlay"* \
-    || "$out" != *"before=rigz: this container names an overlay"*"run: rigz overlay add /opt/acme-overlay && rigz setup"* \
+if [[ "$out" != *"install-rc=0"* || "$out" != *"recorded=/opt/kit-overlay"* \
+    || "$out" != *"before=rigz: this container names an overlay"*"run: rigz overlay add /opt/kit-overlay && rigz setup"* \
     || "$(grep '^after=' <<<"$out")" != "after=" || "$out" != *"none=overlay-notice.sh "* \
     || "$out" != *"the option overlay must be a folder or a git address"* || "$out" != *"bad-rc=1"* || "$out" != *"flag-rc=1"* || "$out" == *hit ]]; then
     echo "test-feature: 3 failed" >&2

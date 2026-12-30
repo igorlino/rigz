@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `rigz module check --strict` fails when a part of the check is left out because `zsh`, bash 5, `jq` or `shellcheck` is missing.
   Without the flag, the check names the part and goes on, as before; it now also names the lints when no bash 5 is found, which it left out without a line.
+- The README, the website and `docs/overlays.md` say what an overlay gets from `rigz` and `justz`, with the real output of a small overlay that has a command name of its own.
+- The skill `rigz-overlay-authoring` (1.5.0) says when to propose a command name, how to write a manifest as the help page that it is, and what a command with the name of a command of `rigz` does to the bare name.
 - A website, published from `site/` by the workflow `pages`, with `llms.txt` for agents.
 
 ### Changed
@@ -63,7 +65,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   A key that `rigz` renames is named in `renamed` of its list, so that a file of an overlay with the old key is told and nothing is offered for removal.
   `rigz apps bundle -l` lists what left the Brewfile, and `rigz apps bundle -x` uninstalls the formulae that nothing else needs, after a question.
   `rigz tool chrome -L` lists the Chrome extensions that left the list and are still installed, with the page of Chrome that removes each.
-- An overlay can ask for a command name of its own (`cli` in a module, such as `acme`): `rigz` under that name, with the help and the bare command names of `justz`.
+- An overlay can ask for a command name of its own (`cli` in a module, such as `kit`): `rigz` under that name, with the help and the bare command names of `justz`.
   `rigz overlay add` shows it for approval, and `rigz overlay names` writes or checks it.
   The name completes in zsh, and `rigz help -j` lists it under `names`.
 - Completion in zsh for `rigz`, and for the old names `tz` and `tzh` on a migrated machine: groups, commands and flags, with those of the overlays, the words of `overlay`, `module` and `pkg`, and the modules after `doctor`, `setup` and `update`.
@@ -86,7 +88,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `rigz migrate`, `rigz setup core` and `rigz overlay names` write the shim; `rigz doctor` names plain scripts that are still there, and `rigz doctor --fix core` replaces them.
   Without `justz` the plain scripts stay.
 - A command that fails under a command name, or through `just` in the folder of an overlay, no longer gets a second error line from `just`.
-- A group without a command under a command name (`acme ai`) shows the page with that name.
+- A group without a command under a command name (`kit ai`) shows the page with that name.
 - `rigz` keeps the files of a command name in step with the modules on every run, so a name knows a new command after an upgrade.
   `rigz update` writes them with the `rigz` that the update brought.
 - When `justz` gives no shim for a command name, `rigz` says that the reason of `justz` is above its own line, and what to do.

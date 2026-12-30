@@ -55,6 +55,7 @@ A page for users never names a command or a flag that is not built.
 - `internal/migrate/`: what `rigz migrate` finds and does; it copies and keeps, and deletes nothing.
 - `site/`: the website, plain files with no build step; the workflow `pages` publishes it with `llms.txt`.
   `site/demo.js`, `docs/assets/banner.txt` and the two pictures of the banner are written by `just banner` from the output of the binary on `tests/fixtures/banner`, never by hand.
+  `docs/assets/overlay.txt`, the terminal under "Your own tool on top", is written by it too, from the overlay of `tests/fixtures/overlay-demo`; that needs `just` and `justz`.
   `scripts/banner/` draws the pictures; it is a Go module of its own, so that the binary of `rigz` depends on no font library.
 - `docs/overlays.md`: how a personal, a company or a public repository builds on `rigz` as an overlay, and what belongs where.
 - `docs/design.md`: the design, with "State of the implementation" for what differs from it.

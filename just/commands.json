@@ -8,7 +8,7 @@
       "commands": {
         "banner": {
           "desc": "Write the README banner and the demo of the website again, from the output of the binary",
-          "detail": "It writes `docs/assets/banner.txt` and `site/demo.js` with `scripts/banner-demo.sh`: what `rigz doctor` prints, before and after a repair, on the modules of `tests/fixtures/banner`, in a temporary home folder. Then `scripts/banner` draws `banner.svg` and `banner-narrow.svg` from that text, with the Meslo files that tool-omz pins (`rigz pkg fetch` downloads them once).\n\nRun it after a change of what `rigz doctor` prints, or of the art. Never edit these files by hand: `tests/shell/test-banner.sh` fails on output that the binary does not print.",
+          "detail": "It writes `docs/assets/banner.txt` and `site/demo.js` with `scripts/banner-demo.sh`: what `rigz doctor` prints, before and after a repair, on the modules of `tests/fixtures/banner`, in a temporary home folder. Then `scripts/banner` draws `banner.svg` and `banner-narrow.svg` from that text, with the Meslo files that tool-omz pins (`rigz pkg fetch` downloads them once).\n\nIt also writes `docs/assets/overlay.txt`.\nRun it after a change of what `rigz doctor` prints, or of the art. Never edit these files by hand: `tests/shell/test-banner.sh` fails on output that the binary does not print.",
           "tags": [
             "needs-network",
             "writes-files"

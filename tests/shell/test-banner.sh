@@ -57,6 +57,40 @@ for svg in banner.svg banner-narrow.svg; do
     fi
 done
 
+# 4. The terminal of an overlay with a command name is the output of the binary, just and justz.
+overlay="$ROOT/docs/assets/overlay.txt"
+if command -v just >/dev/null 2>&1 && command -v justz >/dev/null 2>&1; then
+    if RIGZ_ROOT="$ROOT" bash "$ROOT/scripts/banner-demo.sh" -o > "$tmp/overlay.txt" 2> "$tmp/err.txt" \
+        && diff -u "$overlay" "$tmp/overlay.txt" > "$tmp/diff.txt"; then
+        ok "4. docs/assets/overlay.txt is what the command name of the overlay fixture prints"
+    else
+        bad "4. docs/assets/overlay.txt differs from the output: write it again (just banner)" "$(cat "$tmp/diff.txt" "$tmp/err.txt" 2>/dev/null)"
+    fi
+else
+    printf "  ⏭ 4. the output of the overlay fixture (skipped, needs just and justz)\n"
+fi
+
+# 4c. The fixture is an overlay that the check of rigz passes, so the page shows nothing that an author could not write.
+if out="$(
+    # shellcheck source=tests/shell/rigz-bin.sh
+    source "$ROOT/tests/shell/rigz-bin.sh"
+    rigz_test_bin "$tmp/check"
+    "$RIGZ" module check "$ROOT/tests/fixtures/overlay-demo" 2>&1
+)"; then
+    ok "4c. rigz module check passes the overlay fixture"
+else
+    bad "4c. rigz module check fails on tests/fixtures/overlay-demo" "$out"
+fi
+
+# 4b. The README shows that transcript without the rows of the core, and changes no other line.
+awk '/^  Core$/ { skip = 1 } /^  From overlays/ { skip = 0 } !skip' "$overlay" > "$tmp/short.txt"
+awk '/^<!-- overlay-demo/ { want = 1; next } want && /^```text$/ { on = 1; next } on && /^```$/ { exit } on' "$ROOT/README.md" > "$tmp/readme.txt"
+if [[ -s "$tmp/readme.txt" ]] && diff -u "$tmp/short.txt" "$tmp/readme.txt" > "$tmp/diff.txt"; then
+    ok "4b. the README shows docs/assets/overlay.txt, without the rows of the core"
+else
+    bad "4b. the block of the README under overlay-demo differs from docs/assets/overlay.txt" "$(cat "$tmp/diff.txt" 2>/dev/null)"
+fi
+
 printf "\n"
 if [[ "$failed" -gt 0 ]]; then
     printf "FAILED: %d of %d assertions\n" "$failed" "$((passed + failed))"
