@@ -9,6 +9,7 @@ When this file and `rigz module check` disagree, the check is right.
 - [The manifest](#the-manifest)
 - [A command](#a-command)
 - [Hooks](#hooks)
+- [Code for the shell](#code-for-the-shell)
 - [Settings and secrets](#settings-and-secrets)
 - [Tests](#tests)
 - [A command name](#a-command-name)
@@ -130,6 +131,34 @@ hook_run "the gateway has a host" "the gateway has no host" "rigz acme status" \
 - Each hook is a line in what `rigz overlay add` shows the person, and a new hook needs a new approval.
   Add one when the module has a state to bring about, not for a command that the person could run.
 
+## Code for the shell
+
+Aliases, functions, completions and the start lines of a tool are the file `shell/init.zsh` of a module.
+No key of the manifest names it, and a module can be this file and a manifest with an `id` alone.
+
+```zsh
+# What the overlay adds to an interactive zsh. Quick, and safe to run twice.
+alias gw='rigz acme status'
+acme-cd() { cd "${ACME_HOME:-$HOME/work/acme}" }
+if (( $+commands[acme-client] )); then
+    eval "$(acme-client completion zsh)"
+fi
+```
+
+- `rigz` gives the file to every new shell of the person, through its one block in `~/.zshrc`.
+  The overlay never writes a startup file, and holds no path of the repository in one.
+- It runs at the start of every shell: no network, no prompt, no output, and nothing slow.
+  Guard a line that needs a program with `(( $+commands[<program>] ))`, so that a machine without it starts clean.
+  `rigz shell init zsh --time` prints how long each module takes.
+- `rigz module check` fails on a file that zsh cannot parse.
+  On a machine, such a file is left out with one comment line, and the shell still starts; `RIGZ_SHELL_SKIP=<id>` leaves a module out by hand.
+- No check reads the names.
+  An alias or a function with the name of a program hides that program in every shell: look first (`command -v <name>`), and start a name that could meet another with the prefix of the overlay.
+- "Code for every new shell" is a line of what the person approves, and shell code that is new needs a new approval.
+- It is for zsh.
+  Keep it in a module of its own (`acme-shell`), so that a person can disable the habits of the overlay and keep its commands.
+- A test reads the result as a shell does: `init=$(rigz shell init zsh)`, then `zsh -c "$init; alias gw"`.
+
 ## Settings and secrets
 
 There is no settings key.
@@ -177,7 +206,24 @@ A test is `modules/<id>/tests/test-<topic>.sh`, or `test-<topic>.<os>.sh` for on
 - `HOME`, the configuration, the state and the cache are temporary and are removed after the test.
   Nothing is registered on the machine, and no approval is asked: the tests are code of the folder and run as the person who starts them.
 
+- ShellCheck reads the tests too, and every finding fails the check.
+
 - A test gets what a script gets (`RIGZ_LIB`, `RIGZ_MODULE_DIR`), so it can also source the functions in `lib/` of the module and test them alone.
+
+- A hook is tested through the command that calls it.
+  `rigz doctor <module id>` runs the `check` hook, and `rigz doctor -j <module id>` gives its status and message as JSON.
+  `rigz setup <module id>` runs `install` and `configure` of that module alone; run it twice in the test, and prove that the second run reports `ok` and installs nothing.
+  `rigz setup -n <module id>` proves the promise of `dryRun`.
+  Put a stand-in for each program that the hook calls first on the `PATH`, and let it record its arguments:
+
+  ```bash
+  stubs="$HOME/stubs"; mkdir -p "$stubs"
+  printf '#!/usr/bin/env bash\necho "$*" >> "%s/calls"\n' "$stubs" > "$stubs/acme-pkg"
+  chmod +x "$stubs/acme-pkg"
+  export PATH="$stubs:$PATH"
+  rigz setup acme-gateway
+  [[ "$(cat "$stubs/calls")" == 'install client' ]]
+  ```
 
 - Only the folders are temporary.
   A test that calls `rigz setup`, `brew` or a program of the company changes the real machine: use stand-ins for those, and reach no network and no password manager.

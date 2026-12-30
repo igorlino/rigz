@@ -24,6 +24,8 @@ An overlay changes a list with a file of the same name in `data/` of one of its 
 | External skills | `ai-skills` | `external-skills.json` | `name` | `rigz ai skills -l` |
 
 `<system>` is `macos` or `linux`.
+`rigz apps bundle -p` prints the path of the Brewfile that `brew` reads; read that file for the lines.
+`rigz module list -j` names the lists of each owner in `lists`; the desktop apps are not there, and the file works all the same.
 An owner that `rigz module list -j` does not show as enabled on this machine has no list here; say so, and do not write the file for it.
 
 ## The file
@@ -47,12 +49,16 @@ A data module needs no script:
   Those that the scripts read must be there: `id`, `category` and `description` for an extension, `repo` for a skill.
   An app has `key`, `source`, `package`, `bundle`, `category` and `description`; `rigz apps list -j` shows the values that an app of the same source has.
   Do not invent a field, and after the change look for your entry in the output of the list command.
+  A `category` is one that the list command already shows; a new word is a fault of some lists.
 - A key is one name of letters, digits and `@ . _ + -`.
 - For the apps the file is `{"apps": [...], "skip": [...]}`.
 - For the MCP bundles `entries` is an object, with the name of each bundle as its member.
 - A Brewfile of an overlay holds plain lines only, such as `brew "name"` or `cask "name"`.
   A Brewfile is code, so one line with anything else leaves the whole file out.
 - Only a module of `rigz` owns a list: `lists` in your manifest is a fault.
+- A skill or an MCP server that the overlay brings to agents is an entry of these lists, and lives in a repository or a package of its own.
+  `rigz` does not read a folder `skills/` inside a module of an overlay.
+  A skill of a private repository needs that the person can read the repository; say so in the `README.md` of the overlay.
 - Without the owner in `uses`, `rigz` does not read the file; `rigz module check` says so.
 
 ## Before an entry
@@ -73,10 +79,14 @@ A data module needs no script:
 - `rigz module check <overlay folder>` must end with `0`.
 - Run the list command and read its first lines: a file with a fault is left out as a whole, with one line that says why, and the list of `rigz` is used.
   A list that looks unchanged after your change means that line is there.
+- Before the overlay is registered, the list command does not read your file.
+  A test does: under `rigz module test` the overlay is in use, so a test of the data module calls the list command and looks for the entry.
+  That is the proof of a data module, and it changes nothing on the machine.
 - Of two overlays that bring the same key, the first one that was registered keeps it, and `rigz` says so.
 - A list that the overlay did not change before needs a new approval of the person (`rigz overlay update <name>`); with `--dev` it does not.
 - The lists only say what is wanted.
-  `rigz setup`, `rigz update` or the install flag of the owner installs it, and each of them changes the machine: name the command, and let the person decide.
+  `rigz setup`, `rigz update` or the install of the owner installs it: `rigz apps install`, `rigz apps bundle -i`, `rigz tool vscode -i`, `rigz tool chrome -i`, `rigz ai mcp -i`, `rigz ai skills -i`.
+  Each of them changes the machine: name the command, and let the person decide.
 
 ## When an entry leaves
 

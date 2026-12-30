@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   A fault names the file and the line; `# idiom-ok: <rule>` at the end of a line allows one justified case.
 - A second skill, `rigz-overlay-authoring`, for a coding agent that writes or changes an overlay: where a change belongs, the manifest, the lists, a command name, a move from an old workstation repository, and a release.
   It is optional: `rigz ai skills -i -s rigz-overlay-authoring` installs it.
+  It also covers the shell code of a module, the test of a hook with stand-ins, and what to do with a secret that an old repository holds in plain text.
 - A dev container Feature (`features/src/rigz`): it installs `rigz` and sets up the shell, `git`, Node.js, the agent CLIs and the skills for the user of the container, without `sudo`.
   It is not in a registry yet.
 - `rigz bootstrap` takes modules or groups, and limits `rigz setup` to them.

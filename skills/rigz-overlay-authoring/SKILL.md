@@ -6,16 +6,18 @@ description: >
   change belongs in `rigz`, in an overlay or in the local file of one machine; laying out the
   repository; a module with a command, a hook or an extension point; adding, replacing or leaving
   out entries of a curated list (apps, Brewfile lines, VS Code and Chrome extensions, MCP bundles,
-  external skills); a command name of its own such as `acme`; moving an old workstation repository
-  into an overlay; and giving an overlay to others. Do not use for running or troubleshooting
-  `rigz` commands (use `rigz-cli`), for the style of a justfile (use `justfile-authoring`), or for
-  a change to `rigz` itself.
+  external skills); aliases and functions for the shell; a command name of its own such as `acme`;
+  moving an old workstation repository into an overlay; a fault that `rigz module check` or
+  `rigz module test` names; and giving an overlay to others. Do not use for running or
+  troubleshooting `rigz` commands, or for an overlay that somebody else wrote and that is left out
+  or "changed since approval" (use `rigz-cli`), for the style of a justfile (use
+  `justfile-authoring`), or for a change to `rigz` itself.
 compatibility: Needs `rigz` on PATH; `just` and `justz` 0.14.0 or newer for the justfile of the overlay.
 metadata:
   author: rigz
   domain: workstation
   scope: optional
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Overlay authoring for `rigz`
@@ -38,6 +40,8 @@ These three change nothing on the machine; `rigz` only renews its own generated 
 | Of use to somebody without your accounts and hosts | `rigz` itself, as a change there. Not this skill |
 | Names a host, an account, a team or a product of one company | The overlay of that company, whole |
 | The apps, extensions and commands of one person | A personal overlay, private |
+| Aliases, functions and completions for the shell | `shell/init.zsh` of a module, [references/modules.md](references/modules.md#code-for-the-shell). Never a line in `~/.zshrc` |
+| A skill or an MCP server for the agents of a team | An entry of a list, [references/lists.md](references/lists.md#the-file) |
 | A variant of what `rigz` does: another launch route, registry or git host | An extension point that the overlay owns, [references/modules.md](references/modules.md#extension-points) |
 | A module that some people must not read | A second overlay. An overlay has no private part |
 
@@ -74,6 +78,7 @@ When no point fits, say so and name the case; do not copy the script into the ov
      modules/
        acme-lists/         data only
        acme-gateway/       a command, a hook, a test
+       acme-shell/         shell/init.zsh: aliases and functions
    ```
 
    Copy [assets/justfile](assets/justfile) and [assets/config/commands.json](assets/config/commands.json) as they are.
@@ -84,7 +89,7 @@ When no point fits, say so and name the case; do not copy the script into the ov
    Lists that belong together can share one data module.
    Write only the modules that the request needs: when a wanted entry is in the list of `rigz` already, or a key to leave out is not there, no data module is the right result, with the reason in the report.
    For a list, read [references/lists.md](references/lists.md) before the first entry.
-   For a command, a hook, a setting or a test, read [references/modules.md](references/modules.md).
+   For a command, a hook, shell code, a setting or a test, read [references/modules.md](references/modules.md).
 
 5. **Check.**
    `rigz module check <overlay folder>` reads the manifests, the data and the scripts of every module, and runs none; the `lint` recipe does the same, one module at a time.
@@ -120,6 +125,10 @@ It does not find these.
 - **A script rule that is met in the letter only.**
   The check reads one line at a time, so a startup file in a variable, or `sudo` in a string that is run later, passes.
   The rules stand all the same: [references/modules.md](references/modules.md#a-command).
+- **An alias or a function that hides a program.**
+  No check reads the names in `shell/init.zsh`, and the code runs in every new shell of every person who approved the overlay.
+- **A hook that was never run twice.**
+  `rigz doctor --fix` and a second `rigz setup` run `install` again; prove in a test that the second run changes nothing.
 - **A secret in a private repository.**
   Private is not a vault.
   Keep a reference (`op://vault/item/field`) and read the value when the command runs; never pass it as an argument.
@@ -144,5 +153,5 @@ It does not find these.
 | File | Read it when |
 | --- | --- |
 | [references/lists.md](references/lists.md) | Adding, replacing or leaving out an entry of a curated list, or asked why something is still installed or disabled |
-| [references/modules.md](references/modules.md) | Writing a manifest, a command script, a hook, a setting, a test, an extension point, or a command name |
+| [references/modules.md](references/modules.md) | Writing a manifest, a command script, a hook, shell code, a setting, a test, an extension point, or a command name |
 | [references/sharing.md](references/sharing.md) | Choosing the kind of repository, moving an old workstation repository into an overlay, releasing an overlay, or using more than one |

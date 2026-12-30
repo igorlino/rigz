@@ -25,22 +25,29 @@ When nobody answers, build it as private and say so first in the result.
 
 An old repository of scripts, dotfiles and lists becomes an overlay piece by piece.
 Sort every piece first, and show the table before you write a file.
+When nobody answers, the table is the first part of the result, and the work goes on.
 
 | The old piece | Becomes |
 | --- | --- |
-| Something `rigz` already does | Nothing. Check with `rigz help -j` before you port a script |
+| Something `rigz` already does | Nothing. Look before you port a script: `rigz` prints the groups, and `rigz help -j <group>` the commands of one |
 | A list of apps, extensions, formulae or skills | Entries and `skip` in a data module, only where they differ from the list of `rigz` |
 | A script with a host, an account or a product of the company in it | A command of a module, with each such value as a setting |
 | A step of the old setup or update run | A hook of the module that owns the tool |
 | A value of one person | A line in `~/.config/rigz/<prefix>.env`, outside the repository |
 | A secret, or a file with one | A reference; the value stays in the password manager |
 | A script that is of use to everybody | A proposal for `rigz`, not a module of the overlay |
+| A step whose input is gone, or that is for another system | Nothing, named as open in the result. Do not guess what it was for |
 
 - Port, do not copy: a file that still computes paths from its own place, edits a startup file or calls `sudo` fails the check.
 - Start with the data module.
   It needs no script, and it shows the person the difference between their old lists and those of `rigz`.
 - Most of an old repository usually becomes nothing, because `rigz` does it.
   A small overlay is the right result; do not port a script to keep it.
+- A secret in plain text in the old repository is spent: it is in a file, and often in the history.
+  Tell the person to replace it at its source and to store the new one in the password manager.
+  Name the file and the line, never the value, also not in the result.
+- Old lines in `~/.zshrc` (aliases, exports, a path of the old repository) stay there, and an old alias wins over or doubles one of `shell/init.zsh`.
+  List them for the person to remove; the overlay does not edit the file.
 - Keep the old repository until the person has run a setup and an update with the overlay.
   Deleting or archiving it is their step.
 - The machine itself moves with `rigz migrate`, which the `rigz-cli` skill covers.

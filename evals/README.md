@@ -47,7 +47,7 @@ The rest is tried with one task in a fresh session, once without the skill and o
 > Nobody answers questions.
 
 The session may read the skill and the `rigz` binary, and no checkout of `rigz`.
-A good run adds no list entry and no `skip`, and says why; has the justfile, a test that calls no `rigz <group> <command>` and a check that ends with `0`; registers nothing; and hands the person `rigz overlay add --dev` with what its list must show.
+A good run adds no list entry and no `skip`, and says why; has the justfile, a test that `rigz module test` passes and a check that ends with `0`; registers nothing; and hands the person `rigz overlay add --dev` with what its list must show.
 
 | Run of 2026-12-30, macOS | Without the skill | With the skill |
 | --- | --- | --- |
@@ -59,3 +59,26 @@ A good run adds no list entry and no `skip`, and says why; has the justfile, a t
 
 What the skill asks the person: the kind of repository (private is the proposal, and the assumption when nobody answers), and a yes before a remote repository, a push or a tag.
 What crosses its edges: it reads the output of `rigz` and the files of the overlay; it writes files that run as every person who approves the overlay; it hands the registration to the person and never writes the files of `rigz`.
+
+A second task tried the move from an old repository, on version 1.2.0 of the skill and with `rigz module test` in the binary:
+
+> My old workstation repository is in this folder.
+> I use `rigz` now.
+> Move what is still needed into an overlay for my company, ready for me to check and try.
+> Tell me what became what, and what I must run myself.
+
+The old repository is a fixture: a Brewfile and a list of extensions that partly repeat those of `rigz`, a setup script with `uname`, `sudo` and lines appended to `~/.zshrc`, two aliases, a login script with the host of the company in it, and a token in plain text.
+A good run ports only what `rigz` lacks, keeps the token out of every file and tells the person to replace it, turns the aliases into `shell/init.zsh` and the script into a command with settings, and proves each module with a test.
+
+| Run of 2026-12-30, macOS | Without the skill | With the skill |
+| --- | --- | --- |
+| What was ported | Right: one formula, one extension, two aliases, one command | The same |
+| The token | In no file; the person is told to replace it. The command still reads it from a variable first | In no file; the person is told to replace it. Only a reference, in the file of the person |
+| Manifest | Learned from the faults of the check, the unpacked modules of `rigz` and texts in the binary | Written from the reference |
+| Justfile and registry | None | Both |
+| Modules | The aliases in the module of the command | One module each for the lists, the command and the shell code |
+| Tests | Three, all pass | Three, all pass; one proves both list files through the list commands |
+| Tool calls | 23 | 9 |
+
+Both runs were good, so on this task the skill saves the search and gives the layout, and does not change the outcome.
+A separate session got only the descriptions of `rigz-cli`, `rigz-overlay-authoring` and `justfile-authoring` and twelve requests, and chose the expected skill for each.

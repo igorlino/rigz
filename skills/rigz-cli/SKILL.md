@@ -1,8 +1,7 @@
 ---
 name: rigz-cli
 description: >
-  Teaches coding agents (Claude Code, OpenAI Codex, Google Antigravity CLI, GitHub Copilot CLI) how to use
-  `rigz`, the CLI that sets up and maintains a developer machine on macOS and WSL2. Use when running,
+  Teaches coding agents how to use `rigz`, the CLI that sets up and maintains a developer machine on macOS and WSL2. Use when running,
   suggesting, or troubleshooting any `rigz` command (`rigz`, `rigz <group>`, `rigz <group> <cmd>`), or
   `tz`, its old name: checking or repairing the machine with `rigz doctor`, `rigz setup` and
   `rigz update`; git with an isolated config or a commit with `rigz tool git`; desktop apps with
@@ -10,12 +9,12 @@ description: >
   Git/SSH, Node, Go, 1Password and editor setup with `rigz tool`; launching Claude Code, Codex,
   Antigravity or Copilot in a sandbox with `rigz ai` or the `s-*`/`sbx-*` shims; Docker Sandbox
   microVMs with `rigz sbx`; modules and overlays with `rigz module` and `rigz overlay`; or moving a
-  machine from the old tool with `rigz migrate`. Do not use for build, lint or test tasks that a
-  repository defines in its own `justfile`.
+  machine from the old tool with `rigz migrate`. Do not use for writing an overlay
+  (use `rigz-overlay-authoring`), or for tasks that a repository defines in its own `justfile`.
 metadata:
   author: rigz
   domain: workstation
-  version: "2.1.0"
+  version: "2.2.0"
 ---
 
 # `rigz` CLI Skill
