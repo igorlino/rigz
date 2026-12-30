@@ -24,7 +24,7 @@ A new Mac or a new Linux (a server, a container, WSL2) without Homebrew starts w
 Check the file before you run it:
 
 ```sh
-v=0.1.2
+v=0.1.3
 curl -fsSLO "https://github.com/igorlino/rigz/releases/download/v$v/bootstrap.sh"
 curl -fsSLO "https://github.com/igorlino/rigz/releases/download/v$v/rigz-$v-checksums.txt"
 shasum -a 256 -c --ignore-missing "rigz-$v-checksums.txt"   # on Linux: sha256sum -c --ignore-missing
