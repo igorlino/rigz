@@ -169,6 +169,22 @@ jobs:
           GOARCH: amd64
           CGO_ENABLED: "0"
         run: go build -o rigz ./cmd/rigz
+      # The script of a new Windows, in the PowerShell 5.1 that such a machine has: it parses, and
+      # its plan runs to the end. The plan changes nothing; the runner is elevated, so it reads
+      # the state of the features too.
+      - name: The PowerShell bootstrap parses, and its plan runs
+        shell: powershell
+        run: |
+          $file = Join-Path $env:GITHUB_WORKSPACE 'bootstrap\bootstrap.ps1'
+          $faults = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile($file, [ref]$null, [ref]$faults)
+          if ($faults) { $faults | ForEach-Object { Write-Host "$_" }; exit 1 }
+          $before = Test-Path (Join-Path $env:USERPROFILE '.wslconfig')
+          $out = & $file -Plan *>&1 | Out-String
+          Write-Host $out
+          if ($out -notmatch 'Steps left for you' -or $out -notmatch 'bash bootstrap\.sh') { Write-Host 'The plan did not reach its last step.'; exit 1 }
+          if ((Test-Path (Join-Path $env:USERPROFILE '.wslconfig')) -ne $before) { Write-Host 'The plan wrote .wslconfig.'; exit 1 }
+          try { & $file -Plan -Distro 'x;y' *>&1 | Out-Null; Write-Host 'A bad -Distro was accepted.'; exit 1 } catch { Write-Host "refused: $_" }
       - name: Install the distribution
         shell: pwsh
         run: |

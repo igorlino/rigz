@@ -758,7 +758,7 @@ win_bootstrap() {
     local src="$RIGZ_ROOT/bootstrap/bootstrap.ps1" wh stage win_path
     [[ -f "$src" ]] || { echo "❌ Missing $src" >&2; return 1; }
     wh="$(resolve_win_home)" || { echo "❌ Windows user profile not detected (run inside WSL2)." >&2; return 1; }
-    stage="$wh/AppData/Local/Temp/wtoolz-bootstrap.ps1"
+    stage="$wh/AppData/Local/Temp/rigz-bootstrap.ps1"
     cp "$src" "$stage"
     win_path="$(wslpath -w "$stage")"
     echo "==> Staged Windows bootstrap at $win_path"

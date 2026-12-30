@@ -32,6 +32,9 @@ shasum -a 256 -c --ignore-missing "rigz-$v-checksums.txt"   # on Linux: sha256su
 /bin/bash bootstrap.sh
 ```
 
+A new Windows starts with `bootstrap.ps1` of a release, in an elevated PowerShell: it enables WSL2, installs Ubuntu, and ends with the lines above for the inside of Ubuntu.
+`bootstrap.ps1 -Plan` prints what it would do and changes nothing.
+
 A dev container gets `rigz` from the Feature `ghcr.io/igorlino/rigz/rigz`; its options are in [`features/src/rigz`](features/src/rigz/README.md).
 
 Each release has build provenance: `gh attestation verify <file> --repo igorlino/rigz`.

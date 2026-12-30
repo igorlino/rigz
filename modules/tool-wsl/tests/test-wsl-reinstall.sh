@@ -108,8 +108,8 @@ chmod +x "$stub/gsudo.exe"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$stub/powershell.exe"
 chmod +x "$stub/powershell.exe"
 wout="$(GSUDO_BIN="$stub/gsudo.exe" PATH="$stub:$PATH" bash "$ROOT/modules/tool-wsl/wsl.sh" -W 2>&1 || true)"
-if grep -q 'gsudo.exe powershell.exe -NoProfile -ExecutionPolicy Bypass -File' "$WSL_STUB_LOG" && [[ -f "$WIN_USER_HOME/AppData/Local/Temp/wtoolz-bootstrap.ps1" && "$wout" == *"Staged Windows bootstrap"* ]] \
-    && cmp -s "$ROOT/bootstrap/bootstrap.ps1" "$WIN_USER_HOME/AppData/Local/Temp/wtoolz-bootstrap.ps1"; then
+if grep -q 'gsudo.exe powershell.exe -NoProfile -ExecutionPolicy Bypass -File' "$WSL_STUB_LOG" && [[ -f "$WIN_USER_HOME/AppData/Local/Temp/rigz-bootstrap.ps1" && "$wout" == *"Staged Windows bootstrap"* ]] \
+    && cmp -s "$ROOT/bootstrap/bootstrap.ps1" "$WIN_USER_HOME/AppData/Local/Temp/rigz-bootstrap.ps1"; then
     ok "7. -W stages bootstrap/bootstrap.ps1 on the Windows host"
 else bad "7. win-bootstrap" "$wout"; fi
 
@@ -253,6 +253,22 @@ if grep -q 'Enable-WindowsOptionalFeature' "$ROOT/bootstrap/bootstrap.ps1" && gr
     && ! grep -q "Distro = 'Ubuntu-24.04'" "$ROOT/bootstrap/bootstrap.ps1" && ! grep -q 'then: rigz tool wsl -b' "$ROOT/bootstrap/bootstrap.ps1"; then
     ok "9. bootstrap.ps1 enables WSL features and lists the manual 1Password/Docker steps"
 else bad "9. bootstrap.ps1 content" ""; fi
+
+# 9b. Its last steps are those of rigz: the bootstrap of a release inside Ubuntu, after a check of
+# its sha256, and no step of the old tool (a clone of a repository, a recipe of just).
+ps1="$(cat "$ROOT/bootstrap/bootstrap.ps1")"
+if [[ "$ps1" == *'releases/download/v$v/bootstrap.sh'* && "$ps1" == *'sha256sum -c --ignore-missing "rigz-$v-checksums.txt"'* && "$ps1" == *'bash bootstrap.sh'* \
+    && "$ps1" == *'rigz doctor'* && "$ps1" == *'rigz apps install'* && "$ps1" == *'[switch]$Plan'* \
+    && "$ps1" != *wtoolz* && "$ps1" != *'git clone'* && "$ps1" != *'just setup'* && "$ps1" != *'modules/'*'.sh -b'* ]]; then
+    ok "9b. bootstrap.ps1 ends with the bootstrap of a release of rigz, and names no step of the old tool"
+else bad "9b. bootstrap.ps1 steps" "$(grep -n -i 'wtoolz\|git clone\|just setup' "$ROOT/bootstrap/bootstrap.ps1" | head -n 5)"; fi
+
+# 9c. Each option of rigz that the steps name is one that the command has.
+missing=""
+grep -q -- '-R, --restore' "$ROOT/modules/tool-wsl/wsl.sh" && grep -q -- '-B, --backup' "$ROOT/modules/tool-wsl/wsl.sh" && grep -q -- '-w, --wslconfig' "$ROOT/modules/tool-wsl/wsl.sh" || missing+=" tool-wsl"
+grep -q -- '-a, --apply' "$ROOT/modules/tool-docker/docker.sh" || missing+=" tool-docker"
+grep -q -- '-n|--dry-run' "$ROOT/bootstrap/bootstrap.sh" && grep -q -- '-o|--overlay' "$ROOT/bootstrap/bootstrap.sh" || missing+=" bootstrap.sh"
+if [[ -z "$missing" ]]; then ok "9c. the options that bootstrap.ps1 names exist"; else bad "9c. an option that bootstrap.ps1 names is gone" "$missing"; fi
 
 printf "wsl-reinstall unit tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

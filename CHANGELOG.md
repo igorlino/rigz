@@ -9,8 +9,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - The dev container Feature is in a registry: `ghcr.io/igorlino/rigz/rigz`, at version 0.2.0.
   `rigz tool devcontainer -s` prints the lines with that address.
+- `bootstrap.ps1` takes `-Plan`: it prints what it would do on a Windows machine, changes nothing, and needs no elevation.
 - A workflow for the CI of an overlay on GitHub Actions (`templates/overlay/ci/check.yml`, and in the assets of the `rigz-overlay-authoring` skill).
   It installs one release of `rigz` after a check of its build attestation and its `sha256`, installs what the lints need, and runs `rigz module check` and `rigz module test` on Ubuntu and macOS, with no secret.
+
+### Changed
+
+- `bootstrap.ps1` is the script of `rigz` now, not of the old tool.
+  Its last steps run the bootstrap of a release inside Ubuntu, after a check of its `sha256`; they no longer name a clone of a repository or a recipe.
+  It installs `gsudo` and Windows Terminal only; 1Password, Docker Desktop and VS Code come from the catalog, with `rigz apps install`.
+  `-Distro`, `-Apps` and `-NetworkingMode` take plain names only.
 
 ## 0.1.2 - 2026-12-30
 

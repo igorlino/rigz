@@ -973,7 +973,6 @@ Not built:
 - The `rigz` binary in the sandbox image, and an entry of the skill in a plugin marketplace.
 - `rigz fmt`, and `docs/lessons.md`: the lessons are in `lib/lint/lessons.json`.
 - The picks of one person still in the lists of `rigz`: they leave for a personal overlay, and the lists become a neutral base.
-- A first run on WSL2 from nothing: `bootstrap.sh` runs on Linux too, and `bootstrap.ps1` still names the steps of the old tool.
 
 Proven on one real machine: `rigz migrate`, `rigz setup` and `rigz doctor` ran on a Mac that had the old tool.
 That Mac runs `rigz` now; what it has beyond the base is in a personal overlay, and the old name is a command name of `rigz`.
@@ -1011,6 +1010,10 @@ Planned next, in this order:
    An author takes the justfile for the work on an overlay from `templates/overlay/justfile`; it is not on the `PATH`.
    Nothing of it is open.
 3. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
+   The scripts are ready: `bootstrap.ps1` prepares Windows and ends with the lines that run `bootstrap.sh` of a release inside the distribution, after a check of its `sha256`.
+   It installs only the two Windows programs that these steps need, `gsudo` and Windows Terminal; every other Windows app comes from the catalog (`rigz apps install`).
+   With `-Plan` it changes nothing, and the `wsl2` job of CI runs that plan in the PowerShell 5.1 of a Windows runner.
+   What no runner proves is the real run: the restart, the sign-in that finishes the distribution, and the steps that need a person.
    What that machine has beyond the base goes in an overlay too: the same one when the machines belong to one person, with a file for each system.
 4. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
    It waits for a person who uses it, because CI cannot test a desktop.
