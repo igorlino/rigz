@@ -3,7 +3,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: [site/**, llms.txt, .github/workflows/pages.yml]
+    paths: [site/**, llms.txt, docs/assets/overlay.txt, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -30,6 +30,7 @@ jobs:
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       # Agents look for llms.txt next to the front page of a site: serve the one of the repository.
       - run: cp llms.txt site/llms.txt
+      - run: cp docs/assets/overlay.txt site/overlay.txt
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site

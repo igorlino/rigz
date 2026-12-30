@@ -1,0 +1,48 @@
+$ kit
+
+  kit (rigz)  — rigz with the overlay kit. Its setup, update and doctor work on the whole machine.
+
+  Core
+    bootstrap           # Prepare a new Mac or a new Linux for rigz: what Homebrew needs, Homebrew on PATH, bash 5 and the CLI prerequisites, then setup
+    doctor              # Check the machine: run the check of every module, and with --fix repair what a failed check names
+    help                # Show the commands, a group or one command with its examples
+    migrate             # Move a machine from the old tool (tz) to rigz
+    module              # List, enable, disable or remove a module
+    overlay             # Add, list, update or remove an overlay: modules that are not part of rigz
+    pkg                 # Fetch a pinned download, or list the pinned downloads
+    setup               # Set up the machine: run the install hook, then the configure hook, of every module
+    shell               # Print what the startup file of zsh or bash evaluates
+    update              # Update the machine: run the update hook of every module
+
+  From overlays  (run without args to see sub-commands)
+    net                 # Network of the team
+
+  Commands  (run without args to see sub-commands)
+    ai                  # AI Coding Agents & Token Optimizations
+    apps                # Desktop Applications & Brewfile
+    sbx                 # Docker Sandboxes (MicroVM Isolation)
+    sec                 # Security & Fleet Auditing
+    tool                # Developer Tooling & Runtimes
+
+  Run justz help --expanded for the full command reference.
+
+$ kith status
+
+  kit net status
+  ──────────────────────────────────────────────────────────────────────────────────────
+  Show the state of the gateway
+  Tags: read-only
+
+  Examples
+
+    The state of the gateway, for a tool
+    $ kit net status -j
+
+  Options
+    -h, --help  Show help message
+    -j, --json  Print JSON
+
+$ kit status
+gateway: up
+$ kit --which git
+tool git

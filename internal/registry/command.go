@@ -15,7 +15,7 @@ var commandName = regexp.MustCompile(`^[a-z][a-z0-9-]{1,23}$`)
 var reservedCommands = []string{"rigz", "just", "justz", "jz"}
 
 // HelpSuffix is what justz adds to a command name for the second name that
-// shows the help of one command, as in "acmeh".
+// shows the help of one command, as in "kith".
 const HelpSuffix = "h"
 
 // ValidCommandName says what is wrong with the command name of an overlay.

@@ -72,6 +72,73 @@ Then follow [docs/getting-started.md](docs/getting-started.md).
 
 `rigz` lists the commands of your machine, and `rigz <group>` the flags of each.
 
+## Your own tool on top
+
+`rigz` has many commands, and a person in your team needs few of them.
+An overlay is a repository of your own that `rigz` loads beside its modules, with no fork.
+It can ask for a command name, and then your team types `kit`: `rigz` is the engine below it, and nobody has to learn it.
+
+You write a manifest and one script for each command.
+`rigz` and [`justz`](https://github.com/igorlino/justz) give the rest:
+
+- **A command that explains itself.**
+  `kit` shows your groups before those of `rigz`, `kith status` one command with its examples, and the Tab key completes groups, commands and flags.
+  A bare name finds its group (`kit git` is `rigz tool git`), and a wrong name gets the nearest one.
+  All of it comes from the manifest, from every folder.
+- **Check, set up, update.**
+  The hooks of your module run in `kit doctor`, `kit setup` and `kit update`, with the rest of the machine.
+- **A new machine in one command.**
+  Once `rigz` is installed, `rigz bootstrap -o <git address>` brings what it needs, your overlay and its name, after one approval.
+- **A repository that is checked.**
+  `rigz module check` lints the manifest and the scripts, `rigz module test` runs your tests in a temporary home folder, and a workflow does both on macOS and Ubuntu.
+- **Trust that each person gives.**
+  `rigz` shows what the overlay brings, pins it to one commit, and asks again only when it brings more.
+
+<!-- overlay-demo: the output of scripts/banner-demo.sh -o, without the rows of the core -->
+```text
+$ kit
+
+  kit (rigz)  — rigz with the overlay kit. Its setup, update and doctor work on the whole machine.
+
+  From overlays  (run without args to see sub-commands)
+    net                 # Network of the team
+
+  Commands  (run without args to see sub-commands)
+    ai                  # AI Coding Agents & Token Optimizations
+    apps                # Desktop Applications & Brewfile
+    sbx                 # Docker Sandboxes (MicroVM Isolation)
+    sec                 # Security & Fleet Auditing
+    tool                # Developer Tooling & Runtimes
+
+  Run justz help --expanded for the full command reference.
+
+$ kith status
+
+  kit net status
+  ──────────────────────────────────────────────────────────────────────────────────────
+  Show the state of the gateway
+  Tags: read-only
+
+  Examples
+
+    The state of the gateway, for a tool
+    $ kit net status -j
+
+  Options
+    -h, --help  Show help message
+    -j, --json  Print JSON
+
+$ kit status
+gateway: up
+$ kit --which git
+tool git
+```
+
+The block leaves out the ten commands of the binary, which the first page lists above your groups.
+
+It works small too: a personal overlay can be one manifest of five lines and a list of apps or editor extensions.
+[docs/overlays.md](docs/overlays.md) says what an overlay gets, what it can change and how to write one.
+
 ## What it does to your machine
 
 - **No script runs as root.**

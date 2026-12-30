@@ -962,16 +962,16 @@ cat > "$sp_code" <<EOF
 #!/usr/bin/env bash
 case "\${1:-}" in
     --list-extensions) cat "$sp_state" ;;
-    --install-extension) [[ "\${2:-}" == "acme.refused" ]] || echo "\${2:-}" >> "$sp_state" ;;
+    --install-extension) [[ "\${2:-}" == "kit.refused" ]] || echo "\${2:-}" >> "$sp_state" ;;
 esac
 EOF
 chmod +x "$sp_code"
 sp_catalog="$sp_dir/catalog.json"
 cat > "$sp_catalog" <<'EOF'
 [
-  {"key": "fine", "id": "acme.fine", "category": "dx", "description": "Installs fine"},
-  {"key": "refused", "id": "acme.refused", "category": "dx", "description": "The CLI exits 0 but does not install it"},
-  {"key": "arm-only", "id": "acme.arm-only", "category": "dx", "description": "Unavailable on linux-arm64", "skip_platforms": ["linux-arm64"]}
+  {"key": "fine", "id": "kit.fine", "category": "dx", "description": "Installs fine"},
+  {"key": "refused", "id": "kit.refused", "category": "dx", "description": "The CLI exits 0 but does not install it"},
+  {"key": "arm-only", "id": "kit.arm-only", "category": "dx", "description": "Unavailable on linux-arm64", "skip_platforms": ["linux-arm64"]}
 ]
 EOF
 sp_env=(VSCODE_BIN="$sp_code" VSCODE_EXT_JSON_PATH="$sp_catalog" VSCODE_SETTINGS_PATH="$sp_dir/settings.json" VSCODE_PLATFORM=linux-arm64)
@@ -979,13 +979,13 @@ sp_rc=0
 sp_out="$(env "${sp_env[@]}" bash "$ROOT/modules/tool-vscode/vscode.sh" -e all 2>&1)" || sp_rc=$?
 sp_list="$(env "${sp_env[@]}" bash "$ROOT/modules/tool-vscode/vscode.sh" -l 2>&1)"
 sp_check="$(env "${sp_env[@]}" bash "$ROOT/modules/tool-vscode/vscode.sh" -c 2>&1 || true)"
-printf '[{"key":"x","id":"acme.x","category":"dx","description":"d","skip_platforms":["beos-x64"]}]\n' > "$sp_dir/bad.json"
+printf '[{"key":"x","id":"kit.x","category":"dx","description":"d","skip_platforms":["beos-x64"]}]\n' > "$sp_dir/bad.json"
 sp_bad_rc=0
 env "${sp_env[@]}" VSCODE_EXT_JSON_PATH="$sp_dir/bad.json" bash "$ROOT/modules/tool-vscode/vscode.sh" -V >/dev/null 2>&1 || sp_bad_rc=$?
 if [[ "$sp_rc" -ne 0 ]] \
-    && [[ "$sp_out" == *"Failed to install acme.refused"* ]] \
-    && [[ "$sp_out" == *"Skipping acme.arm-only"* ]] \
-    && grep -qx 'acme.fine' "$sp_state" && ! grep -q 'arm-only' "$sp_state" \
+    && [[ "$sp_out" == *"Failed to install kit.refused"* ]] \
+    && [[ "$sp_out" == *"Skipping kit.arm-only"* ]] \
+    && grep -qx 'kit.fine' "$sp_state" && ! grep -q 'arm-only' "$sp_state" \
     && [[ "$sp_list" == *"n/a here"* ]] \
     && [[ "$sp_check" == *"Skipped on linux-arm64"* ]] \
     && [[ "$sp_bad_rc" -ne 0 ]]; then

@@ -29,25 +29,25 @@ mkdir -p "$HOME" "$JUSTZ_SHIM_DIR" "$XDG_CONFIG_HOME/rigz"
 mkdir -p "$tmp/bin"
 ln -s "$RIGZ" "$tmp/bin/rigz"
 # justz gives no shim for a name that another folder of PATH has: the machine of a developer has
-# its own tz there.
-PATH="$(tr ':' '\n' <<<"$PATH" | while IFS= read -r d; do [[ -e "$d/tz" || -e "$d/tzh" ]] || printf '%s\n' "$d"; done | paste -sd: -)"
+# its own tz there, and may have a program with the name of the test.
+PATH="$(tr ':' '\n' <<<"$PATH" | while IFS= read -r d; do [[ -e "$d/tz" || -e "$d/tzh" || -e "$d/kit" || -e "$d/kith" ]] || printf '%s\n' "$d"; done | paste -sd: -)"
 export PATH="$JUSTZ_SHIM_DIR:$tmp/bin:$PATH"
 
-mod="$tmp/one/modules/acme-tools"
+mod="$tmp/one/modules/kit-tools"
 mkdir -p "$mod"
-manifest() { jq -n --arg cli "$1" '{id: "acme-tools", groups: {acme: {label: "Tools of the overlay", title: "Tools of the overlay",
+manifest() { jq -n --arg cli "$1" '{id: "kit-tools", groups: {kit: {label: "Tools of the overlay", title: "Tools of the overlay",
     commands: {hello: {desc: "Say hello", args: [{name: "-h, --help", desc: "Show help message"}]}}}}}
     | if $cli == "" then . else .cli = $cli end' > "$mod/module.json"; }
 printf '#!/usr/bin/env bash\necho "hello from the overlay: $*"\n' > "$mod/hello.sh"
 chmod +x "$mod/hello.sh"
-manifest acme
+manifest kit
 jq -n --arg a "$tmp/one" '{schema: 1, overlays: [{name: "one", path: $a, origin: $a, dev: true, approved: {}}]}' \
     > "$XDG_CONFIG_HOME/rigz/overlays.json"
 record="$XDG_STATE_HOME/rigz/names.json"
 
 # 1. The check says that the name is not in place, and writes nothing.
 out="$("$RIGZ" overlay names -c 2>&1)" && rc=0 || rc=$?
-if [[ "$rc" -eq 1 && "$out" == *"acme"*"is not in place (run: rigz overlay names)"* && ! -e "$JUSTZ_SHIM_DIR/acme" ]]; then
+if [[ "$rc" -eq 1 && "$out" == *"kit"*"is not in place (run: rigz overlay names)"* && ! -e "$JUSTZ_SHIM_DIR/kit" ]]; then
     ok "1. the check names a command name that is not in place, and writes nothing"
 else
     bad "1. check before" "rc=$rc $out"
@@ -55,19 +55,19 @@ fi
 
 # 2. rigz writes the files and the shim, with the name in the registry.
 out="$("$RIGZ" overlay names 2>&1)" && rc=0 || rc=$?
-gen="$XDG_STATE_HOME/rigz/names/acme"
-if [[ "$rc" -eq 0 && -x "$JUSTZ_SHIM_DIR/acme" && -x "$JUSTZ_SHIM_DIR/acmeh" && "$(jq -r .cli "$gen/config/commands.json")" == acme \
-    && "$(jq -r .acme "$record")" == one ]] && grep -q 'rigz acme hello' "$gen/just/acme.just" && ! grep -q RIGZ_ROOT "$gen/justfile"; then
+gen="$XDG_STATE_HOME/rigz/names/kit"
+if [[ "$rc" -eq 0 && -x "$JUSTZ_SHIM_DIR/kit" && -x "$JUSTZ_SHIM_DIR/kith" && "$(jq -r .cli "$gen/config/commands.json")" == kit \
+    && "$(jq -r .kit "$record")" == one ]] && grep -q 'rigz kit hello' "$gen/just/kit.just" && ! grep -q RIGZ_ROOT "$gen/justfile"; then
     ok "2. rigz overlay names writes the files and the two shims, and every recipe starts rigz"
 else
     bad "2. names" "rc=$rc $out | $(ls "$JUSTZ_SHIM_DIR" 2>&1)"
 fi
 
 # 3. The name runs a command of the overlay and one of rigz, with the arguments and the exit code.
-out="$(cd "$tmp" && acme acme hello one two 2>&1)" && rc=0 || rc=$?
-core="$(cd "$tmp" && acme overlay list 2>&1)" && core_rc=0 || core_rc=$?
+out="$(cd "$tmp" && kit kit hello one two 2>&1)" && rc=0 || rc=$?
+core="$(cd "$tmp" && kit overlay list 2>&1)" && core_rc=0 || core_rc=$?
 "$RIGZ" nope >/dev/null 2>&1 && want_rc=0 || want_rc=$?
-(cd "$tmp" && acme apps bundle --nope >/dev/null 2>&1) && bad_rc=0 || bad_rc=$?
+(cd "$tmp" && kit apps bundle --nope >/dev/null 2>&1) && bad_rc=0 || bad_rc=$?
 "$RIGZ" apps bundle --nope >/dev/null 2>&1 && same_rc=0 || same_rc=$?
 if [[ "$rc" -eq 0 && "$out" == *"hello from the overlay: one two"* && "$core_rc" -eq 0 && "$core" == *one* && "$bad_rc" -eq "$same_rc" && "$bad_rc" -ne 0 && "$want_rc" -ne 0 ]]; then
     ok "3. the name runs a command of the overlay and one of rigz, with the arguments and the exit code of rigz"
@@ -76,10 +76,10 @@ else
 fi
 
 # 4. Its help is that of justz, under the name.
-out="$(cd "$tmp" && acme help 2>&1)" || true
-one="$(cd "$tmp" && acmeh acme hello 2>&1)" || true
-if [[ "$out" == *"acme (rigz)"*"rigz with the overlay one. Its setup, update and doctor work on the whole machine."*"From overlays"*"acme "*"Tools of the overlay"*"Commands"* \
-    && "$one" == *"acme acme hello"*"Say hello"* ]]; then
+out="$(cd "$tmp" && kit help 2>&1)" || true
+one="$(cd "$tmp" && kith kit hello 2>&1)" || true
+if [[ "$out" == *"kit (rigz)"*"rigz with the overlay one. Its setup, update and doctor work on the whole machine."*"From overlays"*"kit "*"Tools of the overlay"*"Commands"* \
+    && "$one" == *"kit kit hello"*"Say hello"* ]]; then
     ok "4. the help says what the name is, shows the groups under it, and the second name the help of one command"
 else
     bad "4. help" "$(head -n 12 <<<"$out") | $(head -n 5 <<<"$one")"
@@ -93,7 +93,7 @@ out="$(cd "$gen" && justz check 2>&1)" || true
 # sources it where compdef exists.
 comp="$XDG_STATE_HOME/rigz/names/completion.zsh"
 init="$("$RIGZ" shell init zsh 2>/dev/null)" || true
-if grep -q 'compdef _justz_complete.* acme acmeh' "$comp" 2>/dev/null && [[ "$init" == *'(( $+functions[compdef] )) && source '*"names/completion.zsh"* ]]; then
+if grep -q 'compdef _justz_complete.* kit kith' "$comp" 2>/dev/null && [[ "$init" == *'(( $+functions[compdef] )) && source '*"names/completion.zsh"* ]]; then
     ok "4c. the completion for the name is written, and rigz shell init zsh sources it"
 else
     bad "4c. completion" "$(tail -n 3 "$comp" 2>&1) | $(tail -n 2 <<<"$init")"
@@ -101,7 +101,7 @@ fi
 # 4c2. bash has the same: a file of rigz, which rigz shell init bash sources.
 comp_bash="$XDG_STATE_HOME/rigz/names/completion.bash"
 init="$("$RIGZ" shell init bash 2>/dev/null)" || true
-if grep -q 'complete -F _justz_complete.* acme acmeh' "$comp_bash" 2>/dev/null && [[ "$init" == *"source '$comp_bash'"* ]]; then
+if grep -q 'complete -F _justz_complete.* kit kith' "$comp_bash" 2>/dev/null && [[ "$init" == *"source '$comp_bash'"* ]]; then
     ok "4c2. the completion of bash for the name is written, and rigz shell init bash sources it"
 else
     bad "4c2. completion of bash" "$(tail -n 3 "$comp_bash" 2>&1) | $(tail -n 2 <<<"$init")"
@@ -119,7 +119,7 @@ before="$(jq -r .tagline "$gen/config/commands.json")"
 mkdir -p "$mod/data"
 printf '{"skip":["none-such"]}\n' > "$mod/data/chrome-extensions.json"
 "$RIGZ" overlay list >/dev/null 2>&1 || true
-"$RIGZ" doctor acme-tools >/dev/null 2>&1 || true
+"$RIGZ" doctor kit-tools >/dev/null 2>&1 || true
 after="$(jq -r .tagline "$gen/config/commands.json")"
 if [[ "$before" == "rigz with the overlay one. Its setup, update and doctor work on the whole machine." \
     && "$after" == "rigz with the overlay one, which changes the lists of tool-chrome. Its setup, update and doctor work on the whole machine." ]]; then
@@ -128,13 +128,13 @@ else
     bad "4c4. lists in the help" "$before | $after"
 fi
 rm -rf "$mod/data"
-manifest acme
+manifest kit
 "$RIGZ" overlay names >/dev/null 2>&1 || true
 
 # 4d. The help as JSON names the command, so that an agent knows that it and rigz are one program.
 out="$("$RIGZ" help -j 2>/dev/null)" || true
-if [[ "$(jq -r '.names[0] | .name + " " + .overlay + " " + .same' <<<"$out" 2>/dev/null)" == "acme one rigz" && "$(jq -r '.cli' <<<"$out")" == rigz \
-    && "$(jq -r '[.groups[].name] | index("acme") != null' <<<"$out")" == true ]]; then
+if [[ "$(jq -r '.names[0] | .name + " " + .overlay + " " + .same' <<<"$out" 2>/dev/null)" == "kit one rigz" && "$(jq -r '.cli' <<<"$out")" == rigz \
+    && "$(jq -r '[.groups[].name] | index("kit") != null' <<<"$out")" == true ]]; then
     ok "4d. rigz help -j names the command name and its overlay, beside the commands"
 else
     bad "4d. help -j" "$(head -c 300 <<<"$out")"
@@ -150,7 +150,7 @@ manifest other
 printf '#!/bin/sh\necho mine\n' > "$JUSTZ_SHIM_DIR/other"
 chmod +x "$JUSTZ_SHIM_DIR/other"
 out="$("$RIGZ" overlay names 2>&1)" && rc=0 || rc=$?
-if [[ "$rc" -ne 0 && "$(cat "$JUSTZ_SHIM_DIR/other")" == *"echo mine"* && "$out" == *"does not get the command name other"* && ! -e "$JUSTZ_SHIM_DIR/acme" ]]; then
+if [[ "$rc" -ne 0 && "$(cat "$JUSTZ_SHIM_DIR/other")" == *"echo mine"* && "$out" == *"does not get the command name other"* && ! -e "$JUSTZ_SHIM_DIR/kit" ]]; then
     ok "6. a name that another program has stays its own, and the old name of the overlay is removed"
 else
     bad "6. taken" "rc=$rc $out | $(ls "$JUSTZ_SHIM_DIR")"
@@ -177,11 +177,11 @@ out="$("$RIGZ" module check "$mod" 2>&1)" && rc=0 || rc=$?
 [[ "$rc" -ne 0 && "$out" == *"is taken by rigz"* ]] && ok "7. rigz module check refuses a name of rigz or of its tools" || bad "7. reserved" "rc=$rc $out"
 
 # 8. Without the key the overlay has no name, and rigz removes what it wrote.
-manifest acme
+manifest kit
 "$RIGZ" overlay names >/dev/null 2>&1 || true
 manifest ""
 out="$("$RIGZ" overlay names 2>&1)" && rc=0 || rc=$?
-if [[ "$rc" -eq 0 && ! -e "$JUSTZ_SHIM_DIR/acme" && ! -e "$JUSTZ_SHIM_DIR/acmeh" && ! -d "$gen" && ! -e "$comp" && ! -e "$comp_bash" && "$(jq -r 'length' "$record")" == 0 ]] \
+if [[ "$rc" -eq 0 && ! -e "$JUSTZ_SHIM_DIR/kit" && ! -e "$JUSTZ_SHIM_DIR/kith" && ! -d "$gen" && ! -e "$comp" && ! -e "$comp_bash" && "$(jq -r 'length' "$record")" == 0 ]] \
     && [[ "$("$RIGZ" shell init zsh 2>/dev/null)" != *completion.zsh* ]]; then
     ok "8. an overlay that names no command any more loses the shims and the files"
 else

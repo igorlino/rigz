@@ -5,6 +5,68 @@ What one person, one team or one company needs is in an overlay: a repository of
 This page says how to lay such a repository out, and what belongs in it.
 The contract of a module, of a hook and of an extension point is in [design.md](design.md).
 
+## What an overlay gets
+
+A repository of scripts for a team has to become a tool before others use it: a command, help, an installer, a way to update, checks.
+An overlay skips that work.
+You write a manifest, and a script or a list; `rigz` and [`justz`](https://github.com/igorlino/justz) give the rest.
+
+For the person who uses it:
+
+| They get | From |
+| --- | --- |
+| One command with your name, which runs your commands by their bare name (`kit status`) | `cli` in the manifest; "A command name of its own" below |
+| A first page of help with your groups first, and a page for each command with its flags and examples | The manifest, as `justz` presents it |
+| Completion of groups, commands and flags in zsh and bash | Written by `rigz`, from the manifest |
+| A new machine with your overlay in one command, once `rigz` is there, and a dev container | `rigz bootstrap -o <folder or git address>`, and the option `overlay` of the Feature |
+| One action that checks and repairs everything, yours included | Your hooks run in `setup`, `doctor` and `update` |
+| The same meaning of `-h`, `-n`, `-j`, `-y`, `-q`, `-v` and `-c` in every command | `rigz module check` holds your commands to the reserved flags |
+
+A person finds a command without reading a page of documentation, because every way in reads the one manifest:
+
+| They type | They get |
+| --- | --- |
+| `kit` | The first page: the commands of the binary, your groups, then the groups of `rigz` |
+| `kit net` | One group, with each command and its flags |
+| `kith status` | One command: what it does, its flags and its examples; it runs nothing |
+| `kit status`, `kit git` | The command by its bare name, yours or one of `rigz`; `kit --which git` says what the name runs (`tool git`) |
+| A wrong name | The nearest command as a question, and exit code `2` |
+| `kit <Tab>` | The groups, the commands and the flags |
+| `kit help -j` | The same data as JSON, for a tool or an agent |
+
+The name works from every folder.
+`rigz` writes the files behind the name again when it runs a command of a module, and `rigz overlay names` writes them at once.
+So the help and the completion know a new command after an upgrade of `rigz` or of the overlay, and nobody keeps a second copy of the help in step by hand.
+
+For you, who writes it:
+
+| You get | From |
+| --- | --- |
+| No command-line program to write: no argument table, no help text, no completion, no installer | The manifest is the only declaration |
+| A change of a list of `rigz` (apps, editor extensions, MCP servers, skills) without a copy of it | "Data lists" below |
+| A variant of something `rigz` does, without a fork | The extension points, in "What an overlay can change" below |
+| Lints of the manifest and of each script, and tests that run in a temporary home folder | `rigz module check` and `rigz module test` |
+| A CI workflow for macOS and Ubuntu that needs no secret | [`templates/overlay/ci/check.yml`](../templates/overlay/ci/check.yml) |
+| The same help in the folder of the overlay and below it, before the overlay is in use: `jz` runs, `jzh claude` explains, for your recipes and every command of `rigz` | The justfile and the registry of [`templates/overlay`](../templates/overlay), and the two short names of `justz` |
+| An agent that knows the rules of an overlay | The skill `rigz-overlay-authoring` |
+
+For the team that trusts it:
+
+| It gets | From |
+| --- | --- |
+| A yes of each person, at a terminal, to what the overlay brings | `rigz overlay add` |
+| A pin to one commit, and a new question only when the overlay brings more | `rigz overlay update` |
+| An overlay that is left out when its files change after the approval | The check of the approval, before a module loads |
+| Private names that stay private | The overlay holds them; `rigz` is public and holds none |
+
+The name does not remove the commands of `rigz`: `kit setup` is `rigz setup`, and the first page lists the groups of `rigz` below yours.
+What it removes is the need to know which command is yours and which is of `rigz`.
+
+It costs two programs on the machine, `just` and `justz`, which the bootstrap and `rigz setup` install.
+Without a command name an overlay needs neither.
+
+`docs/assets/overlay.txt` holds what the name of a small overlay prints, and a test keeps it true.
+
 ## Which kind of repository
 
 | Kind | For | Holds | Does not hold |
@@ -36,21 +98,21 @@ my-overlay/
   justfile              check, lint, test
   .gitignore
   modules/
-    acme-gateway/       a group of commands, hooks, an extension point
+    kit-gateway/        a group of commands, hooks, an extension point
       module.json
       status.sh
       hooks/check.sh
       ext/ai.launch-route.sh
       lib/
       tests/test-gateway.sh
-    acme-apps/          data only: more apps for the catalog
+    kit-apps/           data only: more apps for the catalog
       module.json
       data/apps.macos.json
 ```
 
-- Start every module id with one prefix (`acme-`), so that no id meets one of `rigz` or of another overlay.
-- One module is one tool or one concern, so that a person can disable it alone: `rigz module disable acme-gateway`.
-- Give the commands of a company a group of their own (`rigz acme status`).
+- Start every module id with one prefix (`kit-`), so that no id meets one of `rigz` or of another overlay.
+- One module is one tool or one concern, so that a person can disable it alone: `rigz module disable kit-gateway`.
+- Give the commands of a company a group of their own (`rigz net status`).
   Do not add commands to a group of `rigz`.
 - A module never reads a file of another module by its path.
   It names the module in `requires` or `uses` and asks `module_dir`.
@@ -146,7 +208,7 @@ An extension that you still use when its grant ends belongs in the overlay.
 - A value that differs per company (a host, a group path, an account id) is a setting of the overlay, with a default in the overlay.
   It is never a value in `rigz`.
 - A value that differs per person is in a file of that person, `~/.config/rigz/<overlay>.env`, which the overlay reads and never writes without asking.
-- A setting of an overlay starts with a prefix of its own (`ACME_`), not with `RIGZ_`.
+- A setting of an overlay starts with a prefix of its own (`KIT_`), not with `RIGZ_`.
 - No secret is in the repository, also not in a private one.
   Keep a reference (`op://vault/item/field`) and let the command read the value when it runs.
 - A file that the overlay writes with a credential in it has mode `0600`, and the value never is an argument of a command.
@@ -158,9 +220,9 @@ A coding agent that writes the overlay with you has a skill for it: `rigz ai ski
 
 ```sh
 rigz overlay add --dev ~/work/my-overlay   # the folder itself; for its author only
-rigz module check modules/acme-gateway     # the manifest, the scripts and the lints
+rigz module check modules/kit-gateway      # the manifest, the scripts and the lints
 rigz module test .                         # the tests of every module
-rigz doctor acme-gateway                   # its check hook
+rigz doctor kit-gateway                    # its check hook
 ```
 
 - Give the repository a `just check` that runs `rigz module check` on every module and then every test: copy the two files of [`templates/overlay`](../templates/overlay), the justfile and `config/commands.json`, and write the name of your overlay in `name` of the second.
@@ -175,7 +237,7 @@ rigz doctor acme-gateway                   # its check hook
   It needs no secret, no registration and neither `just` nor `justz`, and it installs what the lints need: without ShellCheck `rigz` leaves that lint out, and a run would pass with less than it claims.
   Keep in its list the systems that a module declares, and raise `RIGZ_VERSION` when you test the overlay with a newer `rigz`.
 - A test is `modules/<id>/tests/test-<topic>.sh`, and `rigz module test <folder>` runs it in a temporary home folder in which the overlay is in use, with `rigz` on the `PATH`.
-  So a test calls a command of the overlay as a person does (`rigz acme status`), and needs no registration, on your machine and in CI.
+  So a test calls a command of the overlay as a person does (`rigz net status`), and needs no registration, on your machine and in CI.
   The tests are code of the folder and run as you; only the home folder, the configuration and the state are temporary.
   A test uses stand-ins for the programs of the company, and reaches no network and no password manager.
 - `rigz module check` leaves out a lint whose program is missing (`jq`, `shellcheck`, `zsh`, bash 5) and says so; with `--strict` that is a fault.
@@ -188,7 +250,7 @@ rigz doctor acme-gateway                   # its check hook
 ## Giving an overlay to others
 
 ```sh
-rigz overlay add git@example.com:acme/rigz-overlay.git --ref v1.4.0
+rigz overlay add git@example.com:team/rigz-overlay.git --ref v1.4.0
 rigz overlay list
 rigz overlay update rigz-overlay
 ```
@@ -226,24 +288,24 @@ So a module for fewer people goes in a second overlay, and a machine registers b
 
 ## A command name of its own
 
-An overlay can ask for one command name, such as `acme`, so that a person who uses your overlay need not learn `rigz`.
+An overlay can ask for one command name, such as `kit`, so that a person who uses your overlay need not learn `rigz`.
 Name it in `cli` of one module:
 
 ```json
 {
-  "id": "acme-tools",
-  "cli": "acme",
+  "id": "kit-net",
+  "cli": "kit",
   "groups": {
-    "acme": {
-      "label": "Tools of Acme",
+    "net": {
+      "label": "Network of the team",
       "commands": { "status": { "desc": "Show the state of the gateway" } }
     }
   }
 }
 ```
 
-- The name is `rigz` under another name, with the interface of `justz`: `acme` shows the commands with your groups first, `acme help acme` a group with its examples, `acmeh status` the help of one command, and `acme status` runs a command by its bare name.
-- Every command works through it, those of `rigz` too: `acme setup` and `rigz setup` are one action.
+- The name is `rigz` under another name, with the interface of `justz`: `kit` shows the commands with your groups first, `kit help net` a group with its examples, `kith status` the help of one command, and `kit status` runs a command by its bare name.
+- Every command works through it, those of `rigz` too: `kit setup` and `rigz setup` are one action.
   A command gets the same checks, flags and exit codes, because every recipe starts `rigz`.
 - `rigz overlay add` shows the name, and asks: it is a new program on the `PATH`.
   An overlay that gets a name later needs a new approval.
@@ -252,8 +314,8 @@ Name it in `cli` of one module:
 - The line below the heading of its help says what the name is: `rigz` with your overlay, the modules whose lists the overlay changes, and that `setup`, `update` and `doctor` work on the whole machine.
 - With zsh the name completes its groups, commands and flags: `rigz` keeps the completion of `justz` in its state folder, and its startup block loads it where `compinit` ran before the block.
   With bash it does the same after one line in `~/.bashrc`, which is yours to add: `eval "$(rigz shell init bash)"`.
-- `rigz help -j` lists the names under `names`, each with its overlay, so that an agent knows that `acme` and `rigz` are one program.
-- A new machine gets `rigz`, your overlay and its name with one line and one approval: `rigz bootstrap -o <folder or git address>`.
+- `rigz help -j` lists the names under `names`, each with its overlay, so that an agent knows that `kit` and `rigz` are one program.
+- A new machine that has `rigz` gets its prerequisites, your overlay and its name with one command and one approval: `rigz bootstrap -o <folder or git address>`.
   A dev container names the overlay in the option `overlay` of the Feature of `rigz`.
   The build adds no overlay, because it has nobody to ask; the container says the command to run each time you attach, until the overlay is there.
 - It needs `just` and `justz` on the machine; the bootstrap and `rigz setup` install both.
@@ -265,6 +327,11 @@ Name it in `cli` of one module:
 - A name is 2 to 24 small letters, digits and dashes, and not `rigz`, `just`, `justz` or `jz`.
   An overlay has one name.
 - Give each group a `label`: the first page of the help prints it.
+- Give a command a name that no command of `rigz` has.
+  With the name of a command in a group of `rigz` (`git`), the bare name is ambiguous for everybody: `kit git` ends with `2` and lists both, for your command and for that of `rigz`.
+  With the name of a command of the binary (`doctor`), the bare name runs that of `rigz`, and yours needs its group (`kit net doctor`).
+  No check finds this.
+  `kit --which <command>` shows it: it lists both commands for an ambiguous name, and says that the name is a recipe for a command of the binary.
 
 ## A public overlay
 

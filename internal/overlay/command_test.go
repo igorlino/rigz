@@ -20,26 +20,26 @@ func module(t *testing.T, dir, id, manifest string) {
 
 func TestCommandNameNeedsApproval(t *testing.T) {
 	dir := t.TempDir()
-	module(t, dir, "acme-a", `{"id": "acme-a", "cli": "acme"}`)
-	module(t, dir, "acme-b", `{"id": "acme-b"}`)
+	module(t, dir, "kit-a", `{"id": "kit-a", "cli": "kit"}`)
+	module(t, dir, "kit-b", `{"id": "kit-b"}`)
 	sum, err := Describe(dir)
-	if err != nil || sum.Command != "acme" {
+	if err != nil || sum.Command != "kit" {
 		t.Fatalf("the summary has the command name: %q %v", sum.Command, err)
 	}
 	// An overlay that was approved without a name must be approved again.
 	added := sum.New(Summary{Modules: sum.Modules})
-	if len(added) != 1 || !strings.Contains(added[0], "A command name on the PATH: acme (and acmeh") {
+	if len(added) != 1 || !strings.Contains(added[0], "A command name on the PATH: kit (and kith") {
 		t.Fatalf("a new command name needs an approval: %v", added)
 	}
 	if again := sum.New(sum); len(again) != 0 {
 		t.Fatalf("an approved name asks nothing: %v", again)
 	}
 
-	module(t, dir, "acme-b", `{"id": "acme-b", "cli": "other"}`)
+	module(t, dir, "kit-b", `{"id": "kit-b", "cli": "other"}`)
 	if _, err := Describe(dir); err == nil || !strings.Contains(err.Error(), "one command name") {
 		t.Fatalf("two names in one overlay are refused: %v", err)
 	}
-	module(t, dir, "acme-b", `{"id": "acme-b", "cli": "justz"}`)
+	module(t, dir, "kit-b", `{"id": "kit-b", "cli": "justz"}`)
 	if _, err := Describe(dir); err == nil || !strings.Contains(err.Error(), "is taken by rigz") {
 		t.Fatalf("a name of rigz or its tools is refused: %v", err)
 	}

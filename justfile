@@ -95,6 +95,7 @@ banner: build
     set -euo pipefail
     bash scripts/banner-demo.sh > docs/assets/banner.txt
     bash scripts/banner-demo.sh -s > site/demo.js
+    bash scripts/banner-demo.sh -o > docs/assets/overlay.txt
     regular="$(./rigz pkg fetch meslo-regular -m tool-omz)"
     bold="$(./rigz pkg fetch meslo-bold -m tool-omz)"
     cd scripts/banner

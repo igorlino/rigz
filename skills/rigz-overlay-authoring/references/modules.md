@@ -43,10 +43,10 @@ Only `id` is needed.
 
 ```json
 {
-  "id": "acme-gateway",
+  "id": "kit-gateway",
   "groups": {
-    "acme": {
-      "label": "Tools of Acme",
+    "net": {
+      "label": "Tools of the team",
       "commands": {
         "status": {
           "desc": "Print the host of the gateway",
@@ -64,7 +64,7 @@ Only `id` is needed.
 
 A command needs `desc`.
 It can have `args`, `detail` (a longer text for the help of the command), `os`, `host`, `requires`, `uses` and `tags`.
-Examples are a list of the group, beside `commands`: `"examples": [{ "cmd": "just acme status -j", "desc": "The host as JSON" }]`.
+Examples are a list of the group, beside `commands`: `"examples": [{ "cmd": "just net status -j", "desc": "The host as JSON" }]`.
 Write `just <group> <command>` in `cmd`; the help prints it as a call of `rigz`.
 The tags are `read-only`, `idempotent`, `destructive`, `asks-first`, `needs-sudo`, `needs-terminal`, `long-running` and `needs-restart`; an agent reads them to decide what is safe to run.
 
@@ -77,7 +77,7 @@ set -euo pipefail
 # shellcheck source=lib/require-bash.sh
 source "$RIGZ_LIB/require-bash.sh"
 
-# modules/acme-gateway/status.sh
+# modules/kit-gateway/status.sh
 # Print the host of the gateway.
 ```
 
@@ -115,7 +115,7 @@ set -euo pipefail
 # shellcheck source=lib/engine.sh
 source "$RIGZ_LIB/engine.sh"
 
-hook_run "the gateway has a host" "the gateway has no host" "rigz acme status" \
+hook_run "the gateway has a host" "the gateway has no host" "rigz net status" \
     "$BASH" "$RIGZ_MODULE_DIR/status.sh"
 ```
 
@@ -138,10 +138,10 @@ No key of the manifest names it, and a module can be this file and a manifest wi
 
 ```zsh
 # What the overlay adds to an interactive zsh. Quick, and safe to run twice.
-alias gw='rigz acme status'
-acme-cd() { cd "${ACME_HOME:-$HOME/work/acme}" }
-if (( $+commands[acme-client] )); then
-    eval "$(acme-client completion zsh)"
+alias gw='rigz net status'
+kit-cd() { cd "${KIT_HOME:-$HOME/work/kit}" }
+if (( $+commands[kit-client] )); then
+    eval "$(kit-client completion zsh)"
 fi
 ```
 
@@ -156,7 +156,7 @@ fi
   An alias or a function with the name of a program hides that program in every shell: look first (`command -v <name>`), and start a name that could meet another with the prefix of the overlay.
 - "Code for every new shell" is a line of what the person approves, and shell code that is new needs a new approval.
 - It is for zsh.
-  Keep it in a module of its own (`acme-shell`), so that a person can disable the habits of the overlay and keep its commands.
+  Keep it in a module of its own (`kit-shell`), so that a person can disable the habits of the overlay and keep its commands.
 - A test reads the result as a shell does: `init=$(rigz shell init zsh)`, then `zsh -c "$init; alias gw"`.
 
 ## Settings and secrets
@@ -168,17 +168,17 @@ A setting is a variable with the prefix of the overlay, with its default in the 
 # SOURCE this file. gateway_host prints the host: the variable, then the file of the person,
 # then the default.
 gateway_host() {
-    local file="${XDG_CONFIG_HOME:-$HOME/.config}/rigz/acme.env" value="${ACME_GATEWAY_HOST:-}"
+    local file="${XDG_CONFIG_HOME:-$HOME/.config}/rigz/kit.env" value="${KIT_GATEWAY_HOST:-}"
     if [[ -z "$value" && -f "$file" ]]; then
-        value="$(sed -n 's/^ACME_GATEWAY_HOST=//p' "$file" | tail -n 1)"
+        value="$(sed -n 's/^KIT_GATEWAY_HOST=//p' "$file" | tail -n 1)"
     fi
     printf '%s\n' "${value:-gateway.example.com}"
 }
 ```
 
-- The prefix is that of the overlay (`ACME_`), never `RIGZ_`.
+- The prefix is that of the overlay (`KIT_`), never `RIGZ_`.
 - A value that differs per company has its default in the overlay.
-  A value that differs per person is in `~/.config/rigz/<prefix>.env` (`acme.env`), which the overlay reads and does not write without asking.
+  A value that differs per person is in `~/.config/rigz/<prefix>.env` (`kit.env`), which the overlay reads and does not write without asking.
 - Read the file as data, one name at a time.
   Do not `source` it: a file that is sourced is code.
 - No secret is in the repository, also not in a private one.
@@ -195,11 +195,11 @@ A test is `modules/<id>/tests/test-<topic>.sh`, or `test-<topic>.<os>.sh` for on
   So a test calls a command as a person does, and reads its output and its exit code:
 
   ```bash
-  host=$(rigz acme status)
+  host=$(rigz net status)
   [[ $host == gateway.example.com ]]
   mkdir -p "$XDG_CONFIG_HOME/rigz"
-  echo 'ACME_GATEWAY_HOST=person.test' > "$XDG_CONFIG_HOME/rigz/acme.env"
-  host=$(rigz acme status)
+  echo 'KIT_GATEWAY_HOST=person.test' > "$XDG_CONFIG_HOME/rigz/kit.env"
+  host=$(rigz net status)
   [[ $host == person.test ]]
   ```
 
@@ -218,10 +218,10 @@ A test is `modules/<id>/tests/test-<topic>.sh`, or `test-<topic>.<os>.sh` for on
 
   ```bash
   stubs="$HOME/stubs"; mkdir -p "$stubs"
-  printf '#!/usr/bin/env bash\necho "$*" >> "%s/calls"\n' "$stubs" > "$stubs/acme-pkg"
-  chmod +x "$stubs/acme-pkg"
+  printf '#!/usr/bin/env bash\necho "$*" >> "%s/calls"\n' "$stubs" > "$stubs/kit-pkg"
+  chmod +x "$stubs/kit-pkg"
   export PATH="$stubs:$PATH"
-  rigz setup acme-gateway
+  rigz setup kit-gateway
   [[ "$(cat "$stubs/calls")" == 'install client' ]]
   ```
 
@@ -244,10 +244,13 @@ A test is `modules/<id>/tests/test-<topic>.sh`, or `test-<topic>.<os>.sh` for on
 
 ## A command name
 
-`"cli": "acme"` in one module asks for the command `acme`, so that a person who uses the overlay need not learn `rigz`.
+`"cli": "kit"` in one module asks for the command `kit`, so that a person who uses the overlay need not learn `rigz`.
 
 - It is `rigz` under another name, with the same checks, flags and exit codes.
-  `acme` shows the commands with your groups first, `acme status` runs a command by its bare name, and `acmeh status` shows the help of one command.
+  `kit` shows the commands with your groups first, `kit status` runs a command by its bare name, and `kith status` shows the help of one command.
+- A person finds a command in it without a page of documentation: `kit` is the first page, `kit <group>` one group, `kith <command>` one command with its flags, tags and examples, and `kit help -j` the same as JSON.
+  `kit --which <command>` prints what a bare name runs and runs nothing; a name that no command has gets the nearest one as a question, and ends with `2`.
+  It works from every folder, and `kit --version` is the version of `rigz`.
 - A name is 2 to 24 small letters, digits and dashes, and not `rigz`, `just`, `justz` or `jz`.
   An overlay has one name; of two overlays that ask for the same one, the first keeps it.
 - It is a new program on the `PATH`, so `rigz overlay add` shows it and asks, and an overlay that gets a name later needs a new approval.

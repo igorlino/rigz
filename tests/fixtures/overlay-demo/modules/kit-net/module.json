@@ -1,0 +1,29 @@
+{
+  "id": "kit-net",
+  "cli": "kit",
+  "groups": {
+    "net": {
+      "label": "Network of the team",
+      "title": "Network of the team",
+      "desc": "The gateway and the VPN of the team",
+      "commands": {
+        "status": {
+          "desc": "Show the state of the gateway",
+          "args": [
+            { "name": "-j, --json", "desc": "Print JSON" },
+            { "name": "-h, --help", "desc": "Show help message" }
+          ],
+          "tags": ["read-only"]
+        },
+        "vpn": {
+          "desc": "Connect to the VPN of the team, or check the connection",
+          "args": [
+            { "name": "-c, --check", "desc": "Report the connection; change nothing" },
+            { "name": "-h, --help", "desc": "Show help message" }
+          ]
+        }
+      },
+      "examples": [{ "cmd": "just net status -j", "desc": "The state of the gateway, for a tool" }]
+    }
+  }
+}
