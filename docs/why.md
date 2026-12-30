@@ -5,7 +5,7 @@ Most tools for a developer machine describe a state: these packages, these dotfi
 
 ## What it is for
 
-- One code base for macOS and WSL2.
+- One code base for macOS and Linux; Windows is reached through WSL2.
 - Modules that a developer can add, skip or replace without a fork.
 - Private data and private modules that stay outside the public repository, in an [overlay](overlays.md).
 - A first run that asks no question and saves the steps that need a person for the end.

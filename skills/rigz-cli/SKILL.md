@@ -1,7 +1,7 @@
 ---
 name: rigz-cli
 description: >
-  Teaches coding agents how to use `rigz`, the CLI that sets up and maintains a developer machine on macOS and WSL2. Use when running,
+  Teaches coding agents how to use `rigz`, the CLI that sets up and maintains a developer machine on macOS, Linux and WSL2. Use when running,
   suggesting, or troubleshooting any `rigz` command (`rigz`, `rigz <group>`, `rigz <group> <cmd>`), or
   `tz`, its old name: checking or repairing the machine with `rigz doctor`, `rigz setup` and
   `rigz update`; git with an isolated config or a commit with `rigz tool git`; desktop apps with
@@ -14,7 +14,7 @@ description: >
 metadata:
   author: rigz
   domain: workstation
-  version: "2.2.0"
+  version: "2.2.1"
 ---
 
 # `rigz` CLI Skill
@@ -34,7 +34,7 @@ rigz <group> <cmd> -h       # the same for a person
 ```
 
 - Read `rigz help -j <group> <cmd>` before the first use of a command in a session. Do not take a flag from memory or from another command: the same letter means different things in two commands.
-- A command that `rigz help -j` does not list does not exist on this machine. It may belong to the other system (macOS or WSL2) or to an overlay that is not registered. Say so; do not look for a script to run by hand.
+- A command that `rigz help -j` does not list does not exist on this machine. It may belong to another system (macOS, Linux or WSL2) or to an overlay that is not registered. Say so; do not look for a script to run by hand.
 - Never run a script of a module directly, and never read one to learn the flags. A script needs the environment that `rigz` gives it.
 - Always write the full path, `rigz <group> <cmd>`. `tz` is the old name: on a migrated machine it runs `rigz`, and a person may type a bare command name there (`tz git`), but write `rigz` and the full path.
 - Prefix with `rtk` when RTK is active: `rtk rigz doctor`.
