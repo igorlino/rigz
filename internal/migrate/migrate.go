@@ -1,5 +1,5 @@
 // Package migrate finds what the old tool left on a machine and moves it to
-// the places of rigz (docs/design.md, "Migration from the old tool").
+// the places of rigz (docs/migrate.md).
 //
 // It deletes nothing. A file of configuration or state is copied, and the old
 // one stays. A file that is replaced (the startup file, a shim) is first

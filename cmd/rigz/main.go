@@ -185,13 +185,13 @@ func run(args []string, e env) int {
 		return exit.OK
 	}
 	if e.euid() == 0 {
-		// docs/design.md, "Root": no script runs as root. rigz asks for sudo
+		// docs/security.md, "Root": no script runs as root. rigz asks for sudo
 		// itself, for the one command that needs it.
 		fmt.Fprintln(e.stderr, "rigz: do not run rigz as root or with sudo. It asks for the password itself, for the one command that needs it.")
 		return exit.Refused
 	}
 	if args[0] != "shell" && args[0] != "step" {
-		// docs/design.md, "Migration from the old tool": an old name is still
+		// docs/migrate.md: an old name is still
 		// read. The start of a shell and a step of a run stay quiet.
 		if _, old := engine.OldEnv(e.environ()); len(old) > 0 {
 			for _, name := range old {

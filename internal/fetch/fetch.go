@@ -1,6 +1,6 @@
 // Package fetch downloads the files that a module pins: each one has a version,
 // an address and a SHA-256, and a file that does not match its hash is never
-// handed to a script (docs/design.md, "Downloads and packages").
+// handed to a script (docs/security.md, "Downloads").
 package fetch
 
 import (

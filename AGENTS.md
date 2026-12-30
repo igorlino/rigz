@@ -4,8 +4,10 @@ Instructions for an agent that works on this repository.
 
 ## What this is
 
-`rigz` is a Go binary that sets up and maintains a developer machine on macOS and WSL2.
+`rigz` is a Go binary that sets up, checks and repairs a developer machine on macOS, Linux and WSL2.
 [docs/design.md](docs/design.md) is the design and the contract: read the section for the part you change, and change the document in the same commit when the behaviour changes.
+The pages for users in `docs/` say what `rigz` does today, and each fact has one page: [docs/writing-docs.md](docs/writing-docs.md) names the page to change.
+A page for users never names a command or a flag that is not built.
 
 ## Layout
 
@@ -51,6 +53,9 @@ Instructions for an agent that works on this repository.
   An entry of an overlay is checked in `internal/datalist` before a script reads it: a script may trust a key to be one plain name, and the fields in `required` to be there.
   A list that people will want to change is named in `lists` of the manifest of its owner, and its script takes the path from `rigz_list` (`lib/lists.sh`); a script that writes the list writes the file of the module.
 - `internal/migrate/`: what `rigz migrate` finds and does; it copies and keeps, and deletes nothing.
+- `site/`: the website, plain files with no build step; the workflow `pages` publishes it with `llms.txt`.
+  `site/demo.js`, `docs/assets/banner.txt` and the two pictures of the banner are written by `just banner` from the output of the binary on `tests/fixtures/banner`, never by hand.
+  `scripts/banner/` draws the pictures; it is a Go module of its own, so that the binary of `rigz` depends on no font library.
 - `docs/overlays.md`: how a personal, a company or a public repository builds on `rigz` as an overlay, and what belongs where.
 - `docs/design.md`: the design, with "State of the implementation" for what differs from it.
   Change that section in the same commit as the behaviour.
@@ -59,7 +64,7 @@ A setting of a script is `RIGZ_<NAME>`.
 `internal/engine/oldenv.go` lists the names that the old tool read as `TZ_<NAME>`; add no name to it, it is for old machines only.
 A line that the old tool wrote on disk with the mark "managed by toolz" keeps its text, because the tool commands find their own lines by it.
 A release is made by the workflow on a tag, never from a machine; `scripts/render-formula.sh` writes the formula.
-Before a tag, run `just pins-stale`; judge and raise a pin, and judge a pull request of an updater, as "Upstream updates" in the design says.
+Before a tag, run `just pins-stale`; judge and raise a pin, and judge a pull request of an updater, as "Upstream updates" in [docs/security.md](docs/security.md) says.
 The workflow `feature` publishes the dev container Feature to `ghcr.io/igorlino/rigz/rigz`, on a tag and by hand.
 It leaves a version that the registry has, so a change in `features/src/rigz` needs a new `version` in its `devcontainer-feature.json`.
 

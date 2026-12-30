@@ -1,10 +1,26 @@
 # rigz design
 
-`rigz` is one public CLI, with modules, that sets up and maintains a developer machine on macOS and WSL2.
+`rigz` is one public CLI, with modules, that sets up, checks and repairs a developer machine on macOS, Linux and WSL2.
 It grew from an older tool, `tz`, that had one repository for each system.
 
-This page is the design: the contract of a module, the conventions of a command, how overlays are trusted, and the decisions behind them.
-Most of it is built; "State of the implementation" lists what differs and what is not built.
+This page is the design: the architecture, the contract of a module, how overlays are layered, and the decisions behind them.
+It is for a person who changes `rigz`.
+Most of it is built; "State of the implementation" lists what differs and what is not built, so a sentence here can describe a command that does not exist yet.
+
+What `rigz` does today is on the pages for users, and each of these facts has its home there:
+
+| Fact | Page |
+| --- | --- |
+| How to install, verify, update and remove | [installation.md](installation.md) |
+| The commands of the binary, the reserved flags, the exit codes, the JSON | [commands.md](commands.md) |
+| The folders, the local file, the shell block, the environment variables | [configuration.md](configuration.md) |
+| The boundaries, root, downloads, the trust of an overlay, secrets, updates of what `rigz` depends on | [security.md](security.md) |
+| What an overlay can change, and how to write one | [overlays.md](overlays.md) |
+| The contract for an agent, and the skills | [for-agents.md](for-agents.md) |
+| The migration from the old tool | [migrate.md](migrate.md) |
+| The comparison with other tools | [why.md](why.md) |
+
+[writing-docs.md](writing-docs.md) says which page owns which fact.
 
 ## Goals
 
@@ -23,17 +39,10 @@ Most of it is built; "State of the implementation" lists what differs and what i
 
 ## Prior art
 
-| Tool | Covers | Why it is not enough here |
-| --- | --- | --- |
-| mise bootstrap | Packages for many managers, dotfiles, files, services, per-OS filters, plan and status | Declarative state only; not wanted as a dependency |
-| chezmoi | Dotfiles with per-OS templates, Windows and WSL | No commands, no health check |
-| Nix with home-manager and nix-darwin | Reproducible user and system state | No native Windows side, no GUI app or winget handling |
-| WinGet Configuration, DSC v3 | Declarative Windows setup; DSC runs on three systems | `winget configure` is Windows only |
-| Ansible | Everything | Needs Python; slow for interactive use |
-| Jarvy, isetup | Declarative installs over native package managers | No extension model |
-
+[why.md](why.md) compares `rigz` with the tools that set up a machine: mise, chezmoi, Nix, WinGet Configuration and DSC, Ansible, Jarvy and isetup.
 None of them covers the imperative half: agent launchers with sandboxing, security audits, isolated git with 1Password signing, skill evaluation, and a health check that repairs.
 That half is the reason to build.
+mise was also looked at as a dependency for the declarative half, and left out.
 
 The module concept was also compared with the extension systems of about 30 tools, in three groups: machine setup tools, plugin systems of command-line tools, and shell and editor extension systems.
 The shape held: a folder by convention, one schema, core first, a fault that disables one module.
@@ -93,6 +102,9 @@ The existing Go project `justz` is the template for the repository: CI matrix, g
 
 ## Distribution and first run
 
+[installation.md](installation.md) has the commands.
+The rules behind them:
+
 - Homebrew installs the binary on macOS and inside WSL2, from the same tap as `justz`.
   The formula depends on `just`, `justz` and bash 5.
 - The core modules are embedded in the binary.
@@ -120,7 +132,7 @@ The existing Go project `justz` is the template for the repository: CI matrix, g
   The folder of the old version is removed after the first run that succeeds.
 - `rigz --version` prints the version of the binary; `rigz module list -j` shows the commit of each overlay.
 - `rigz update` does not move an overlay.
-  `rigz overlay update <name>` shows the new commits, the changed files and what the overlay newly brings, and asks before it loads them; see "Overlays" under "Security".
+  `rigz overlay update <name>` shows the new commits, the changed files and what the overlay newly brings, and asks before it loads them; see "Overlays" in [security.md](security.md).
 - Each release has a changelog.
 
 ## Modules
@@ -577,9 +589,12 @@ A tool like this is used daily through names on `PATH` and a block in `~/.zshrc`
 - The `uninstall` hook of a module removes its shims; `rigz setup --uninstall` removes the block.
 - A sandbox tier is named for what it gives, not for its mechanism.
   `s-*` is the sandbox of the agent itself; `sbx-*` is the microVM.
-  See "Agent sandboxes" for the limits of the first.
+  "Agent sandboxes" in [security.md](security.md) has the limits of the first.
 
 ## State, configuration and environment
+
+[configuration.md](configuration.md) names what is on a machine today.
+The table and the rules below are the design, with the layers that are not built.
 
 | Kind | Place | Holds |
 | --- | --- | --- |
@@ -601,68 +616,29 @@ A tool like this is used daily through names on `PATH` and a block in `~/.zshrc`
 
 ### Migration from the old tool
 
-The old tool (`tz`) has 27 `TZ_*` variables, a configuration folder, and state and cache folders under its own name.
+[migrate.md](migrate.md) says what `rigz migrate` does.
+The rules behind it:
 
-- `rigz migrate` copies the old configuration and state to the new places and reports each item.
-  It deletes nothing.
-- An old `TZ_*` variable is still read, with a warning that names the new one.
-- `rigz migrate` replaces the old block in the startup file and the old shims.
+- The migration copies and keeps, and deletes nothing: a person can go back.
+- The old tool (`tz`) has 27 `TZ_*` variables.
+  An old variable is still read, with a warning that names the new one, because a startup file that still exports one must not change what a command does without a word.
+  `internal/engine/oldenv.go` lists the names, and takes no new one.
 - The `tz-cli` skill and the `rigz-cli` skill are never installed together.
-  Installing `rigz-cli` removes `tz-cli`, and `rigz-cli` documents the `tz` alias.
 
 ## Command conventions
 
 Every command follows the same exit codes and the same reserved flags, so a person or an agent learns them once.
+[commands.md](commands.md) is the contract: the exit codes, the reserved flags, the JSON, a run without a terminal, and a command that cannot run.
+`internal/exit` holds the codes, and a test of `internal/registry` fails on a flag that gives a reserved letter or name another meaning.
 
-### Exit codes
+What the design adds to that page:
 
-| Code | Meaning |
-| --- | --- |
-| `0` | Done, or nothing to do |
-| `1` | Failed |
-| `2` | Wrong usage: unknown command, unknown flag, ambiguous bare name, disabled command |
-| `3` | A person is needed: a sign-in, a terminal, a confirmation |
-| `4` | Refused, the state does not allow it: an app is running, a device is missing, a module that the chosen path uses is not enabled, the command cannot work inside a sandbox |
-| `5` | Done, and a restart is needed before the result is in effect |
-
-`justz resolve` uses `3` for "no match"; `rigz` turns that into `2`.
-
-### Reserved flags
-
-| Flag | Meaning |
-| --- | --- |
-| `-h`, `--help` | Help for the command |
-| `-n`, `--dry-run` | Print what would change; change nothing |
-| `-j`, `--json` | Print JSON |
-| `-y`, `--yes` | Answer yes to each confirmation |
-| `-q`, `--quiet` | Print failures and the result only |
-| `-v`, `--verbose` | Print each command that runs |
-| `-c`, `--check` | Report state; change nothing |
-
-- A module cannot give another meaning to one of these letters or names; `rigz module check` fails on it.
-- Output honours `NO_COLOR`.
-
-### JSON
-
+- `justz resolve` uses `3` for "no match"; `rigz` turns that into `2`.
 - Every JSON document carries a `schema` version.
-- `doctor`, `setup` and `update` get JSON from the run engine, with no work in each script.
-  Each finding has the module, the result, a message and a `fix` command.
-- A leaf command gains `--json` when it reports something.
-  The registry says which commands have it.
-
-### Without a terminal
-
-- With no terminal, or with `RIGZ_NONINTERACTIVE=1`, `rigz` never asks.
-- A command tagged `destructive` or `asks-first` then needs `--yes`; without it the command exits `3` and changes nothing.
+  `doctor`, `setup` and `update` get JSON from the run engine, with no work in each script.
+- A command tagged `destructive` or `asks-first` needs `--yes` when there is no terminal; without it the command exits `3` and changes nothing.
 - A step that needs a person is saved for `rigz todo`.
-
-### A command that cannot run
-
-`rigz` answers before `just` does, and exits `2`.
-
-- A command of a disabled module, or a command disabled by its own `requires`: the reason, and the command that enables the missing module.
-- A command for another system: the systems it supports.
-- An unknown command: the nearest names.
+- An unknown command gets the nearest names.
 
 ## Platform model
 
@@ -736,167 +712,27 @@ A module declares what it needs; a tier only sets a default.
 
 ## Security
 
-### Boundaries
+[security.md](security.md) states the boundaries and what `rigz` does today to keep each: root, the files that it runs, downloads, overlays, shell code, agent sandboxes, secrets, releases, the CI workflows and upstream updates.
+It was checked against the code, sentence by sentence.
 
-| Boundary | What must not happen |
+The design asks for more than is built.
+Each line below is a rule of the design that the code does not keep yet; none of them is on a page for users.
+
+| Area | Designed, not built |
 | --- | --- |
-| User to root | Code that the user account can change runs as root |
-| Agent to the setup of the user | An agent changes what `rigz` or the shell runs later |
-| Overlay to core | An overlay changes core behaviour and nobody sees it |
-| Network to machine | A downloaded file runs before it is checked |
-
-A process that already runs as the user, outside a sandbox, is out of scope.
-It can change the startup files without `rigz`.
-
-### Root
-
-- No script runs as root.
-  The Go engine elevates one command at a time, with a list of arguments and never a shell string.
-- A script asks the engine to run one command with elevation.
-  Only a command tagged `needs-sudo`, or a hook of a module that has one, can ask.
-- No script runs itself again under `sudo`.
-- The sudo ticket is asked for once, kept alive only during the run, and has an upper time limit.
-  Today the renewal has none.
-- With `RIGZ_ROOT` set to a checkout, `rigz` prints a notice on each run and asks before the first elevated command.
-
-### Files that rigz runs
-
-- The hash check covers the unpacked modules and `lib/`.
-  The generated files are compared with what the manifests produce.
-- The check does not stop a change between the check and the run.
-  That is the reason for the rule that no script runs as root.
-- A changed file is kept as a copy, restored and reported.
-- `rigz` names the justfile it runs and reads no file from the current directory.
-  One command is the exception by design: `rigz tool op -e` reads a file of secret references there, and prints its path first.
-
-### Agent sandboxes
-
-- `s-*` uses the sandbox of each agent.
-  `rigz` builds no process sandbox of its own for now.
-- The protection differs per agent, and two of the four agents cannot enforce a read-only mount.
-  The launcher says at start what the agent enforces.
-- Every launcher adds these to the write-deny list of the agent: the startup files, `~/.ssh`, the git configuration, `~/.config/rigz`, `~/.local/state/rigz`, `~/.cache/rigz` and the shim folder.
-- The microVM mounts none of these folders.
-  Credentials stay on the host and a proxy injects them.
-- The flag that turns off the permission prompts of an agent exists only in the microVM tier.
-
-### Downloads and packages
-
-Today 2 download paths check a hash, and one of them skips the check when the field is empty.
-
-- Every file that a provider downloads has a `sha256` in the catalog.
-  An entry without one fails validation.
-- A file that differs per system or architecture has one address and one `sha256` for each pair that the module declares.
-  A hash that was recorded on one machine covers that pair alone, and a missing pair fails validation.
-  This covers `.deb` files, disk images, archives and fonts.
-- A catalog entry names a version, not "latest" or a branch.
-  A person raises the pin: "Upstream updates".
-- No module pipes a download into a shell; a lint fails on it.
-  An installer script is downloaded, checked and then run.
-  The Homebrew installer in the bootstrap is pinned to a commit and a hash.
-- The quarantine attribute of a downloaded app stays.
-  An entry that removes it states the reason in the catalog.
-- A global npm install names a version and uses `--ignore-scripts`.
-- An external skill is pinned to a commit.
-- MCP bundles keep their integrity fields and image digests, and the test that fails without them.
-- Homebrew trust is given per formula or cask, never per tap.
-- VS Code extensions are not pinned to a version.
-  This risk is accepted.
-
-### Overlays
-
-- `rigz overlay add` prints what the overlay brings and asks before it registers: commands, hooks, shims, shell code, extension points, commands that need sudo, and catalog entries that download a file.
-- An overlay cannot skip a core module through its own configuration.
-  Skipping or replacing a core module needs an entry in the local file of the user, or a profile that the user selects by name.
-- An overlay from git is always pinned to a full commit hash.
-  `rigz overlay add` turns a branch or a tag into the commit it names at that moment, and only `rigz overlay update` moves the pin.
-- The approval covers a content, not a name.
-  `rigz` stores the approved list and a hash of the overlay files in `overlays.json`.
-  A run compares file sizes and times; `rigz setup`, `rigz update`, `rigz doctor` and every elevated command compare the full hash.
-  An overlay that differs is disabled with the reason "changed since approval", and `rigz overlay update` shows the difference and asks again.
-- `rigz overlay update` asks when the new content brings a hook, a shim, shell code, an extension point, a sudo command or a download that the approved list does not have.
-  Without a terminal it exits `3` and changes nothing.
-- An overlay author works with `rigz overlay add --dev <path>`.
-  Such an overlay has no pin and no stored hash; `rigz module list` marks it, and `rigz setup`, `rigz update` and `rigz doctor` print a notice.
-- An overlay cannot add a shim with the name of a program that is already on `PATH`, unless the user confirms it.
-  `rigz doctor` lists every shim that hides another program.
-- `rigz module list` marks each extension point in use and the overlay that uses it.
-- `rigz doctor` reports a skipped security module.
-
-### Shell code
-
-- The shell code of a module is a static file.
-  `rigz shell init` quotes every value that comes from configuration.
-- The output names the module of each `source` line in a comment.
-- A shell file of an overlay is part of the approved content, like its scripts.
-
-### Windows host
-
-- `rigz` finds `winget.exe`, `gsudo.exe` and `powershell.exe` once, in the Windows system folder and their known install folders, and calls them by full path.
-  Today they are found by name on a `PATH` that includes Windows folders.
-- An environment variable can replace one of these programs only in tests.
-- No string is built into a PowerShell or `cmd.exe` command.
-  One Go function passes arguments and encodes them.
-- A package id from a catalog must match a fixed pattern.
-- `WSLENV` carries only the named 1Password variables, and only for the call of the 1Password CLI.
-- The credential cache of gsudo stays off.
-
-### Bootstrap and releases
-
-- Each release publishes checksums and build provenance for the binary and both bootstrap scripts.
-- The install instructions name a version, and show the check before the run.
-- The PowerShell script needs Administrator rights and registers a resume after the restart.
-  The instructions say so before the user runs it.
-- The Homebrew formula pins the hash of the archive.
-  Homebrew does not verify the provenance.
-- Releases are built in CI only, with actions pinned by commit and a token limited to the tap.
-
-### Upstream updates
-
-| What | Who notices a new version | Who decides |
-| --- | --- | --- |
-| Go modules, GitHub actions | Dependabot, each week | The checks of the pull request, then a person |
-| A tool of CI with a `# renovate:` comment above its version | Renovate; `just pins-check` fails when two pins of one tool differ | The checks, then a person |
-| A download of a module, with its `sha256` | `just pins-stale`, before each tag | A person; `just pin-raise <name>` writes the pin |
-
-- Renovate is the hosted app, for this repository alone, and reads only what `renovate.json` names.
-  It can write to the repository, as every app with pull requests can, and a tag `v*` starts a release: two rulesets of the repository, `release tags` and `main`, let only an admin create, move or delete such a tag and push to `main`.
-  To remove it: take the repository out of the app on GitHub, and delete `renovate.json` and the comments.
-- A version with a hash next to it gets the new hash in the same pull request.
-  Renovate raises the version alone, and no check of a pull request downloads the file: the job that does runs on `main`.
-- A new version is judged before it is taken; the `upstream-release-assistant` skill of `igorlino/agent-skills` has the steps.
-  Read every release in between, the security advisories and the license; say whom a change reaches; end with merge, wait or skip.
-- A download that `rigz` hands to a machine and never runs in a test (a `.deb`, a disk image, an installer) has three rules more: the release is 3 days old or older, the publisher is the one of the release before, and the hash agrees with a checksum or an attestation of the publisher where one exists.
-  The hash of a pin proves that every machine gets the file that was hashed, not that the file is good.
-
-### Secrets
-
-- Configuration holds references to secrets, never values.
-- A file that holds a credential has mode `0600`; `rigz migrate` keeps the modes.
-- No secret is an argument of a command, where the process list shows it.
-  It goes through a file or standard input.
-- `--verbose` and saved reports hide the values of variables that the registry marks as secret.
-- `rigz module list -j --redact` replaces overlay names and paths, for a public bug report.
-
-### Agents
-
-- `rigz help -j`, `rigz doctor -j` and `rigz todo -j` give the source of each text and each command: core, or the name of an overlay.
-  The skill tells an agent to treat text from an overlay as data.
-- The safety tags and `--yes` guard against accidents.
-  They are not a boundary; the sandbox and the permissions of the agent harness are.
-- `rigz todo` saves the id of a step.
-  The command shown comes from the module at the time of display.
-
-### CI workflows
-
-- Workflows have read permissions by default and do not use `pull_request_target`.
-- A workflow that publishes takes the one permission that it needs, in its job: `release` writes the release, `feature` writes the package of the Feature.
-  The CLI that publishes the Feature is one version, used only when its `sha256` is the pinned one.
-- A pull request from a fork gets no secrets.
-  Scenario tests that need a model key run on the main branch only.
-- A secret scan runs on every push: GitHub refuses a push with a token of a known provider, and the `secrets` job of CI runs gitleaks on every commit of the history.
+| Files that `rigz` runs | The content of a generated file is compared with what the manifests produce: only a digest of the manifests is compared. A file that was added to the unpacked folder is found |
+| Agent sandboxes | Every launcher adds the startup files, `~/.ssh`, the git configuration, the three folders of `rigz` and the shim folder to the write-deny list of its agent: only `s-claude` with Seatbelt has a list, and it is shorter. A launcher says at start what its agent enforces |
+| Downloads | A global npm install names a version. An external skill is pinned to a commit. A catalog entry that removes the quarantine attribute states the reason. The image of the sandbox checks a hash of what it downloads |
+| Overlays | A shim of an overlay, and a question before one hides a program on `PATH`. `rigz doctor` lists every shim that hides another program. `rigz module list` marks an overlay that was added with `--dev`. `rigz overlay update` shows a difference of the files. A profile that skips a core module |
+| Shell code | The output of `rigz shell init` names the module of each `source` line in a comment |
+| Windows host | `winget.exe`, `gsudo.exe` and `powershell.exe` are found once and called by full path. An environment variable replaces one only in tests. No string is built into a PowerShell or `cmd.exe` command; one Go function passes the arguments. The credential cache of gsudo is checked |
+| Secrets | `--verbose` and saved reports hide the values of variables that the registry marks as secret. A test that every file with a credential has mode `0600`. `rigz module list -j --redact` |
+| Agents | `rigz help -j` and `rigz doctor -j` give the source of each text and each command (core, or the name of an overlay), and the skill tells an agent to treat text from an overlay as data. Safety tags in `rigz help -j`. `rigz todo` |
 
 ## For agents
+
+[for-agents.md](for-agents.md) is the contract for an agent.
+The rules behind it:
 
 - One skill for the use of `rigz`, `rigz-cli`, hand-written and committed in this repository, with references.
 - One optional skill for the authors of an overlay, `rigz-overlay-authoring`.

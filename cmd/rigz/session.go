@@ -108,7 +108,7 @@ func open(e env) (*session, int) {
 
 // openWith is open; with full it reads every file of every overlay and
 // compares it with what was approved. A run that changes the machine or runs
-// a command as root does that (docs/design.md, "Security", "Overlays").
+// a command as root does that (docs/security.md, "Overlays").
 func openWith(e env, full bool) (*session, int) {
 	dir, _, from, err := root(e)
 	if err != nil {

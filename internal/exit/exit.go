@@ -1,5 +1,5 @@
 // Package exit holds the exit codes that every rigz command uses.
-// docs/design.md, "Exit codes", is the contract.
+// docs/commands.md, "Exit codes", is the contract.
 package exit
 
 const (

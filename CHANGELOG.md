@@ -9,6 +9,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `rigz module check --strict` fails when a part of the check is left out because `zsh`, bash 5, `jq` or `shellcheck` is missing.
   Without the flag, the check names the part and goes on, as before; it now also names the lints when no bash 5 is found, which it left out without a line.
+- A website, published from `site/` by the workflow `pages`, with `llms.txt` for agents.
+
+### Changed
+
+- The documentation has pages for a person who uses `rigz`: installation, getting started, commands, configuration, security, migration, a page for agents, a comparison with other tools and an FAQ.
+  They name only what the binary does; `docs/design.md` keeps the architecture, the contract of a module and what is designed and not built.
+  `docs/writing-docs.md` says which page owns which fact.
+- The README is a front page: what `rigz` is, why, its state, a quickstart and the list of pages.
+  Its banner shows `rigz doctor` and `rigz doctor --fix`, real output that a test compares with the binary.
 
 ## 0.1.3 - 2026-12-30
 
