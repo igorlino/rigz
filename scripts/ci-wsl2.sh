@@ -69,7 +69,7 @@ SHELLCHECK_SHA256=28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc7
 # renovate: datasource=github-releases depName=rvben/rumdl extractVersion=^v(?<version>.+)$
 RUMDL_VERSION=0.4.4
 # The hash of the manylinux_2_28_x86_64 wheel of that version on PyPI: change both together.
-RUMDL_SHA256=7360c0bc8b23ff0a20441c4aff90f72c54292ce7cad11cddd64f123b3fde80a7
+RUMDL_SHA256=b5459b4d1bfafd57178bd1d2d2c9b839b13c0d5d4fb199d83008e137539105fd
 
 echo "== tools"
 export DEBIAN_FRONTEND=noninteractive
