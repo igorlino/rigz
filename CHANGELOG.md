@@ -17,6 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   It also covers the shell code of a module, the test of a hook with stand-ins, and what to do with a secret that an old repository holds in plain text.
 - A dev container Feature (`features/src/rigz`): it installs `rigz` and sets up the shell, `git`, Node.js, the agent CLIs and the skills for the user of the container, without `sudo`.
   It is not in a registry yet.
+  Its option `overlay` names an overlay; the build adds none, and the container says the command to run each time a person attaches, until the overlay is approved and there.
+- `rigz shell init bash` prints the lines that load the completion of `rigz` and of the command names of the overlays in bash.
+  The shell code of the modules stays code for zsh, and the line in `~/.bashrc` is the person's to add: `eval "$(rigz shell init bash)"`.
+- The help of a command name of an overlay says, below its heading, that the name is `rigz` with that overlay, whose lists the overlay changes, and that `setup`, `update` and `doctor` work on the whole machine.
 - `rigz bootstrap` takes modules or groups, and limits `rigz setup` to them.
 - `rigz` records what left each data list, of `rigz` or of an overlay.
   `rigz ai skills -c` names the skills that left and are still installed, and `rigz ai skills -p` removes them after a question.

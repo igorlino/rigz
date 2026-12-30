@@ -135,7 +135,7 @@ var ownWords = map[string][][2]string{
 		{"disable", "stop loading the module"}, {"remove", "run its uninstall hook, then disable it"},
 		{"check", "check a module, or every module of a folder"}, {"test", "run the tests of a module, or of every module of an overlay"}},
 	"pkg":     {{"fetch", "download a pinned file and print its path"}, {"version", "print the pinned version of a download"}, {"list", "the pinned downloads"}},
-	"shell":   {{"init", "print what the startup file of zsh evaluates"}},
+	"shell":   {{"init", "print what the startup file of zsh or bash evaluates"}},
 	"migrate": {{"-n", "print what would be done"}, {"--dry-run", "print what would be done"}, {"-y", "do not ask"}, {"--yes", "do not ask"}, {"-j", "print JSON"}, {"--json", "print JSON"}},
 	"help":    {},
 }
@@ -169,7 +169,8 @@ func completeBinary(e env, s *session, args []string) {
 			offer(e, last, o.Name, "overlay")
 		}
 	case args[0] == "shell" && args[1] == "init":
-		offer(e, last, "zsh", "the shell")
+		offer(e, last, "zsh", "the shell code of the modules and the completion")
+		offer(e, last, "bash", "the completion only")
 	case args[0] == "overlay" && args[1] == "add", args[0] == "module" && (args[1] == "check" || args[1] == "test"):
 		fmt.Fprintln(e.stdout, ":files")
 	}
@@ -179,10 +180,9 @@ type discard struct{}
 
 func (discard) Write(p []byte) (int, error) { return len(p), nil }
 
-// completionCode is the completion of zsh for rigz and for the old names that
-// are shims of rigz. "rigz shell init zsh" writes it to a file and sources it
-// where compdef exists.
-func completionCode(e env) string {
+// completionNames are the programs that the completion of rigz serves: rigz,
+// and the old names where they are scripts of rigz.
+func completionNames(e env) []string {
 	names := []string{"rigz"}
 	if state, err := stateDir(e.getenv); err == nil {
 		dir := migratePlaces(e, state).ShimDir
@@ -192,6 +192,42 @@ func completionCode(e env) string {
 			}
 		}
 	}
+	return names
+}
+
+// completionCodeBash is the completion of bash for the same names. "rigz
+// shell init bash" writes it to a file and sources it. It runs in the bash
+// 3.2 of macOS too, so it has no mapfile, and compopt may be absent.
+func completionCodeBash(e env) string {
+	return `# Written by rigz shell init bash; do not edit.
+_rigz_complete() {
+  local out line f files=0 mode=''
+  [[ ${COMP_WORDS[0]##*/} == tzh ]] && mode=--help
+  out=$(rigz __complete $mode -- "${COMP_WORDS[@]:1:COMP_CWORD}" 2>/dev/null)
+  COMPREPLY=()
+  while IFS= read -r line; do
+    [[ -z $line ]] && continue
+    if [[ $line == ':files' ]]; then
+      files=1
+      continue
+    fi
+    COMPREPLY+=("${line%%$'\t'*}")
+  done <<<"$out"
+  if (( files )); then
+    compopt -o filenames 2>/dev/null
+    while IFS= read -r f; do COMPREPLY+=("$f"); done < <(compgen -f -- "${COMP_WORDS[COMP_CWORD]}")
+  fi
+  return 0
+}
+complete -F _rigz_complete ` + strings.Join(completionNames(e), " ") + `
+`
+}
+
+// completionCode is the completion of zsh for rigz and for the old names that
+// are shims of rigz. "rigz shell init zsh" writes it to a file and sources it
+// where compdef exists.
+func completionCode(e env) string {
+	names := completionNames(e)
 	return `# Written by rigz shell init zsh; do not edit.
 if (( $+functions[compdef] )); then
   _rigz_complete() {

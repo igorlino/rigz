@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/igorlino/rigz/internal/datalist"
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/gen"
 	"github.com/igorlino/rigz/internal/migrate"
@@ -101,6 +102,52 @@ func wantedNames(e env, s *session) (names []wantedName, notes []string) {
 		names = append(names, wantedName{migrate.OldName, ""})
 	}
 	return names, notes
+}
+
+// wholeMachine is what a person who knows one overlay by its name must hear:
+// three commands of that name are not about the overlay alone.
+const wholeMachine = "Its setup, update and doctor work on the whole machine."
+
+// nameTagline is the line below the heading of the help of a command name:
+// what the name is, the modules whose lists the overlay changes, and that
+// three commands are about the whole machine. It is one line of a heading, so
+// it names the owner of a list and not each file. It reads the names of the
+// data files only, because every run of rigz asks for it.
+func nameTagline(s *session, overlayName string) string {
+	if overlayName == "" {
+		return "The old name of rigz. " + wholeMachine
+	}
+	seen := map[string]bool{}
+	for _, m := range s.modules {
+		if m.Source != overlayName || !m.Enabled {
+			continue
+		}
+		var names []string
+		entries, _ := os.ReadDir(filepath.Join(m.Dir, "data"))
+		for _, entry := range entries {
+			names = append(names, entry.Name())
+			// The app catalog has a form of its own, and no entry in "lists".
+			if entry.Name() == overlay.AppsPrefix+s.system+".json" {
+				seen["apps"] = true
+			}
+		}
+		for _, found := range datalist.Find(names, m.Uses) {
+			seen[found.Owner] = true
+		}
+	}
+	owners := make([]string, 0, len(seen))
+	for owner := range seen {
+		owners = append(owners, owner)
+	}
+	sort.Strings(owners)
+	text := "rigz with the overlay " + overlayName
+	switch n := len(owners); {
+	case n == 1:
+		text += ", which changes the lists of " + owners[0]
+	case n > 1:
+		text += ", which changes the lists of " + strings.Join(owners[:n-1], ", ") + " and " + owners[n-1]
+	}
+	return text + ". " + wholeMachine
 }
 
 func loadNames(state string) map[string]string {
@@ -224,7 +271,7 @@ func overlayNames(e env, s *session, check bool) int {
 			failed = true
 			continue
 		}
-		dir, err := gen.EnsureNamed(s.dir, s.state, s.system, s.roots[1:], skip, w.name)
+		dir, err := gen.EnsureNamed(s.dir, s.state, s.system, s.roots[1:], skip, w.name, nameTagline(s, w.overlay))
 		if err != nil {
 			fmt.Fprintf(e.stderr, "rigz: cannot write the files of %s: %v\n", w.name, err)
 			failed = true
@@ -329,21 +376,27 @@ func completionFile(state string) string {
 	return filepath.Join(state, "names", "completion.zsh")
 }
 
+// completionFileBash is the same for bash; "rigz shell init bash" sources it.
+func completionFileBash(state string) string {
+	return filepath.Join(state, "names", "completion.bash")
+}
+
 // writeCompletion keeps the completion file in step with the names: justz
 // prints the script, which asks justz what can come next, so the script
 // changes only when a name does. Without a name the file goes.
 func writeCompletion(e env, state, justz string, any bool) {
-	path := completionFile(state)
-	if !any {
-		_ = os.Remove(path)
-		return
-	}
-	out, code, err := e.runCapture([]string{justz, "completions", "zsh"}, e.environ())
-	if err != nil || code != 0 || len(out) == 0 {
-		return
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err == nil {
-		_ = writeIfChanged(path, out)
+	for shell, path := range map[string]string{"zsh": completionFile(state), "bash": completionFileBash(state)} {
+		if !any {
+			_ = os.Remove(path)
+			continue
+		}
+		out, code, err := e.runCapture([]string{justz, "completions", shell}, e.environ())
+		if err != nil || code != 0 || len(out) == 0 {
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err == nil {
+			_ = writeIfChanged(path, out)
+		}
 	}
 }
 
@@ -395,7 +448,7 @@ func refreshNames(s *session) {
 		}
 	}
 	for name := range names {
-		_, _ = gen.EnsureNamed(s.dir, s.state, s.system, s.roots[1:], skip, name)
+		_, _ = gen.EnsureNamed(s.dir, s.state, s.system, s.roots[1:], skip, name, nameTagline(s, names[name]))
 	}
 }
 

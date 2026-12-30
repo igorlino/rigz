@@ -32,6 +32,7 @@ Usage:
   rigz overlay <command>          add, list, update or remove an overlay: modules that are not part of rigz
   rigz pkg <command>              fetch a pinned download, or list the pinned downloads
   rigz shell init zsh [--time]    print what the startup file of zsh evaluates
+  rigz shell init bash            print what the startup file of bash evaluates: the completion
 
 Flags:
   -h, --help     Print this help

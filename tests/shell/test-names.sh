@@ -78,8 +78,9 @@ fi
 # 4. Its help is that of justz, under the name.
 out="$(cd "$tmp" && acme help 2>&1)" || true
 one="$(cd "$tmp" && acmeh acme hello 2>&1)" || true
-if [[ "$out" == *"acme (rigz)"*"From overlays"*"acme "*"Tools of the overlay"*"Commands"* && "$one" == *"acme acme hello"*"Say hello"* ]]; then
-    ok "4. the help shows the groups under the name, and the second name the help of one command"
+if [[ "$out" == *"acme (rigz)"*"rigz with the overlay one. Its setup, update and doctor work on the whole machine."*"From overlays"*"acme "*"Tools of the overlay"*"Commands"* \
+    && "$one" == *"acme acme hello"*"Say hello"* ]]; then
+    ok "4. the help says what the name is, shows the groups under it, and the second name the help of one command"
 else
     bad "4. help" "$(head -n 12 <<<"$out") | $(head -n 5 <<<"$one")"
 fi
@@ -97,6 +98,38 @@ if grep -q 'compdef _justz_complete.* acme acmeh' "$comp" 2>/dev/null && [[ "$in
 else
     bad "4c. completion" "$(tail -n 3 "$comp" 2>&1) | $(tail -n 2 <<<"$init")"
 fi
+# 4c2. bash has the same: a file of rigz, which rigz shell init bash sources.
+comp_bash="$XDG_STATE_HOME/rigz/names/completion.bash"
+init="$("$RIGZ" shell init bash 2>/dev/null)" || true
+if grep -q 'complete -F _justz_complete.* acme acmeh' "$comp_bash" 2>/dev/null && [[ "$init" == *"source '$comp_bash'"* ]]; then
+    ok "4c2. the completion of bash for the name is written, and rigz shell init bash sources it"
+else
+    bad "4c2. completion of bash" "$(tail -n 3 "$comp_bash" 2>&1) | $(tail -n 2 <<<"$init")"
+fi
+# A machine that got its names from an older rigz has the file for zsh only.
+rm -f "$comp_bash"
+"$RIGZ" shell init bash >/dev/null 2>&1 || true
+[[ -s "$comp_bash" ]] && ok "4c3. rigz shell init bash writes the file where only that of zsh is" || bad "4c3. the file of bash comes back" "$(ls "$XDG_STATE_HOME/rigz/names")"
+
+# 4c4. The help of the name says whose lists the overlay changes. The line is in no manifest,
+# so a new data file alone must reach it, with the next run of rigz.
+jq '.uses = ["tool-chrome"]' "$mod/module.json" > "$mod/module.json.new" && mv "$mod/module.json.new" "$mod/module.json"
+"$RIGZ" overlay names >/dev/null 2>&1 || true
+before="$(jq -r .tagline "$gen/config/commands.json")"
+mkdir -p "$mod/data"
+printf '{"skip":["none-such"]}\n' > "$mod/data/chrome-extensions.json"
+"$RIGZ" overlay list >/dev/null 2>&1 || true
+"$RIGZ" doctor acme-tools >/dev/null 2>&1 || true
+after="$(jq -r .tagline "$gen/config/commands.json")"
+if [[ "$before" == "rigz with the overlay one. Its setup, update and doctor work on the whole machine." \
+    && "$after" == "rigz with the overlay one, which changes the lists of tool-chrome. Its setup, update and doctor work on the whole machine." ]]; then
+    ok "4c4. the help of the name names the module whose list the overlay changes"
+else
+    bad "4c4. lists in the help" "$before | $after"
+fi
+rm -rf "$mod/data"
+manifest acme
+"$RIGZ" overlay names >/dev/null 2>&1 || true
 
 # 4d. The help as JSON names the command, so that an agent knows that it and rigz are one program.
 out="$("$RIGZ" help -j 2>/dev/null)" || true
@@ -148,7 +181,7 @@ manifest acme
 "$RIGZ" overlay names >/dev/null 2>&1 || true
 manifest ""
 out="$("$RIGZ" overlay names 2>&1)" && rc=0 || rc=$?
-if [[ "$rc" -eq 0 && ! -e "$JUSTZ_SHIM_DIR/acme" && ! -e "$JUSTZ_SHIM_DIR/acmeh" && ! -d "$gen" && ! -e "$comp" && "$(jq -r 'length' "$record")" == 0 ]] \
+if [[ "$rc" -eq 0 && ! -e "$JUSTZ_SHIM_DIR/acme" && ! -e "$JUSTZ_SHIM_DIR/acmeh" && ! -d "$gen" && ! -e "$comp" && ! -e "$comp_bash" && "$(jq -r 'length' "$record")" == 0 ]] \
     && [[ "$("$RIGZ" shell init zsh 2>/dev/null)" != *completion.zsh* ]]; then
     ok "8. an overlay that names no command any more loses the shims and the files"
 else

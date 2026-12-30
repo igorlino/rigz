@@ -111,6 +111,25 @@ func TestShellInitTime(t *testing.T) {
 	}
 }
 
+// bash gets the completion and nothing else: the shell code of the modules is
+// code for zsh.
+func TestShellInitBash(t *testing.T) {
+	dir := fakeRoot(t)
+	state := t.TempDir()
+	got := invoke(map[string]string{"RIGZ_ROOT": dir, "XDG_STATE_HOME": state}, nil, "shell", "init", "bash")
+	file := filepath.Join(state, "rigz", "completion", "rigz.bash")
+	if got.code != exit.OK || !strings.Contains(got.stdout, "&& source '"+file+"'") {
+		t.Fatalf("code %d, stdout %q, stderr %q", got.code, got.stdout, got.stderr)
+	}
+	if strings.Contains(got.stdout, "init.zsh") || strings.Contains(got.stdout, "compdef") {
+		t.Errorf("bash gets code for zsh: %q", got.stdout)
+	}
+	code, err := os.ReadFile(file)
+	if err != nil || !strings.Contains(string(code), "complete -F _rigz_complete rigz\n") || !strings.Contains(string(code), "rigz __complete $mode -- ") {
+		t.Errorf("the completion file: %v\n%s", err, code)
+	}
+}
+
 func TestShellErrors(t *testing.T) {
 	dir := fakeRoot(t)
 	withRoot := map[string]string{"RIGZ_ROOT": dir}
@@ -124,7 +143,8 @@ func TestShellErrors(t *testing.T) {
 		{"no sub-command", withRoot, []string{"shell"}, exit.Usage, "shell has one command"},
 		{"an unknown sub-command", withRoot, []string{"shell", "nope", "zsh"}, exit.Usage, "shell has one command"},
 		{"no shell name", withRoot, []string{"shell", "init"}, exit.Usage, "Usage: rigz shell init zsh"},
-		{"another shell", withRoot, []string{"shell", "init", "bash"}, exit.Usage, "knows zsh only"},
+		{"another shell", withRoot, []string{"shell", "init", "fish"}, exit.Usage, "knows zsh and bash"},
+		{"a flag for bash", withRoot, []string{"shell", "init", "bash", "--time"}, exit.Usage, "bash gets the completion only"},
 		{"an unknown flag", withRoot, []string{"shell", "init", "zsh", "--nope"}, exit.Usage, `unknown flag "--nope"`},
 		{"no root", nil, []string{"shell", "init", "zsh"}, exit.Refused, "adds nothing to this shell"},
 	}

@@ -244,9 +244,13 @@ Name it in `cli` of one module:
   An overlay that gets a name later needs a new approval.
 - `rigz overlay add`, `update` and `remove` write and remove the name, `rigz setup` writes it again, and `rigz doctor` checks it.
   `rigz overlay names` does only that; `-c` checks and writes nothing.
+- The line below the heading of its help says what the name is: `rigz` with your overlay, the modules whose lists the overlay changes, and that `setup`, `update` and `doctor` work on the whole machine.
 - With zsh the name completes its groups, commands and flags: `rigz` keeps the completion of `justz` in its state folder, and its startup block loads it where `compinit` ran before the block.
+  With bash it does the same after one line in `~/.bashrc`, which is yours to add: `eval "$(rigz shell init bash)"`.
 - `rigz help -j` lists the names under `names`, each with its overlay, so that an agent knows that `acme` and `rigz` are one program.
 - A new machine gets `rigz`, your overlay and its name with one line and one approval: `rigz bootstrap -o <folder or git address>`.
+  A dev container names the overlay in the option `overlay` of the Feature of `rigz`.
+  The build adds no overlay, because it has nobody to ask; the container says the command to run each time you attach, until the overlay is there.
 - It needs `just` and `justz` on the machine; the bootstrap and `rigz setup` install both.
   The name is a shim of `justz` on files that `rigz` writes in its state folder; nobody edits them, and the justfile of your checkout is never on the `PATH`.
 - `rigz` never takes a name from another program: a file that `justz` did not write, or a shim of another project, stays as it is, and `rigz` says so.
@@ -256,8 +260,6 @@ Name it in `cli` of one module:
 - A name is 2 to 24 small letters, digits and dashes, and not `rigz`, `just`, `justz` or `jz`.
   An overlay has one name.
 - Give each group a `label`: the first page of the help prints it.
-
-Not built yet: the help of the name does not say which lists the overlay changes, and completion is for zsh only.
 
 ## A public overlay
 

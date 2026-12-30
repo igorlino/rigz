@@ -58,6 +58,7 @@ On the first run of a version it unpacks them to `~/.local/state/rigz/root/`, an
 ./rigz tool git -h        # one command
 ./rigz help tool git      # the same with examples; needs justz
 ./rigz shell init zsh     # what the startup file of zsh evaluates
+./rigz shell init bash    # the same for bash: the completion only
 ./rigz module list        # the modules, and which hooks each has
 ./rigz doctor tool        # the checks of one group; changes nothing
 ./rigz doctor -j          # every check, as JSON

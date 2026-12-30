@@ -213,9 +213,19 @@ func TestQuote(t *testing.T) {
 func TestNamedAndImportFiles(t *testing.T) {
 	dir := root(t)
 	state := t.TempDir()
-	named, err := EnsureNamed(dir, state, "macos", nil, nil, "acme")
+	named, err := EnsureNamed(dir, state, "macos", nil, nil, "acme", "rigz with the overlay acme-overlay.")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if reg := read(t, filepath.Join(named, "config", "commands.json")); !strings.Contains(reg, `"tagline": "rigz with the overlay acme-overlay."`) {
+		t.Error("the registry of a command name has no tagline")
+	}
+	// The line is not in a manifest, so a new one writes the files again.
+	if _, err := EnsureNamed(dir, state, "macos", nil, nil, "acme", "Another line."); err != nil {
+		t.Fatal(err)
+	}
+	if reg := read(t, filepath.Join(named, "config", "commands.json")); !strings.Contains(reg, `"tagline": "Another line."`) {
+		t.Error("a new tagline did not reach the registry")
 	}
 	if main := read(t, filepath.Join(named, "justfile")); !strings.Contains(main, "[private]\n[no-exit-message]\nversion:\n    @rigz --version\n") {
 		t.Errorf("no version recipe under a command name:\n%s", main)

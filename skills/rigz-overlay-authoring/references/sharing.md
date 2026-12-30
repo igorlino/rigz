@@ -76,6 +76,9 @@ rigz overlay update rigz-overlay
 - An overlay that differs from what was approved is left out with "changed since approval".
   The fix is `rigz overlay update <name>` by the person, never an edit of the copy that `rigz` keeps.
 - A new machine gets `rigz`, the overlay and its command name with one line: `rigz bootstrap -o <folder or git address>`.
+- A dev container names the overlay in the option `overlay` of the Feature of `rigz`.
+  The build adds no overlay, because the approval is the person's: the container says the command to run at each attach, until the overlay is there.
+  Do not work around that in a `postCreateCommand`; without a terminal `rigz overlay add` ends with `3`.
 - Test the overlay again when `rigz` has a new release, and read its changelog for new command names: a command of `rigz` with the name of one of yours in the same group leaves your module out.
 
 ## More than one overlay

@@ -46,15 +46,18 @@ func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// runShell handles "rigz shell init zsh [--time]".
+// runShell handles "rigz shell init zsh [--time]" and "rigz shell init bash".
 func runShell(args []string, e env) int {
-	const usageLine = "Usage: rigz shell init zsh [--time]\n"
+	const usageLine = "Usage: rigz shell init zsh [--time]\n       rigz shell init bash\n"
 	if len(args) < 2 || args[0] != "init" {
 		fmt.Fprint(e.stderr, "rigz: shell has one command, init.\n"+usageLine)
 		return exit.Usage
 	}
+	if args[1] == "bash" {
+		return shellInitBash(args[2:], e, usageLine)
+	}
 	if args[1] != "zsh" {
-		fmt.Fprintf(e.stderr, "rigz: shell init knows zsh only, not %q.\n%s", args[1], usageLine)
+		fmt.Fprintf(e.stderr, "rigz: shell init knows zsh and bash, not %q.\n%s", args[1], usageLine)
 		return exit.Usage
 	}
 	timed := false
@@ -118,6 +121,44 @@ func runShell(args []string, e env) int {
 			q := shellQuote(path)
 			fmt.Fprintf(e.stdout, "[[ -r %s ]] && (( $+functions[compdef] )) && source %s\n", q, q)
 		}
+	}
+	return exit.OK
+}
+
+// shellInitBash prints what the startup file of bash evaluates: the
+// completion of rigz and of the command names of the overlays, and nothing
+// else. The shell code of a module is code for zsh (shell/init.zsh), which is
+// the shell that rigz sets up; a person who works in bash still gets the
+// completion. rigz writes no line to a startup file of bash: the person adds
+// the line.
+func shellInitBash(flags []string, e env, usageLine string) int {
+	if len(flags) > 0 {
+		fmt.Fprintf(e.stderr, "rigz: shell init bash takes no flag, not %q: bash gets the completion only, and --time is about the shell code of the modules, which is for zsh.\n%s", flags[0], usageLine)
+		return exit.Usage
+	}
+	state, err := stateDir(e.getenv)
+	if err != nil {
+		// The output is evaluated at the start of every shell: on an error it
+		// must be empty, and the reason goes to the terminal.
+		fmt.Fprintf(e.stderr, "rigz: %v, so rigz adds nothing to this shell.\n", err)
+		return exit.Refused
+	}
+	fmt.Fprint(e.stdout, "# rigz shell init bash: the completion of rigz and of the command names of the overlays. The shell code of the modules is for zsh.\n")
+	path := filepath.Join(state, "completion", "rigz.bash")
+	if os.MkdirAll(filepath.Dir(path), 0o755) == nil && writeIfChanged(path, []byte(completionCodeBash(e))) == nil {
+		q := shellQuote(path)
+		fmt.Fprintf(e.stdout, "[[ -r %s ]] && source %s\n", q, q)
+	}
+	// A machine that got its command names from an older rigz has the file
+	// for zsh only.
+	if len(loadNames(state)) > 0 && !fileExists(completionFileBash(state)) {
+		if justz, err := e.lookPath("justz"); err == nil {
+			writeCompletion(e, state, justz, true)
+		}
+	}
+	if path := completionFileBash(state); fileExists(path) {
+		q := shellQuote(path)
+		fmt.Fprintf(e.stdout, "[[ -r %s ]] && source %s\n", q, q)
 	}
 	return exit.OK
 }

@@ -569,6 +569,9 @@ A tool like this is used daily through names on `PATH` and a block in `~/.zshrc`
   A module whose file fails `zsh -n` gets no line, and `rigz doctor` reports it with the reason.
 - `rigz shell init --time` prints the start time of each module.
   `RIGZ_SHELL_SKIP` takes module ids to leave out, for a shell that must start when a module is broken.
+- bash gets the completion and nothing else: `rigz shell init bash` prints the lines that load the completion of `rigz` and of the command names of the overlays.
+  The shell code of a module is code for zsh, the shell that `rigz` sets up.
+  `rigz` writes no line to a startup file of bash; a person who works in bash adds `eval "$(rigz shell init bash)"`.
 - No module edits a startup file itself; a lint fails on it.
 - The `uninstall` hook of a module removes its shims; `rigz setup --uninstall` removes the block.
 - A sandbox tier is named for what it gives, not for its mechanism.
@@ -937,7 +940,7 @@ What differs from the design:
 | Point | Now | Reason |
 | --- | --- | --- |
 | How a command runs | `rigz` starts the entry script itself; the generated justfiles are written when `rigz help` runs | No module has a `recipes.just`, and a normal run stays at one process |
-| Bare command names and shell completion | Not there | A full path, `rigz <group> <cmd>`, never becomes ambiguous |
+| Bare command names | `rigz` itself takes the full path only; the command name of an overlay, a shim of `justz`, takes a bare name at a prompt | A full path, `rigz <group> <cmd>`, never becomes ambiguous |
 | Two runs at the same time | Each generated folder gets its name in one rename; there is no lock | A second `rigz` sees all of a folder or none of it |
 | A failed `check` | The modules that require it are still checked | A check changes nothing, and each finding is of use; `setup` and `update` skip them |
 | A check of an optional tool | Always `ok`, with a note when the tool is not there | A tool that the user did not ask for is not a fault of the machine |
@@ -970,16 +973,21 @@ Not built:
 - The picks of one person still in the lists of `rigz`: they leave for a personal overlay, and the lists become a neutral base.
 - A first run on WSL2 from nothing: `bootstrap.sh` runs on Linux too, and `bootstrap.ps1` still names the steps of the old tool.
 
+Proven on one real machine: `rigz migrate`, `rigz setup` and `rigz doctor` ran on a Mac that had the old tool.
+That Mac runs `rigz` now; what it has beyond the base is in a personal overlay, and the old name is a command name of `rigz`.
+
 Not proven:
 
-- `rigz setup`, `rigz doctor --fix` and `rigz migrate` on a real machine.
-  The tests run them in a temporary home folder, with stand-ins for the package managers.
+- The same on a real WSL2 machine, and a first run from nothing on a real Mac.
+  The tests run them in a temporary home folder, with stand-ins for the package managers, and the `first-run` job of CI runs the bootstrap, setup and doctor on Ubuntu.
 
 Planned next, in this order:
 
 1. The dev container Feature in a registry.
    It is built and tested (`features/src/rigz`, `scripts/test-feature.sh`): it installs the binary of a release after a check of its `sha256`, and runs the bootstrap and `rigz setup` as the user of the container, without `sudo`, with the shell, `git`, Node.js, the agent CLIs and the skills.
    `rigz` does not run as root, and stays so: in an image with root only the Feature installs the binary and says how to give the container a user.
+   It takes an overlay as an option and adds none: only a person can approve what an overlay brings, and the build of an image has nobody to ask.
+   So the build records the origin, and the Feature says the command to run each time a person attaches, until the overlay is there.
    What is open: the Feature is in no registry, so a repository takes it as a folder, and its setup needs a release newer than 0.1.1.
 2. A launcher tier that starts an agent inside the dev container of a project.
    The module `tool-devcontainer` is built: `rigz tool devcontainer` checks each `devcontainer.json` of a repository (it can be read, its user is not root, it names the rigz Feature, each Feature has a version), prints the lines to add, and installs the dev container CLI.
@@ -994,17 +1002,14 @@ Planned next, in this order:
    `rigz overlay add`, `update` and `remove` write and remove the name, the configure hook of the core writes it again, and its check hook finds a name that is not in place.
    `rigz help -j` names each such command, so that an agent knows that it and `rigz` are one program; the skill stays about `rigz`.
    With zsh the name completes: `rigz` keeps the completion of `justz` in its state folder, and its startup block loads it.
+   bash has the same through `rigz shell init bash`.
+   The line below the heading of its help says what the name is: `rigz` with that overlay, the modules whose lists the overlay changes, and that `setup`, `update` and `doctor` work on the whole machine.
    `rigz bootstrap -o <origin>` adds an overlay before `rigz setup`, so that a new machine is one line and one approval, and `rigz setup` installs `justz`.
    An author takes the justfile for the work on an overlay from `templates/overlay/justfile`; it is not on the `PATH`.
-   Open:
-   - The help of the name says which lists the overlay changes, and that `setup`, `update` and `doctor` are about the whole machine.
-   - Completion for bash.
-   - The dev container Feature takes an overlay, as the bootstrap does.
-4. A first run on a real Mac: `rigz migrate`, `rigz setup` and `rigz doctor`, with every finding fixed before the next release.
-   What that Mac has beyond the base goes in an overlay, which with `rigz` takes the place of the old tool there.
-5. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
+   Nothing of it is open.
+4. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
    What that machine has beyond the base goes in an overlay too: the same one when the machines belong to one person, with a file for each system.
-6. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
+5. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
    It waits for a person who uses it, because CI cannot test a desktop.
    Today such a machine gets the WSL2 form of the scripts of VS Code and Chrome, and the winget entries of the app catalog: each needs a Windows host and does not say so yet.
    Its app entries start in an overlay, and move to `rigz` when they are of use to others.

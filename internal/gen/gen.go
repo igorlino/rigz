@@ -145,8 +145,11 @@ func Ensure(root, stateDir, system string, more []registry.Root, skip map[string
 // <stateDir>/names/<name> and returns that folder. The folder keeps its path,
 // because a shim of justz points at it; its content is written again when the
 // manifests changed.
-func EnsureNamed(root, stateDir, system string, more []registry.Root, skip map[string]bool, name string) (string, error) {
-	return ensureAt(root, filepath.Join(stateDir, "names", name), system, more, skip, Options{CLI: name})
+//
+// tagline is the line below the heading of the help: what the name is, and
+// what the overlay changes.
+func EnsureNamed(root, stateDir, system string, more []registry.Root, skip map[string]bool, name, tagline string) (string, error) {
+	return ensureAt(root, filepath.Join(stateDir, "names", name), system, more, skip, Options{CLI: name, Tagline: tagline})
 }
 
 // ImportDir is the folder, below the state folder, of the files that another
@@ -182,6 +185,10 @@ func ensureAt(root, dir, system string, more []registry.Root, skip map[string]bo
 	name := opts.CLI
 	if opts.Import {
 		name += "\x00import"
+	}
+	if opts.Tagline != "" {
+		// The line is not in a manifest: a data file of an overlay changes it.
+		name += "\x00" + opts.Tagline
 	}
 	sum := sha256.New()
 	sum.Write([]byte(format))
@@ -397,7 +404,7 @@ var ownCommands = []struct{ name, desc string }{
 	{"module", "List, enable, disable or remove a module"},
 	{"overlay", "Add, list, update or remove an overlay: modules that are not part of rigz"},
 	{"pkg", "Fetch a pinned download, or list the pinned downloads"},
-	{"shell", "Print what the startup file of zsh evaluates"},
+	{"shell", "Print what the startup file of zsh or bash evaluates"},
 }
 
 // format changes when this package writes other files from the same manifests.
@@ -452,6 +459,8 @@ func ownRecipe(b *bytes.Buffer, c struct{ name, desc string }, opts Options) {
 // flags and exit codes.
 type Options struct {
 	CLI string
+	// Tagline is the line below the heading of the help of a command name.
+	Tagline string
 	// Import makes the main file one that another justfile imports.
 	Import bool
 }
@@ -522,6 +531,9 @@ func files(manifests []manifest, root, system string, opts Options) (map[string]
 		merged["cli"] = opts.CLI
 		// The title says what the name is: rigz, under the name of an overlay.
 		merged["name"] = opts.CLI + " (rigz)"
+		if opts.Tagline != "" {
+			merged["tagline"] = opts.Tagline
+		}
 	}
 	// justz keeps the registry in one order: the core group first, then the others by name.
 	mergedGroups := map[string]any{}

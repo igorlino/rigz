@@ -250,7 +250,10 @@ A test is `modules/<id>/tests/test-<topic>.sh`, or `test-<topic>.<os>.sh` for on
 - `rigz` never takes a name from another program.
   Before you propose a name, look for it: `command -v <name>`.
 - It needs `just` and `justz` on the machine; `rigz setup` installs both.
-- The completion is for zsh only.
+- With zsh the name completes after `rigz setup`.
+  With bash it completes after one line in `~/.bashrc`, which the person adds: an `eval` of what `rigz shell init bash` prints.
+- The help of the name says, below its heading, whose lists the overlay changes, and that `setup`, `update` and `doctor` work on the whole machine.
+  Do not repeat that in a `label`.
 
 ## Extension points
 

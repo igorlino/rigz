@@ -94,5 +94,27 @@ else
     echo "  ⏭ 5. a real zsh takes the code (skipped, needs zsh)"
 fi
 
+# 6. bash gets the completion and nothing else, for the same names.
+comp_bash="$XDG_STATE_HOME/rigz/completion/rigz.bash"
+init="$("$RIGZ" shell init bash 2>/dev/null)" && rc=0 || rc=$?
+flag="$("$RIGZ" shell init bash --time 2>&1)" && flag_rc=0 || flag_rc=$?
+if [[ "$rc" -eq 0 && "$init" == *"source '$comp_bash'"* && "$init" != *compdef* && "$init" != *init.zsh* \
+    && "$(tail -n 1 "$comp_bash")" == "complete -F _rigz_complete rigz tz" && "$flag_rc" -eq 2 && "$flag" == *"bash gets the completion only"* ]]; then
+    ok "6. rigz shell init bash sources the completion for rigz and tz, and no code for zsh"
+else
+    bad "6. shell init bash" "rc=$rc flag=$flag_rc $init | $(tail -n 1 "$comp_bash" 2>&1)"
+fi
+
+# 7. A real bash takes the code and completes with it: this bash, and the bash 3.2 of macOS.
+try_bash='eval "$(rigz shell init bash)"
+COMP_WORDS=(rigz ov); COMP_CWORD=1; _rigz_complete; first="${COMPREPLY[*]}"
+COMP_WORDS=(rigz overlay na); COMP_CWORD=2; _rigz_complete
+printf "%s|%s|%s" "$first" "${COMPREPLY[*]}" "$(complete -p rigz)"'
+for shell in "$BASH" /bin/bash; do
+    [[ -x "$shell" ]] || continue
+    got="$("$shell" --norc --noprofile -c "$try_bash" 2>&1)" || true
+    [[ "$got" == "overlay|names|complete -F _rigz_complete rigz" ]] && ok "7. $shell completes a command and a word of a command of the binary" || bad "7. $shell" "$got"
+done
+
 printf "completion tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]
