@@ -1,8 +1,9 @@
 # The justfile of an overlay of rigz, for the work on it. Copy it, with config/commands.json, to
 # the root of the overlay, and write the name of the overlay in "name" of config/commands.json.
 #
-# It is for its author and for its CI: nobody who uses the overlay runs it, and it is never on
-# the PATH. What they run is rigz, or the command name that the overlay asks for.
+# It is for its author: nobody who uses the overlay runs it, and it is never on the PATH. What
+# they run is rigz, or the command name that the overlay asks for. The CI of the overlay runs the
+# same two commands of rigz without this file: ci/check.yml beside it, for GitHub Actions.
 # It needs rigz, just and justz on PATH.
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 set positional-arguments

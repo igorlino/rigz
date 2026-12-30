@@ -17,7 +17,7 @@ metadata:
   author: rigz
   domain: workstation
   scope: optional
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # Overlay authoring for `rigz`
@@ -75,6 +75,7 @@ When no point fits, say so and name the case; do not copy the script into the ov
      README.md             what it brings, and the tested version of rigz
      justfile              copy of assets/justfile
      config/commands.json  copy of assets/config/commands.json; "name" is the name of the overlay
+     .github/workflows/check.yml   copy of assets/ci/check.yml, when the repository is on GitHub
      modules/
        acme-lists/         data only
        acme-gateway/       a command, a hook, a test

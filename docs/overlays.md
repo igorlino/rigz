@@ -170,7 +170,10 @@ rigz doctor acme-gateway                   # its check hook
   The justfile imports the recipes of `rigz` from its state folder, so `just ai claude` in the folder is `rigz ai claude`; on a machine without `rigz` only your recipes exist.
   A recipe of yours wins over a command of `rigz` with the same name.
   The completion of `justz` and `justz check` follow the import: the check compares your recipes with your registry, and reports nothing about a command of `rigz`.
-  Run it in the CI of the overlay, on each system that a module declares.
+- For the CI of the overlay, copy [`templates/overlay/ci/check.yml`](../templates/overlay/ci/check.yml) to `.github/workflows/check.yml`.
+  It gets one release of `rigz`, used only when GitHub confirms that the workflow of `rigz` built the file, and runs `rigz module check .` and `rigz module test .` on Ubuntu and macOS.
+  It needs no secret, no registration and neither `just` nor `justz`, and it installs what the lints need: without ShellCheck `rigz` leaves that lint out, and a run would pass with less than it claims.
+  Keep in its list the systems that a module declares, and raise `RIGZ_VERSION` when you test the overlay with a newer `rigz`.
 - A test is `modules/<id>/tests/test-<topic>.sh`, and `rigz module test <folder>` runs it in a temporary home folder in which the overlay is in use, with `rigz` on the `PATH`.
   So a test calls a command of the overlay as a person does (`rigz acme status`), and needs no registration, on your machine and in CI.
   The tests are code of the folder and run as you; only the home folder, the configuration and the state are temporary.

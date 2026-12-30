@@ -9,6 +9,7 @@
 #   4. The skill names no command of the old tool.
 #   5. Every scenario in evals/ has its fields, and its patterns are regular expressions.
 #   6. The files in assets/ of the rigz-overlay-authoring skill are those of templates/overlay.
+#   7. The workflow of templates/overlay installs the newest release of rigz.
 set -euo pipefail
 
 ROOT="${RIGZ_ROOT:?run this test with: just sh-test}"
@@ -173,16 +174,27 @@ else
     bad "5. the scenarios (${#scenarios[@]} found, at least 8 wanted)" "$wrong"
 fi
 
-# The skill for authors carries the two files of templates/overlay, because an installed rigz has
-# no checkout: a copy that differs would teach an old justfile.
+# The skill for authors carries the files of templates/overlay, because an installed rigz has
+# no checkout: a copy that differs would teach an old justfile or an old workflow.
 differ=""
-for f in justfile config/commands.json; do
+for f in justfile config/commands.json ci/check.yml; do
     cmp -s "$ROOT/templates/overlay/$f" "$OVERLAY_SKILL_DIR/assets/$f" || differ+="    $f"$'\n'
 done
 if [[ -z "$differ" ]]; then
     ok "6. the overlay skill carries the files of templates/overlay as they are"
 else
     bad "6. a file of skills/rigz-overlay-authoring/assets differs from templates/overlay (copy it again)" "$differ"
+fi
+
+# 7. The workflow for the CI of an overlay installs a release of rigz by its version. It names
+# the newest release of the changelog, so that a release of rigz raises it: an overlay that copies
+# the file must not start with an old rigz.
+newest="$(sed -n 's/^## \([0-9][0-9.]*\) - .*/\1/p' "$ROOT/CHANGELOG.md" | head -n 1)"
+named="$(sed -n 's/^ *RIGZ_VERSION: "\(.*\)"$/\1/p' "$ROOT/templates/overlay/ci/check.yml")"
+if [[ -n "$newest" && "$named" == "$newest" ]]; then
+    ok "7. the workflow of templates/overlay installs the newest release of rigz ($newest)"
+else
+    bad "7. templates/overlay/ci/check.yml installs rigz ${named:-nothing}, and the newest release of the changelog is ${newest:-unknown}" "change RIGZ_VERSION, and copy the file to the assets of the skill"
 fi
 
 printf "skill and docs tests: %d passed, %d failed\n" "$passed" "$failed"

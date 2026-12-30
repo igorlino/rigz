@@ -59,6 +59,8 @@ When nobody answers, the table is the first part of the result, and the work goe
   Use `example.com` and invented names.
 - State in `README.md`: what the overlay brings, the systems of each module, the version of `rigz` it was tested with, and for a public one the license.
 - `just check` ends with `0`.
+- On GitHub, the workflow of [../assets/ci/check.yml](../assets/ci/check.yml) is in `.github/workflows/`, so that every push and pull request runs the same check.
+  A run on macOS costs more minutes of a private repository: keep it only when a module is for macOS.
 - Protect the main branch of a company overlay and review every change: its code runs with the rights of every developer who approved it.
 
 ## A release

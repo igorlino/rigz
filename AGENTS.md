@@ -42,7 +42,7 @@ Instructions for an agent that works on this repository.
   It teaches judgment and takes the facts from `rigz help -j`; a command or a flag in it that no manifest declares fails `tests/shell/test-skill-docs.sh`.
 - `skills/rigz-overlay-authoring/`: the skill for agents that write or change an overlay, written by hand and checked by the same test.
   It is optional (`metadata.scope: optional`): `rigz ai skills -i -s rigz-overlay-authoring` installs it.
-  Its `assets/` holds the two files of `templates/overlay` as they are, because an installed `rigz` has no checkout; the test fails when they differ, so change both together.
+  Its `assets/` holds the files of `templates/overlay` as they are (the justfile, `config/commands.json`, `ci/check.yml`), because an installed `rigz` has no checkout; the test fails when they differ, so change both together.
   A fact in it was run before it was written: a rule that `rigz module check` does not enforce is named as such.
 - `evals/`: scenarios that test the skill, and the grader of a run (`evals/README.md`).
   An agent mistake with `rigz` becomes a scenario and a correction of the skill in one change.

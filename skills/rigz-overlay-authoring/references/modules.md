@@ -235,6 +235,9 @@ A test is `modules/<id>/tests/test-<topic>.sh`, or `test-<topic>.<os>.sh` for on
 
 - CI needs no registration: `rigz module check .` and `rigz module test .` run on a machine with `rigz` alone.
   Run them on each system that a module declares.
+  For GitHub Actions, copy [../assets/ci/check.yml](../assets/ci/check.yml) to `.github/workflows/check.yml` as it is, then take out of its list a system that no module is for.
+  It installs one release of `rigz` after a check of where the file was built, and the tools of the lints.
+  Do not replace that step with a download that checks nothing, and do not add a secret: the run needs none.
 
 ## A command name
 

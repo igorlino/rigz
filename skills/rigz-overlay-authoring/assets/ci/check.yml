@@ -1,0 +1,105 @@
+# The check of an overlay of rigz on GitHub Actions. Copy it to .github/workflows/check.yml of
+# the overlay. It needs no secret and no registration of the overlay: it reads the repository,
+# gets rigz from its release, and runs what "just check" runs.
+#
+# A private overlay stays private: the run sends nothing anywhere, and a pull request from a fork
+# gets no secret, because there is none.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to a branch ends the run of the older one.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # One line for each system that a module of the overlay is for. Take out a system that
+        # no module is for: a run on macOS costs more minutes of a private repository.
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      # The tag after each address is the version of that commit; change both together.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # What the lints of rigz need. Without one of them rigz leaves a lint out and says so, and
+      # the run would pass with less than it claims; so this step ends when one is missing.
+      # bash: the scripts of rigz need bash 5, and macOS has 3.2.
+      - name: Install the tools of the lints (macOS)
+        if: runner.os == 'macOS'
+        run: brew install shellcheck jq bash
+      # The Ubuntu image has an older ShellCheck, and the lint of rigz needs 0.12.0 or newer.
+      - name: Install the tools of the lints (Linux)
+        if: runner.os == 'Linux'
+        env:
+          SHELLCHECK_VERSION: v0.12.0
+          # The hash of the linux.x86_64 archive of that version: change both together.
+          SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+        run: |
+          set -euo pipefail
+          sudo apt-get update -y >/dev/null
+          sudo apt-get install -y --no-install-recommends zsh jq >/dev/null
+          archive="$RUNNER_TEMP/shellcheck.tar.xz"
+          curl -fsSL -o "$archive" "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          echo "${SHELLCHECK_SHA256}  ${archive}" | sha256sum -c -
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          # In place of the older one of the image, so that no second one is on PATH.
+          dest="$(command -v shellcheck || echo /usr/local/bin/shellcheck)"
+          sudo install -m 755 "$RUNNER_TEMP/shellcheck-${SHELLCHECK_VERSION}/shellcheck" "$dest"
+      - name: The tools are there
+        run: |
+          set -euo pipefail
+          for tool in shellcheck jq zsh; do
+            command -v "$tool" >/dev/null || { echo "::error::$tool is missing: rigz would leave a lint out"; exit 1; }
+          done
+          shellcheck --version | sed -n 2p
+
+      # rigz, from its release: one version, used only when GitHub confirms that the workflow of
+      # igorlino/rigz built this file, and when its sha256 is the one of the release.
+      - name: Install rigz
+        env:
+          RIGZ_VERSION: "0.1.2"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$RUNNER_OS-$RUNNER_ARCH" in
+            Linux-X64) target=linux-amd64 ;;
+            Linux-ARM64) target=linux-arm64 ;;
+            macOS-X64) target=darwin-amd64 ;;
+            macOS-ARM64) target=darwin-arm64 ;;
+            *) echo "::error::rigz has no release for $RUNNER_OS-$RUNNER_ARCH"; exit 1 ;;
+          esac
+          archive="rigz-$RIGZ_VERSION-$target.tar.gz"
+          base="https://github.com/igorlino/rigz/releases/download/v$RIGZ_VERSION"
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o "$archive" "$base/$archive"
+          curl -fsSL -o checksums.txt "$base/rigz-$RIGZ_VERSION-checksums.txt"
+          gh attestation verify "$archive" --repo igorlino/rigz >/dev/null
+          want="$(awk -v f="$archive" '$2 == f { print $1 }' checksums.txt)"
+          have="$(shasum -a 256 "$archive" | cut -d' ' -f1)"
+          [ -n "$want" ] && [ "$want" = "$have" ] || { echo "::error::the sha256 of $archive is not the one of the release"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/rigz-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/rigz-bin" rigz
+          echo "$RUNNER_TEMP/rigz-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/rigz-bin/rigz" --version
+
+      # The manifests, the script rules and the lints of every module.
+      - name: rigz module check
+        run: rigz module check .
+      # The tests of the modules: each in a temporary home folder in which this overlay is in
+      # use. A test for another system is left out by its name.
+      - name: rigz module test
+        run: rigz module test .
