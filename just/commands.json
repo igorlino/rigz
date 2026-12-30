@@ -107,6 +107,18 @@
             "read-only"
           ]
         },
+        "pins-stale": {
+          "desc": "List the pinned downloads of the modules whose source has a newer one; run it before a release",
+          "detail": "It reads each `modules/*/data/downloads.json` and the files with a `sha256` in the app catalogs, and asks GitHub for the newest release, or the newest commit of the file. It changes nothing and downloads no file. A download from another host is listed as by hand.\n\nRenovate does not raise these pins: a person changes the version, the address and the hash together.",
+          "exits": {
+            "0": "Every pin that can be checked is the newest",
+            "1": "A pin is behind",
+            "2": "A source could not be read, or `gh` is missing"
+          },
+          "tags": [
+            "read-only"
+          ]
+        },
         "secrets-check": {
           "desc": "Scan every commit for a secret with gitleaks, as the secrets job of CI does",
           "detail": "Needs `gitleaks`. It reads the whole history. A finding names the file and the line, never the value.",

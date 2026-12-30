@@ -103,6 +103,11 @@ feature-test:
 pins-check:
     python3 scripts/pins.py check
 
+[doc('List the pinned downloads of the modules whose source has a newer one; run it before a release')]
+[group('check')]
+pins-stale:
+    python3 scripts/pins-stale.py
+
 [doc('Fail when a file names a host, an address or a private name that must not be public')]
 [group('check')]
 names-check:
