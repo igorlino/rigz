@@ -61,6 +61,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The completion offers the words of a command of the binary, such as `rigz overlay names`, on a machine without `justz` too.
 - `rigz tool vscode -V` and `rigz tool chrome -V` named two faults of the manifest of `rigz` whenever an overlay added or left out an entry.
   They compare the manifest with the list of `rigz` itself now, and still read every entry of the changed list.
 - `rigz doctor <module>` for a module without a check hook said "0 modules checked: ."; it says now that the module has no check hook.

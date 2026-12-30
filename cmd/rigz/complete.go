@@ -35,12 +35,22 @@ func runComplete(args []string, e env) int {
 	if len(args) == 1 {
 		prefix = args[0]
 	}
+	quiet := e
+	quiet.stderr = discard{}
+	// The words of a command of the binary are known here, not in a manifest,
+	// so they need no justz.
+	if shim == "jz" && len(args) >= 2 {
+		if _, ok := ownWords[args[0]]; ok {
+			if s, _ := open(quiet); s != nil {
+				completeBinary(e, s, args)
+			}
+			return exit.OK
+		}
+	}
 	justz, err := e.lookPath("justz")
 	if err != nil {
 		return completeOwn(e, first, prefix)
 	}
-	quiet := e
-	quiet.stderr = discard{}
 	s, _ := open(quiet)
 	if s == nil {
 		return exit.OK
@@ -58,13 +68,6 @@ func runComplete(args []string, e env) int {
 	project, err := gen.Ensure(s.dir, state, s.system, s.roots[1:], skip)
 	if err != nil || e.chdir(project) != nil {
 		return exit.OK
-	}
-	// The words of a command of the binary are known here, not in a manifest.
-	if shim == "jz" && len(args) >= 2 {
-		if _, ok := ownWords[args[0]]; ok {
-			completeBinary(e, s, args)
-			return exit.OK
-		}
 	}
 	argv := append([]string{justz, "__complete", "--shim", shim, "--"}, args...)
 	out, code, err := e.runCapture(argv, e.environ())
