@@ -915,7 +915,7 @@ Checks that every push runs:
 - The test that every command belongs to a feature entry.
 
 The WSL2 job runs on a Windows runner.
-The image has WSL 2 and no distribution; `wsl.exe --install -d Ubuntu-24.04 --no-launch` installs one in under a minute.
+The image has WSL 2 and no distribution; `wsl.exe --install -d Ubuntu-26.04 --no-launch` installs one in under a minute.
 Inside it, Windows programs are on `PATH`, `winget.exe` and PowerShell run, and `WSLENV` is empty.
 `gsudo.exe` is not installed there, so the elevated paths stay untested.
 

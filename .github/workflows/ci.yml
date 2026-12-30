@@ -188,7 +188,7 @@ jobs:
       - name: Install the distribution
         shell: pwsh
         run: |
-          wsl.exe --install -d Ubuntu-24.04 --no-launch
+          wsl.exe --install -d Ubuntu-26.04 --no-launch
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           wsl.exe --list --verbose
       - name: Run the shell checks in WSL2
@@ -196,7 +196,7 @@ jobs:
         run: |
           $drive = $env:GITHUB_WORKSPACE.Substring(0, 1).ToLower()
           $repo = "/mnt/$drive" + $env:GITHUB_WORKSPACE.Substring(2).Replace('\', '/')
-          wsl.exe -d Ubuntu-24.04 -u root -- bash "$repo/scripts/ci-wsl2.sh" "$repo"
+          wsl.exe -d Ubuntu-26.04 -u root -- bash "$repo/scripts/ci-wsl2.sh" "$repo"
           exit $LASTEXITCODE
 
   # Builds every release archive without publishing, so a broken release
