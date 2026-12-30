@@ -1,0 +1,29 @@
+# rigz
+
+> rigz is one binary that sets up, checks and repairs a developer machine on macOS, Linux and WSL2. Each tool is a small module with a check and a repair, and a private overlay adds the modules of one person or one company.
+
+Agents: start with "For agents". Find a command with `rigz help -j`, and read a result with `-j`. Exit codes: 0 done, 1 failed, 2 wrong usage, 3 a person is needed (stop and hand the command to the user), 4 refused by the state, 5 done and a restart is needed.
+
+## Docs
+
+- [For agents](https://raw.githubusercontent.com/igorlino/rigz/main/docs/for-agents.md): the contract for an agent, and what it must leave to a person
+- [Prompt guide](https://raw.githubusercontent.com/igorlino/rigz/main/docs/prompt-guide.md): what a person says to an agent that has the skills
+- [Getting started](https://raw.githubusercontent.com/igorlino/rigz/main/docs/getting-started.md): look, preview, set up, keep right
+- [Installation](https://raw.githubusercontent.com/igorlino/rigz/main/docs/installation.md): Homebrew, the bootstrap scripts, Windows, a dev container, and how to verify a release
+- [Commands](https://raw.githubusercontent.com/igorlino/rigz/main/docs/commands.md): the commands of the binary, the reserved flags, the exit codes and the JSON
+- [Configuration](https://raw.githubusercontent.com/igorlino/rigz/main/docs/configuration.md): what rigz writes on a machine, and the environment variables
+- [Overlays](https://raw.githubusercontent.com/igorlino/rigz/main/docs/overlays.md): a repository of your own that builds on rigz
+- [Security](https://raw.githubusercontent.com/igorlino/rigz/main/docs/security.md): root, downloads, the trust of an overlay, agent sandboxes, and what is not pinned
+- [Migration](https://raw.githubusercontent.com/igorlino/rigz/main/docs/migrate.md): from the old tool, `tz`
+- [Why rigz](https://raw.githubusercontent.com/igorlino/rigz/main/docs/why.md): when to use it, and when another tool fits better
+- [FAQ and troubleshooting](https://raw.githubusercontent.com/igorlino/rigz/main/docs/faq.md)
+
+## Skills
+
+- [rigz-cli](https://raw.githubusercontent.com/igorlino/rigz/main/skills/rigz-cli/SKILL.md): how an agent runs and troubleshoots `rigz`
+- [rigz-overlay-authoring](https://raw.githubusercontent.com/igorlino/rigz/main/skills/rigz-overlay-authoring/SKILL.md): how to write or change an overlay
+
+## Optional
+
+- [Design](https://raw.githubusercontent.com/igorlino/rigz/main/docs/design.md): the architecture, the contract of a module, and what is designed and not built
+- [JSON Schema of a module manifest](https://raw.githubusercontent.com/igorlino/rigz/main/schema/module.schema.json)

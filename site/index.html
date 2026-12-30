@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rigz: set up, check and repair a developer machine</title>
+<meta name="description" content="One binary that sets up, checks and repairs a developer machine on macOS, Linux and WSL2. Each tool is a small module with a check and a repair.">
+<link rel="canonical" href="https://igorlino.github.io/rigz/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="rigz">
+<meta property="og:url" content="https://igorlino.github.io/rigz/">
+<meta property="og:title" content="rigz: set up, check and repair a developer machine">
+<meta property="og:description" content="One binary that sets up, checks and repairs a developer machine on macOS, Linux and WSL2.">
+<meta property="og:image" content="https://igorlino.github.io/rigz/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="rigz: set up, check, repair. A terminal runs rigz doctor and rigz doctor --fix.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://igorlino.github.io/rigz/og.png">
+<meta name="theme-color" content="#07090d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307090d'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='20' font-weight='700' text-anchor='middle' fill='%2338f5b0'%3Er%3C/text%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="glow" aria-hidden="true"></div>
+
+<header class="nav">
+  <a class="brand" href="#top"><span class="prompt">$</span> rigz</a>
+  <nav>
+    <a href="#why">Why</a>
+    <a href="#start">Quickstart</a>
+    <a href="#features">What you get</a>
+    <a href="#trust">Your machine</a>
+    <a href="#agents">Agents</a>
+    <a href="#docs">Docs</a>
+  </nav>
+  <div class="tools">
+    <button type="button" class="theme" aria-label="Switch theme" hidden></button>
+    <a class="btn small" href="https://github.com/igorlino/rigz">GitHub</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <p class="eyebrow">macOS · Linux · WSL2 · single binary · MIT</p>
+    <h1>Your machine,<br><span class="grad">checked and repaired.</span></h1>
+    <p class="lede">One binary that sets up, checks and repairs a developer machine on macOS, Linux and WSL2. Each tool is a small module with a check and a repair.</p>
+
+    <div class="install" data-copy="brew trust --formula igorlino/tap/rigz &amp;&amp; brew install igorlino/tap/rigz">
+      <span class="prompt">$</span>
+      <code>brew trust --formula igorlino/tap/rigz &amp;&amp; brew install igorlino/tap/rigz</code>
+      <button type="button" aria-label="Copy install command">Copy</button>
+    </div>
+    <p class="sub"><a href="https://github.com/igorlino/rigz/blob/main/docs/installation.md">A new Mac, Linux, Windows or dev container</a> · <a href="https://github.com/igorlino/rigz/releases/latest">Latest release</a> · early stage: version 0.1</p>
+
+    <div class="term" id="term" role="tabpanel" tabindex="0" aria-labelledby="tab-0" hidden>
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span id="term-title">rigz doctor</span></div>
+      <pre id="term-body"></pre>
+    </div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Demo command" hidden>
+      <button type="button" role="tab" id="tab-0" aria-controls="term" aria-selected="true" class="on">rigz doctor</button>
+      <button type="button" role="tab" id="tab-1" aria-controls="term" aria-selected="false">rigz doctor --fix</button>
+      <button type="button" role="tab" id="tab-2" aria-controls="term" aria-selected="false">rigz module list</button>
+    </div>
+    <div class="demo-ctl"><button type="button" id="demo-pause" hidden>Pause the demo</button></div>
+    <noscript><p class="sub">The page shows a terminal here when scripts run: <code>rigz doctor</code> reports each module and names the repair of a fault, and <code>rigz doctor --fix</code> repairs it.</p></noscript>
+    <p class="sub"><code>rigz doctor</code> changes nothing. <code>rigz doctor --fix</code> repairs only the modules that the check named. The terminal shows real output of the binary, on three small modules of a test.</p>
+  </section>
+
+  <section id="why" class="reveal">
+    <h2>Why</h2>
+    <p class="sect-lede">A Brewfile and a dotfiles repository describe a state. A machine also needs work that is a command.</p>
+    <div class="cols">
+      <article class="card spot">
+        <h3>Drift</h3>
+        <p>Commit signing stops, Node.js falls behind, a shell hook is gone. Nothing tells you, until a task fails in the middle of other work.</p>
+      </article>
+      <article class="card spot">
+        <h3>The other half</h3>
+        <p>A check that names its repair, git that signs through 1Password, a security audit, a coding agent in a sandbox: none of these is a list of packages.</p>
+      </article>
+    </div>
+    <p class="note"><code>rigz</code> is that half, with the installs it needs. It works beside a dotfiles tool. <a href="https://github.com/igorlino/rigz/blob/main/docs/why.md">How it compares with mise, chezmoi, Nix and Ansible</a>.</p>
+  </section>
+
+  <section id="start" class="reveal">
+    <h2>Quickstart</h2>
+    <p class="sect-lede">The order changes the least first: look, then preview, then set up.</p>
+    <ol class="steps">
+      <li><code>brew trust --formula igorlino/tap/rigz</code><span>Homebrew trusts one formula of a tap, never the whole tap</span></li>
+      <li><code>brew install igorlino/tap/rigz</code><span>the binary, with <code>just</code>, <code>justz</code>, <code>jq</code> and bash 5</span></li>
+      <li><code>rigz doctor</code><span>the state of the machine; changes nothing</span></li>
+      <li><code>rigz setup -n</code><span>the steps that a setup would run</span></li>
+      <li><code>rigz setup</code><span>install and configure every module, or name one: <code>rigz setup tool-git</code></span></li>
+    </ol>
+    <h3>A machine without Homebrew</h3>
+    <div class="grid">
+      <a class="card spot" href="https://github.com/igorlino/rigz/blob/main/docs/installation.md#the-bootstrap-script"><code>bootstrap.sh</code><p>A new Mac or a new Linux: a server, a container, WSL2. Check its <code>sha256</code>, preview with <code>-n</code>, then run it.</p></a>
+      <a class="card spot" href="https://github.com/igorlino/rigz/blob/main/docs/installation.md#windows"><code>bootstrap.ps1</code><p>A new Windows: it enables WSL2 and installs Ubuntu. <code>-Plan</code> prints what it would do.</p></a>
+      <a class="card spot" href="https://github.com/igorlino/rigz/blob/main/docs/installation.md#a-dev-container"><code>ghcr.io/igorlino/rigz/rigz</code><p>A dev container: one Feature in <code>devcontainer.json</code>.</p></a>
+    </div>
+    <p class="note">Then: <a href="https://github.com/igorlino/rigz/blob/main/docs/getting-started.md">Getting started</a>.</p>
+  </section>
+
+  <section id="features" class="reveal">
+    <h2>What you get</h2>
+    <div class="grid">
+      <a class="card spot" href="https://github.com/igorlino/rigz/blob/main/docs/commands.md"><code>rigz doctor</code> <code>setup</code> <code>update</code><p>Check, set up and update every module, or one. A failed check names the command that repairs it.</p></a>
+      <a class="card spot" href="https://github.com/igorlino/rigz/blob/main/docs/commands.md#groups"><code>rigz tool</code><p>Git with 1Password signing, Node.js, Go, VS Code, Chrome, the shell and its tools.</p></a>
+      <a class="card spot" href="https://github.com/igorlino/rigz/blob/main/docs/commands.md#groups"><code>rigz apps</code><p>Desktop apps from a catalog, and the Brewfile.</p></a>
+      <a class="card spot" href="https://github.com/igorlino/rigz/blob/main/docs/commands.md#groups"><code>rigz sec</code><p>Audits of dependencies, secrets, file permissions and TLS. Scans of many repositories.</p></a>
+      <a class="card spot" href="https://github.com/igorlino/rigz/blob/main/docs/security.md#agent-sandboxes"><code>rigz ai</code> <code>rigz sbx</code><p>Claude Code, Codex, Antigravity and Copilot in the sandbox of the agent, or in a microVM.</p></a>
+      <a class="card spot" href="https://github.com/igorlino/rigz/blob/main/docs/overlays.md"><code>rigz overlay</code><p>Your apps, extensions and identities in a repository of your own. No fork.</p></a>
+    </div>
+  </section>
+
+  <section id="trust" class="reveal">
+    <h2>What it does to your machine</h2>
+    <p class="sect-lede">A tool that sets up a machine asks for trust. These are the rules that it keeps.</p>
+    <ul class="pills">
+      <li class="spot"><b>No script runs as root.</b> <code>rigz</code> refuses <code>sudo</code>, and runs the one command that needs root itself.</li>
+      <li class="spot"><b>A download is pinned.</b> A file that a script downloads and runs has a version and a <code>sha256</code>. No script pipes a download into a shell.</li>
+      <li class="spot"><b>An overlay needs your yes.</b> <code>rigz</code> shows what it brings, registers it only at a terminal, and leaves it out when its files change.</li>
+      <li class="spot"><b>It keeps what it did not write.</b> It writes shims to <code>~/.local/bin</code> and one marked block to <code>~/.zshrc</code>, and never replaces a file of another tool.</li>
+      <li class="spot"><b>Verified releases.</b> SHA256 checksums and build provenance for the binary and both bootstrap scripts.</li>
+    </ul>
+    <p class="note">The boundaries, and what is not pinned: <a href="https://github.com/igorlino/rigz/blob/main/docs/security.md">Security</a>.</p>
+  </section>
+
+  <section id="agents" class="reveal">
+    <h2>Built for agents</h2>
+    <p class="sect-lede">An agent should not have to guess. Six exit codes, seven reserved flags, and JSON with <code class="nb">-j</code>, the same in every command.</p>
+    <div class="split">
+      <div class="term static">
+        <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>rigz doctor -j core</span></div>
+<pre>{
+  <span class="k">"schema"</span>: 1,
+  <span class="k">"command"</span>: <span class="s">"doctor"</span>,
+  <span class="k">"results"</span>: [
+    {
+      <span class="k">"module"</span>: <span class="s">"core"</span>,
+      <span class="k">"hook"</span>: <span class="s">"check"</span>,
+      <span class="k">"status"</span>: <span class="s">"ok"</span>,
+      <span class="k">"message"</span>: <span class="s">"the core tools, rigz and its startup block are in place"</span>,
+      <span class="k">"seconds"</span>: 0.369
+    }
+  ],
+  <span class="k">"exit"</span>: 0
+}</pre>
+      </div>
+      <div class="side">
+        <h3>Exit code 3: a person is needed</h3>
+        <p>A sign-in, a password, the approval of an overlay. The agent stops and hands the command to you; no flag answers for a person.</p>
+        <h3>Two skills</h3>
+        <p><code>rigz-cli</code> teaches an agent to use <code>rigz</code>. <code>rigz-overlay-authoring</code> teaches it to write an overlay.</p>
+        <div class="install" data-copy="rigz ai skills -i">
+          <span class="prompt">$</span>
+          <code>rigz ai skills -i</code>
+          <button type="button" aria-label="Copy the command that installs the skills">Copy</button>
+        </div>
+        <p class="sub"><a href="https://github.com/igorlino/rigz/blob/main/docs/prompt-guide.md">What to say to your agent</a> · <a href="https://github.com/igorlino/rigz/blob/main/docs/for-agents.md">The contract for an agent</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="docs" class="reveal">
+    <h2>Documentation</h2>
+    <div class="links">
+      <a href="https://github.com/igorlino/rigz/blob/main/docs/getting-started.md">Getting started</a>
+      <a href="https://github.com/igorlino/rigz/blob/main/docs/installation.md">Installation</a>
+      <a href="https://github.com/igorlino/rigz/blob/main/docs/commands.md">Commands</a>
+      <a href="https://github.com/igorlino/rigz/blob/main/docs/configuration.md">Configuration</a>
+      <a href="https://github.com/igorlino/rigz/blob/main/docs/overlays.md">Overlays</a>
+      <a href="https://github.com/igorlino/rigz/blob/main/docs/security.md">Security</a>
+      <a href="https://github.com/igorlino/rigz/blob/main/docs/for-agents.md">For agents</a>
+      <a href="https://github.com/igorlino/rigz/blob/main/docs/prompt-guide.md">Prompt guide</a>
+      <a href="https://github.com/igorlino/rigz/blob/main/docs/migrate.md">Migration</a>
+      <a href="https://github.com/igorlino/rigz/blob/main/docs/why.md">Why rigz</a>
+      <a href="https://github.com/igorlino/rigz/blob/main/docs/faq.md">FAQ</a>
+      <a href="https://github.com/igorlino/rigz/blob/main/docs/design.md">Design</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span class="ack">Acknowledgements: <code>rigz</code> builds on <a href="https://github.com/casey/just">just</a>, <a href="https://github.com/igorlino/justz">justz</a> and <a href="https://brew.sh">Homebrew</a>.</span>
+  <span>rigz · <a href="https://github.com/igorlino/rigz/blob/main/LICENSE">MIT</a> · an independent open source project, not backed by any company</span>
+  <span><a href="https://github.com/igorlino/rigz/releases">Releases</a> · <a href="https://github.com/igorlino/rigz/issues">Issues</a> · <a href="https://github.com/igorlino/rigz/blob/main/SECURITY.md">Security</a></span>
+</footer>
+
+<p id="copy-status" class="sr-only" role="status"></p>
+
+<script src="demo.js"></script>
+<script src="player.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
