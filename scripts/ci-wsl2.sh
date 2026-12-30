@@ -67,7 +67,7 @@ SHELLCHECK_VERSION=v0.12.0
 # The hash of the linux.x86_64 archive of that version: change both together.
 SHELLCHECK_SHA256=28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
 # renovate: datasource=github-releases depName=rvben/rumdl extractVersion=^v(?<version>.+)$
-RUMDL_VERSION=0.4.3
+RUMDL_VERSION=0.4.4
 # The hash of the manylinux_2_28_x86_64 wheel of that version on PyPI: change both together.
 RUMDL_SHA256=7360c0bc8b23ff0a20441c4aff90f72c54292ce7cad11cddd64f123b3fde80a7
 
