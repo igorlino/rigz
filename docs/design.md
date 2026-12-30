@@ -790,7 +790,7 @@ Today 2 download paths check a hash, and one of them skips the check when the fi
   A hash that was recorded on one machine covers that pair alone, and a missing pair fails validation.
   This covers `.deb` files, disk images, archives and fonts.
 - A catalog entry names a version, not "latest" or a branch.
-  Renovate raises the pins.
+  A person raises the pin: "Upstream updates".
 - No module pipes a download into a shell; a lint fails on it.
   An installer script is downloaded, checked and then run.
   The Homebrew installer in the bootstrap is pinned to a commit and a hash.
@@ -850,6 +850,24 @@ Today 2 download paths check a hash, and one of them skips the check when the fi
 - The Homebrew formula pins the hash of the archive.
   Homebrew does not verify the provenance.
 - Releases are built in CI only, with actions pinned by commit and a token limited to the tap.
+
+### Upstream updates
+
+| What | Who notices a new version | Who decides |
+| --- | --- | --- |
+| Go modules, GitHub actions | Dependabot, each week | The checks of the pull request, then a person |
+| A tool of CI with a `# renovate:` comment above its version | Renovate; `just pins-check` fails when two pins of one tool differ | The checks, then a person |
+| A download of a module, with its `sha256` | `just pins-stale`, before each tag | A person; `just pin-raise <name>` writes the pin |
+
+- Renovate is the hosted app, for this repository alone, and reads only what `renovate.json` names.
+  It can write to the repository, as every app with pull requests can, and a tag `v*` starts a release: a ruleset of the repository must let only the owner create such a tag and push to `main`.
+  To remove it: take the repository out of the app on GitHub, and delete `renovate.json` and the comments.
+- A version with a hash next to it gets the new hash in the same pull request.
+  Renovate raises the version alone, and no check of a pull request downloads the file: the job that does runs on `main`.
+- A new version is judged before it is taken; the `upstream-release-assistant` skill of `igorlino/agent-skills` has the steps.
+  Read every release in between, the security advisories and the license; say whom a change reaches; end with merge, wait or skip.
+- A download that `rigz` hands to a machine and never runs in a test (a `.deb`, a disk image, an installer) has three rules more: the release is 3 days old or older, the publisher is the one of the release before, and the hash agrees with a checksum or an attestation of the publisher where one exists.
+  The hash of a pin proves that every machine gets the file that was hashed, not that the file is good.
 
 ### Secrets
 

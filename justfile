@@ -106,7 +106,12 @@ pins-check:
 [doc('List the pinned downloads of the modules whose source has a newer one; run it before a release')]
 [group('check')]
 pins-stale:
-    python3 scripts/pins-stale.py
+    python3 scripts/module-pins.py stale
+
+[doc('Raise one pinned download of a module: new version, addresses, sha256 and sizes, in every file that holds the pin')]
+[group('build')]
+pin-raise name *args:
+    python3 scripts/module-pins.py raise "$@"
 
 [doc('Fail when a file names a host, an address or a private name that must not be public')]
 [group('check')]

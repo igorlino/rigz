@@ -101,6 +101,42 @@
             "read-only"
           ]
         },
+        "pin-raise": {
+          "desc": "Raise one pinned download of a module: new version, addresses, sha256 and sizes, in every file that holds the pin",
+          "detail": "It downloads each file of the pin into a temporary folder and writes the new version, addresses, hashes and sizes: into the file of the pin, and into every other file that holds the old address or hash, such as a bootstrap script. No downloaded file is run.\n\nThe hash proves that every machine gets the file that was downloaded here, not that the file is good: judge the release first (\"Upstream updates\" in docs/design.md). Afterwards read `git diff` and run `just ci`.",
+          "args": [
+            {
+              "name": "name",
+              "desc": "The name of the pin, as `just pins-stale` lists it"
+            },
+            {
+              "name": "version",
+              "desc": "The version to take; default: the newest"
+            },
+            {
+              "name": "--young",
+              "desc": "Take a release that is younger than 3 days"
+            }
+          ],
+          "examples": [
+            {
+              "cmd": "just pin-raise gitkraken 12.9.0",
+              "desc": "Raise a pin that is not from GitHub to a version you name"
+            },
+            {
+              "cmd": "just pin-raise sourcegit",
+              "desc": "Raise a pin to the newest release"
+            }
+          ],
+          "exits": {
+            "0": "The pin is raised, or was at that version already",
+            "1": "A download failed, or the release is too young; nothing was written",
+            "2": "Wrong arguments, or a source that could not be read"
+          },
+          "tags": [
+            "writes-files"
+          ]
+        },
         "pins-check": {
           "desc": "Fail when a pinned tool version cannot be read, or two pins of one tool disagree",
           "tags": [
@@ -109,7 +145,7 @@
         },
         "pins-stale": {
           "desc": "List the pinned downloads of the modules whose source has a newer one; run it before a release",
-          "detail": "It reads each `modules/*/data/downloads.json` and the files with a `sha256` in the app catalogs, and asks GitHub for the newest release, or the newest commit of the file. It changes nothing and downloads no file. A download from another host is listed as by hand.\n\nRenovate does not raise these pins: a person changes the version, the address and the hash together.",
+          "detail": "It reads each `modules/*/data/downloads.json` and the `download` of each app, and asks GitHub for the newest release, or the newest commit of the file, with its age and its publisher. It changes nothing and downloads no file. A download from another host is listed as by hand.\n\nRenovate does not raise these pins: the version, the address and the hash change together. Judge a release before you raise its pin (\"Upstream updates\" in docs/design.md), then run `just pin-raise <name>`.",
           "exits": {
             "0": "Every pin that can be checked is the newest",
             "1": "A pin is behind",
