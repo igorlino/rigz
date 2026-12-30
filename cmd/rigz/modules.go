@@ -76,6 +76,9 @@ func runModule(args []string, e env) int {
 	if s == nil {
 		return code
 	}
+	// The author of an overlay runs "module check" and "module list" after a
+	// change of a manifest, and reads the help of the command name next.
+	refreshNames(s)
 	if args[0] == "check" {
 		if len(words) != 1 {
 			fmt.Fprint(e.stderr, "rigz: module check takes one folder.\n"+moduleUsage)

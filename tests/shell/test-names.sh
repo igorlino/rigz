@@ -131,6 +131,25 @@ rm -rf "$mod/data"
 manifest kit
 "$RIGZ" overlay names >/dev/null 2>&1 || true
 
+# 4c5. A change of a manifest reaches the help of the name without "rigz overlay names": the
+# author runs the help or "rigz module" next, or types the bare name or a bare group of it.
+# The second name (kith) is justz alone, and shows what one of these runs left.
+describe() { jq --arg d "$1" '.groups.kit.commands.hello.desc = $d' "$mod/module.json" > "$mod/module.json.new" && mv "$mod/module.json.new" "$mod/module.json"; }
+described() { jq -r '.groups.kit.commands.hello.desc // empty' "$gen/config/commands.json"; }
+describe "Say one"; "$RIGZ" help >/dev/null 2>&1 || true; by_help="$(described)"
+describe "Say two"; "$RIGZ" module check "$mod" >/dev/null 2>&1 || true; by_module="$(described)"
+describe "Say three"; by_name="$(cd "$tmp" && kit 2>&1)" || true; after_name="$(described)"
+describe "Say four"; by_group="$(cd "$tmp" && kit kit 2>&1)" || true
+by_second="$(cd "$tmp" && kith kit hello 2>&1)" || true
+if [[ "$by_help" == "Say one" && "$by_module" == "Say two" && "$after_name" == "Say three" && "$by_name" == *"kit (rigz)"* \
+    && "$by_group" == *"Say four"* && "$by_second" == *"Say four"* ]]; then
+    ok "4c5. the help, rigz module, the bare name and a bare group bring the help of the name in step with a changed manifest"
+else
+    bad "4c5. in step" "help=$by_help module=$by_module name=$after_name | $(head -n 8 <<<"$by_group") | $(head -n 5 <<<"$by_second")"
+fi
+manifest kit
+"$RIGZ" overlay names >/dev/null 2>&1 || true
+
 # 4d. The help as JSON names the command, so that an agent knows that it and rigz are one program.
 out="$("$RIGZ" help -j 2>/dev/null)" || true
 if [[ "$(jq -r '.names[0] | .name + " " + .overlay + " " + .same' <<<"$out" 2>/dev/null)" == "kit one rigz" && "$(jq -r '.cli' <<<"$out")" == rigz \

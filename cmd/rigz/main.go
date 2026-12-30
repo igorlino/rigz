@@ -18,6 +18,7 @@ import (
 	"github.com/igorlino/rigz/internal/engine"
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/fetch"
+	"github.com/igorlino/rigz/internal/gen"
 )
 
 const usage = `rigz sets up and maintains a developer machine on macOS and WSL2.
@@ -214,6 +215,8 @@ func run(args []string, e env) int {
 		return runPkg(args[1:], e)
 	case "__complete":
 		return runComplete(args[1:], e)
+	case gen.RefreshCommand:
+		return runRefreshNames(e)
 	}
 	return dispatch(args, e)
 }

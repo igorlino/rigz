@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -436,6 +437,12 @@ func syncNames(e env) {
 // commands: after an upgrade of rigz or a change of a module, a name would
 // else not know a new command until the next setup. A failure is not one of
 // the run.
+//
+// The runs that do it are a command of a module (dispatch), the help, and
+// "rigz module". A bare name and a bare group of a name show a page of justz
+// and start no such run, so their recipes ask for it first (runRefreshNames).
+// The help of one command under a name (<name>h <command>) is justz alone: it
+// shows the files as the last of these runs left them.
 func refreshNames(s *session) {
 	names := loadNames(s.state)
 	if len(names) == 0 {
@@ -465,4 +472,16 @@ func namesAfterUpdate(e env, s *session) {
 		return
 	}
 	_, _, _ = e.runCapture([]string{rigz, "overlay", "names"}, e.environ())
+}
+
+// runRefreshNames is "rigz __names": refreshNames and nothing else. The recipe
+// behind a bare command name runs it before justz reads the files. It prints
+// nothing and always succeeds: a page of old files is better than no page.
+func runRefreshNames(e env) int {
+	quiet := e
+	quiet.stdout, quiet.stderr = io.Discard, io.Discard
+	if s, _ := open(quiet); s != nil {
+		refreshNames(s)
+	}
+	return exit.OK
 }
