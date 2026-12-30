@@ -27,6 +27,7 @@ generativelanguage.googleapis.com
 ghostty.org
 github.com
 help.openai.com
+igorlino.github.io
 itunes.apple.com
 json-schema.org
 keepachangelog.com
@@ -44,3 +45,5 @@ taskfile.dev
 www.7-zip.org
 www.conventionalcommits.org
 www.mintlify.com
+www.sitemaps.org
+www.w3.org

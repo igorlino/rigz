@@ -1,0 +1,4 @@
+{
+  "id": "tool-zoxide",
+  "groups": { "tool": { "title": "Tools", "desc": "tools", "commands": {} } }
+}
