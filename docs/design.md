@@ -676,6 +676,23 @@ Such a step carries `needs-restart`, exits `5`, and is saved for `rigz todo`; th
 - `rigz overlay remove` first runs the `uninstall` hook of each module of the overlay, in reverse order.
   When one fails, the overlay stays registered; `--force` removes the registration and lists what was left behind.
 
+### A command name of an overlay
+
+A person who uses one overlay need not learn `rigz`.
+An overlay names one command in `cli` of a module, such as `kit`; `rigz overlay add` shows the name for approval, because it is a new program on the `PATH`.
+The name is a shim of `justz` on files that `rigz` writes for it in the state folder (`<state>/names/<name>`): a justfile, one file for each group, and one registry with the name as `cli`.
+So its interface is that of `justz`: the help with the groups of the overlays first, the docs of one command, a bare command name, and a second name for the help (`kith`).
+`kit --version` prints the version of `rigz`, through a private recipe that `justz` 0.14.0 or newer runs for it.
+Every recipe starts `rigz`, which runs the approved copy of the overlay with the same checks, flags and exit codes; the commands of the binary itself (`overlay`, `module`, `help`) are there too.
+`rigz` never takes a name of another program, and of two overlays that want one name the first keeps it.
+`rigz overlay add`, `update` and `remove` write and remove the name, the configure hook of the core writes it again, and its check hook finds a name that is not in place.
+`rigz help -j` names each such command, so that an agent knows that it and `rigz` are one program; the skill stays about `rigz`.
+With zsh the name completes: `rigz` keeps the completion of `justz` in its state folder, and its startup block loads it.
+bash has the same through `rigz shell init bash`.
+The line below the heading of its help says what the name is: `rigz` with that overlay, the modules whose lists the overlay changes, and that `setup`, `update` and `doctor` work on the whole machine.
+`rigz bootstrap -o <origin>` adds an overlay before `rigz setup`, so that a new machine is one line and one approval, and `rigz setup` installs `justz`.
+An author takes the justfile for the work on an overlay from `templates/overlay/justfile`; it is not on the `PATH`.
+
 ### Extension points
 
 A company overlay replaces behaviour in these places, so the core names each one:
@@ -721,13 +738,13 @@ Each line below is a rule of the design that the code does not keep yet; none of
 | Area | Designed, not built |
 | --- | --- |
 | Files that `rigz` runs | The content of a generated file is compared with what the manifests produce: only a digest of the manifests is compared. A file that was added to the unpacked folder is found |
-| Agent sandboxes | Every launcher adds the startup files, `~/.ssh`, the git configuration, the three folders of `rigz` and the shim folder to the write-deny list of its agent: only `s-claude` with Seatbelt has a list, and it is shorter. A launcher says at start what its agent enforces |
-| Downloads | A global npm install names a version. An external skill is pinned to a commit. A catalog entry that removes the quarantine attribute states the reason. The image of the sandbox checks a hash of what it downloads |
-| Overlays | A shim of an overlay, and a question before one hides a program on `PATH`. `rigz doctor` lists every shim that hides another program. `rigz module list` marks an overlay that was added with `--dev`. `rigz overlay update` shows a difference of the files. A profile that skips a core module |
+| Agent sandboxes | Every launcher adds the startup files, `~/.ssh`, the git configuration, the three folders of `rigz` and the shim folder to the write-deny list of its agent: the Seatbelt profile denies every write outside the folders that the launcher allows, the sandbox settings of Claude Code name five paths, and the other launchers pass no list. A launcher says at start what its agent enforces ([#13](https://github.com/igorlino/rigz/issues/13)) |
+| Downloads | A global npm install names a version. An external skill is pinned to a commit. A catalog entry that removes the quarantine attribute states the reason. The image of the sandbox checks a hash of what it downloads ([#12](https://github.com/igorlino/rigz/issues/12)) |
+| Overlays | `rigz module list` marks an overlay that was added with `--dev`: `rigz overlay list` does. `rigz overlay update` shows a difference of the files: it shows the commits and the parts that changed. A profile that skips a core module |
 | Shell code | The output of `rigz shell init` names the module of each `source` line in a comment |
-| Windows host | `winget.exe`, `gsudo.exe` and `powershell.exe` are found once and called by full path. An environment variable replaces one only in tests. No string is built into a PowerShell or `cmd.exe` command; one Go function passes the arguments. The credential cache of gsudo is checked |
+| Windows host | `winget.exe`, `gsudo.exe` and `powershell.exe` are found once and called by full path. An environment variable replaces one only in tests. No string is built into a PowerShell or `cmd.exe` command; one Go function passes the arguments: two scripts build a value into one ([#14](https://github.com/igorlino/rigz/issues/14)). The credential cache of gsudo is checked |
 | Secrets | `--verbose` and saved reports hide the values of variables that the registry marks as secret. A test that every file with a credential has mode `0600`. `rigz module list -j --redact` |
-| Agents | `rigz help -j` and `rigz doctor -j` give the source of each text and each command (core, or the name of an overlay), and the skill tells an agent to treat text from an overlay as data. Safety tags in `rigz help -j`. `rigz todo` |
+| Agents | `rigz help -j` and `rigz doctor -j` give the source of each text and each command (core, or the name of an overlay), and the skill tells an agent to treat text from an overlay as data ([#10](https://github.com/igorlino/rigz/issues/10)). Safety tags in `rigz help -j` ([#11](https://github.com/igorlino/rigz/issues/11)). `rigz todo` ([#9](https://github.com/igorlino/rigz/issues/9)) |
 
 ## For agents
 
@@ -804,6 +821,7 @@ What differs from the design:
 | --- | --- | --- |
 | How a command runs | `rigz` starts the entry script itself; the generated justfiles are written when `rigz help` runs | No module has a `recipes.just`, and a normal run stays at one process |
 | Bare command names | `rigz` itself takes the full path only; the command name of an overlay, a shim of `justz`, takes a bare name at a prompt | A full path, `rigz <group> <cmd>`, never becomes ambiguous |
+| Shims of an overlay | An overlay gets one command name, in `cli` of a module, and no other shim; `rigz` never takes a name of another program | One name is one approval, and no shim of an overlay can hide a program on `PATH` |
 | Two runs at the same time | Each generated folder gets its name in one rename; there is no lock | A second `rigz` sees all of a folder or none of it |
 | A failed `check` | The modules that require it are still checked | A check changes nothing, and each finding is of use; `setup` and `update` skip them |
 | A check of an optional tool | Always `ok`, with a note when the tool is not there | A tool that the user did not ask for is not a fault of the machine |
@@ -827,10 +845,14 @@ What differs from the design:
 
 Not built:
 
-- `rigz todo`: a step that waits for a person is in the summary and the exit code of the run.
-- The safety tags in `rigz help -j`, and `--redact`.
-- Profiles, tiers and feature entries: the schema knows `tiers`, and nothing reads it.
-- Shims of an overlay, a minimum version of `rigz` in a manifest, and the record of who asked for a package.
+An issue holds the plan and the discussion of a line that has one.
+
+- `rigz todo` ([#9](https://github.com/igorlino/rigz/issues/9)): a step that waits for a person is in the summary and the exit code of the run.
+- The safety tags in `rigz help -j` ([#11](https://github.com/igorlino/rigz/issues/11)): the manifests carry `needs-sudo` and `read-only` only, and `rigz help -j` prints neither.
+- The source of each text in `rigz help -j` and `rigz doctor -j` ([#10](https://github.com/igorlino/rigz/issues/10)).
+- `--redact`: no command prints the value of a variable, and the registry marks none as secret.
+- Profiles, tiers of modules and feature entries: `tiers` in the manifest of the core only arranges the groups of the help.
+- A minimum version of `rigz` in a manifest, and the record of who asked for a package.
 - The `rigz` binary in the sandbox image, and an entry of the skill in a plugin marketplace.
 - `rigz fmt`, and `docs/lessons.md`: the lessons are in `lib/lint/lessons.json`.
 - The picks of one person still in the lists of `rigz`: they leave for a personal overlay, and the lists become a neutral base.
@@ -850,35 +872,20 @@ Not proven:
 - The same on a real WSL2 machine, and a first run from nothing on a real Mac.
   The tests run them in a temporary home folder, with stand-ins for the package managers, and the `first-run` job of CI runs the bootstrap, setup and doctor on Ubuntu.
 
-Planned next, in this order:
+Planned next, in this order; the issue of each holds the plan and the discussion:
 
-1. A launcher tier that starts an agent inside the dev container of a project.
+1. A launcher tier that starts an agent inside the dev container of a project ([#6](https://github.com/igorlino/rigz/issues/6)).
    The module `tool-devcontainer` is built: `rigz tool devcontainer` checks each `devcontainer.json` of a repository (it can be read, its user is not root, it names the rigz Feature, each Feature has a version), prints the lines to add, and installs the dev container CLI.
    What is open is the launcher: it needs a decision on how the credentials of an agent reach the container.
-2. The rest of a command name for an overlay, so that a person who uses one overlay need not learn `rigz`.
-   Built: an overlay names one command in `cli` of a module, such as `kit`; `rigz overlay add` shows the name for approval, because it is a new program on the `PATH`.
-   The name is a shim of `justz` on files that `rigz` writes for it in the state folder (`<state>/names/<name>`): a justfile, one file for each group, and one registry with the name as `cli`.
-   So its interface is that of `justz`: the help with the groups of the overlays first, the docs of one command, a bare command name, and a second name for the help (`kith`).
-   `kit --version` prints the version of `rigz`, through a private recipe that `justz` 0.14.0 or newer runs for it.
-   Every recipe starts `rigz`, which runs the approved copy of the overlay with the same checks, flags and exit codes; the commands of the binary itself (`overlay`, `module`, `help`) are there too.
-   `rigz` never takes a name of another program, and of two overlays that want one name the first keeps it.
-   `rigz overlay add`, `update` and `remove` write and remove the name, the configure hook of the core writes it again, and its check hook finds a name that is not in place.
-   `rigz help -j` names each such command, so that an agent knows that it and `rigz` are one program; the skill stays about `rigz`.
-   With zsh the name completes: `rigz` keeps the completion of `justz` in its state folder, and its startup block loads it.
-   bash has the same through `rigz shell init bash`.
-   The line below the heading of its help says what the name is: `rigz` with that overlay, the modules whose lists the overlay changes, and that `setup`, `update` and `doctor` work on the whole machine.
-   `rigz bootstrap -o <origin>` adds an overlay before `rigz setup`, so that a new machine is one line and one approval, and `rigz setup` installs `justz`.
-   An author takes the justfile for the work on an overlay from `templates/overlay/justfile`; it is not on the `PATH`.
-   Nothing of it is open.
-3. A first run on a real WSL2 machine, from nothing: the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
+2. A first run on a real WSL2 machine, from nothing ([#7](https://github.com/igorlino/rigz/issues/7)): the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
    The scripts are ready: `bootstrap.ps1` prepares Windows and ends with the lines that run `bootstrap.sh` of a release inside the distribution, after a check of its `sha256`.
    It installs only the two Windows programs that these steps need, `gsudo` and Windows Terminal; every other Windows app comes from the catalog (`rigz apps install`).
    With `-Plan` it changes nothing, and the `wsl2` job of CI runs that plan in the PowerShell 5.1 of a Windows runner.
    What no runner proves is the real run: the restart, the sign-in that finishes the distribution, and the steps that need a person.
    What that machine has beyond the base goes in an overlay too: the same one when the machines belong to one person, with a file for each system.
-4. Linux with a desktop, as best effort: the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
+3. Linux with a desktop, as best effort ([#8](https://github.com/igorlino/rigz/issues/8)): the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
    It waits for a person who uses it, because CI cannot test a desktop.
-   Today such a machine gets the WSL2 form of the scripts of VS Code and Chrome, and the winget entries of the app catalog: each needs a Windows host and does not say so yet.
+   Today such a machine gets the WSL2 form of the scripts of VS Code and Chrome, and the winget entries of the app catalog: each calls `winget.exe` and asks for a desktop, not for a Windows host.
    Its app entries start in an overlay, and move to `rigz` when they are of use to others.
 
 ## Decisions
@@ -905,6 +912,8 @@ Deferred, each with the event that reopens it:
 | A version number for the `lib/` API | The core and the overlays have one author group | A second overlay author appears |
 | A version in each extension point id | Four points, all new | A point changes its meaning |
 | A collision disables one command, not the module | A module with a part missing is harder to reason about | A core release disables an overlay module in practice |
+| A minimum version of `rigz` in a manifest | The core and the overlays have one author group | A second overlay author appears |
+| A profile, as a named set of module skips | A personal overlay and the local file do that | A person needs two sets on one machine |
 | An `after` field for order without a need | No case so far | Two modules need an order and neither requires the other |
 
 Dropping `just` for users is reconsidered only if the bootstrap order fails on new machines, the generated justfiles cause bugs, or module authors ask for another runner.
