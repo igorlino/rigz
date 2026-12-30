@@ -21,6 +21,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The README is a front page: what `rigz` is, why, its state, a quickstart and the list of pages.
   Its banner shows `rigz doctor` and `rigz doctor --fix`, real output that a test compares with the binary.
 
+### Fixed
+
+- The help of a command name showed the old commands after a change of a manifest, until a command of a module ran.
+  `rigz help` and `rigz module` now write the files of the name again too, and the bare name and a bare group of it ask `rigz` before they show their page.
+- `docs/installation.md` says how to install, update and remove `rigz` as the binary of a release; it named Homebrew only.
+
 ## 0.1.3 - 2026-12-30
 
 ### Added
