@@ -7,6 +7,9 @@
 #      rigz doctor then finds no fault in the modules of the Feature.
 #   2. An image with root only: the binary is installed, no setup runs, and the Feature says how
 #      to give the container a user.
+#   3. An overlay: the build adds none, because only a person can approve one. It records the
+#      origin, and the notice says the command to run until the list of rigz has that origin.
+#      A value that is no folder and no git address stops the build.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -38,6 +41,28 @@ out="$(docker run --rm -v "$work":/in:ro ubuntu:24.04 bash -c '
 printf '%s\n' "$out" | tail -n 12
 if [[ "$out" != *"install-rc=0"* || "$out" != *"rigz does not run as root"* || "$out" != *'"remoteUser"'* ]]; then
     echo "test-feature: 2 failed" >&2
+    failed=1
+fi
+
+echo "== 3. an overlay waits for the person"
+out="$(docker run --rm -v "$work":/in:ro ubuntu:24.04 bash -c '
+    _REMOTE_USER=root OVERLAY=/opt/acme-overlay RIGZ_FEATURE_BINARY=/in/rigz bash /in/feature/install.sh >/dev/null 2>&1; echo "install-rc=$?"
+    echo "recorded=$(cat /usr/local/share/rigz-feature/overlay)"
+    echo "before=$(/usr/local/share/rigz-feature/overlay-notice.sh)"
+    mkdir -p "$HOME/.config/rigz"
+    printf "{\"overlays\": [{\"origin\": \"/opt/acme-overlay\"}]}\n" > "$HOME/.config/rigz/overlays.json"
+    echo "after=$(/usr/local/share/rigz-feature/overlay-notice.sh)"
+    _REMOTE_USER=root RIGZ_FEATURE_BINARY=/in/rigz bash /in/feature/install.sh >/dev/null 2>&1
+    echo "none=$(ls /usr/local/share/rigz-feature | tr "\n" " ")"
+    _REMOTE_USER=root OVERLAY="/opt/x; touch /hit" RIGZ_FEATURE_BINARY=/in/rigz bash /in/feature/install.sh 2>&1 | tail -n 1; echo "bad-rc=${PIPESTATUS[0]}"
+    _REMOTE_USER=root OVERLAY="--yes" RIGZ_FEATURE_BINARY=/in/rigz bash /in/feature/install.sh >/dev/null 2>&1; echo "flag-rc=$?"
+    [ -e /hit ] && echo hit' 2>&1)" || true
+printf '%s\n' "$out"
+if [[ "$out" != *"install-rc=0"* || "$out" != *"recorded=/opt/acme-overlay"* \
+    || "$out" != *"before=rigz: this container names an overlay"*"run: rigz overlay add /opt/acme-overlay && rigz setup"* \
+    || "$(grep '^after=' <<<"$out")" != "after=" || "$out" != *"none=overlay-notice.sh "* \
+    || "$out" != *"the option overlay must be a folder or a git address"* || "$out" != *"bad-rc=1"* || "$out" != *"flag-rc=1"* || "$out" == *hit ]]; then
+    echo "test-feature: 3 failed" >&2
     failed=1
 fi
 

@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 # install.sh of the dev container Feature "rigz". The tool that builds the image runs it as root,
-# with the options as VERSION, SETUP and MODULES, and with the user of the container as
+# with the options as VERSION, SETUP, MODULES and OVERLAY, and with the user of the container as
 # _REMOTE_USER and _REMOTE_USER_HOME.
 #
 # rigz does not run as root. So the binary is installed here, as root, and everything else runs
 # as the user of the container. An image that has root only gets no setup: this script says how
 # to give it a user.
+#
+# An overlay is named here and approved by a person: rigz shows what an overlay brings and asks,
+# and the build of an image has nobody to ask. So the build adds no overlay. It records the
+# origin, and overlay-notice.sh says the one command to run each time a person attaches, until
+# the overlay is there.
 #
 # RIGZ_FEATURE_BINARY names a rigz binary to install in place of a release; it is for the test
 # of this Feature and for nothing else.
@@ -14,7 +19,9 @@ set -euo pipefail
 VERSION="${VERSION:-latest}"
 SETUP="${SETUP:-true}"
 MODULES="${MODULES:-core tool-git tool-omz tool-node ai-launchers ai-skills}"
+OVERLAY="${OVERLAY:-}"
 REPO="igorlino/rigz"
+SHARE=/usr/local/share/rigz-feature
 user="${_REMOTE_USER:-}"
 
 say() { printf 'rigz feature: %s\n' "$*"; }
@@ -26,6 +33,11 @@ for word in $MODULES; do
         *[!a-z0-9-]*) fail "\"$word\" in the option modules is not the id of a module or a group." ;;
     esac
 done
+# One folder or one git address. It is printed in a command for a person to run, so it is no
+# flag for rigz and has nothing that a shell reads as code.
+case "$OVERLAY" in
+    -* | *[!A-Za-z0-9@:/._+-]*) fail "the option overlay must be a folder or a git address: letters, digits and @ : / . _ + - only, and no - at the start." ;;
+esac
 case "$VERSION" in
     latest | [0-9]*.[0-9]*.[0-9]*) ;;
     *) fail "the option version is \"$VERSION\"; it must be a release such as 0.1.2, or latest." ;;
@@ -84,8 +96,18 @@ else
 fi
 say "installed $(/usr/local/bin/rigz --version 2>/dev/null | head -n 1)"
 
+# The notice is the postAttachCommand of the Feature, so its file is there with and without an
+# overlay; without the record of an origin it says nothing.
+mkdir -p "$SHARE"
+install -m 755 "$(dirname -- "${BASH_SOURCE[0]}")/overlay-notice.sh" "$SHARE/overlay-notice.sh"
+rm -f "$SHARE/overlay"
+if [ -n "$OVERLAY" ]; then
+    printf '%s\n' "$OVERLAY" > "$SHARE/overlay"
+    say "the overlay $OVERLAY is not added by the build: only you can approve what it brings. In a terminal of the container: rigz overlay add $OVERLAY && rigz setup"
+fi
+
 if [ "$SETUP" != true ]; then
-    say "setup is off: only the binary is installed. Run later, as the user: rigz bootstrap $MODULES"
+    say "setup is off: only the binary is installed. Run later, as the user: rigz bootstrap${OVERLAY:+ -o $OVERLAY} $MODULES"
     exit 0
 fi
 if [ -z "$user" ] || [ "$user" = root ]; then

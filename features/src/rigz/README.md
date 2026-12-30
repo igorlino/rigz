@@ -21,6 +21,7 @@ Until it is, copy this folder into the `.devcontainer` folder of a repository an
 | `version` | `latest` | The release of `rigz` to install, such as `0.1.2`. The setup needs a release newer than 0.1.1 |
 | `setup` | `true` | Runs the bootstrap and `rigz setup` while the image is built: Homebrew, then the modules. Without it only the binary is installed |
 | `modules` | `core tool-git tool-omz tool-node ai-launchers ai-skills` | The modules or groups that `rigz setup` installs |
+| `overlay` | none | An overlay for `rigz`: a folder in the container, or a git address. The build does not add it; see "An overlay" |
 
 ## What it does
 
@@ -41,6 +42,22 @@ In an image whose user is root the Feature installs the binary, runs no setup, a
   "remoteUser": "vscode"
 }
 ```
+
+## An overlay
+
+An overlay brings modules that are not part of `rigz`, such as the tools of a company.
+`rigz` shows what an overlay brings and asks before it runs any of it, and that approval is yours: no option gives it, and the build of an image has nobody to ask.
+
+So the option `overlay` names the overlay and the build adds none.
+Each time you attach, the container says the one command to run, until the overlay is there:
+
+```sh
+rigz overlay add <folder or git address> && rigz setup
+```
+
+- A folder is a path in the container, such as a folder of the workspace.
+- A git address needs what `git` needs to read it: for a private repository, the credentials in the container.
+- The value has letters, digits and `@ : / . _ + -` only.
 
 ## After the build
 

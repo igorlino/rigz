@@ -1,6 +1,6 @@
 {
   "id": "rigz",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "rigz",
   "description": "Installs the rigz CLI and sets up the shell, git, the agent CLIs and the agent skills for the user of the container.",
   "documentationURL": "https://github.com/igorlino/rigz/tree/main/features/src/rigz",
@@ -20,8 +20,14 @@
       "type": "string",
       "default": "core tool-git tool-omz tool-node ai-launchers ai-skills",
       "description": "The modules or groups that rigz setup installs, separated by spaces."
+    },
+    "overlay": {
+      "type": "string",
+      "default": "",
+      "description": "An overlay for rigz: a folder in the container, or a git address. The build does not add it, because only a person can approve what an overlay brings: the container says the one command to run, each time you attach, until the overlay is there."
     }
   },
+  "postAttachCommand": "/usr/local/share/rigz-feature/overlay-notice.sh",
   "installsAfter": [
     "ghcr.io/devcontainers/features/common-utils"
   ]
