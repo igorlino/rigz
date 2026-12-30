@@ -23,7 +23,8 @@ const moduleUsage = `Usage:
   rigz module disable <id> [-y]    stop loading the module; change nothing that is installed
   rigz module remove <id> [-y] [-n]
                                    run the uninstall hook of the module, then disable it
-  rigz module check <folder>       check a module, or every module of an overlay or a checkout:
+  rigz module check <folder> [--strict]
+                                   check a module, or every module of an overlay or a checkout:
                                    the manifest, the scripts, the data and the lint of the shell code
   rigz module test <folder>        run the tests of a module, or of every module of an overlay:
                                    tests/test-*.sh, each in a temporary home folder in which the
@@ -33,6 +34,8 @@ Flags:
   -j, --json     Print JSON
   -y, --yes      Answer yes to the confirmation
   -n, --dry-run  remove: print what would change; change nothing
+      --strict   check: fail when a part of the check is left out, because zsh, bash, jq or
+                 shellcheck is missing; without it, the check names the part and goes on
   -h, --help     Print this help
 
 A module is disabled in the local file, ~/.config/rigz/config.json.
@@ -47,7 +50,7 @@ func runModule(args []string, e env) int {
 		return exit.OK
 	}
 	var words []string
-	var asJSON, yes, dryRun bool
+	var asJSON, yes, dryRun, strict bool
 	for _, a := range args[1:] {
 		switch a {
 		case "-j", "--json":
@@ -56,6 +59,8 @@ func runModule(args []string, e env) int {
 			yes = true
 		case "-n", "--dry-run":
 			dryRun = true
+		case "--strict":
+			strict = true
 		case "-h", "--help":
 			fmt.Fprint(e.stdout, moduleUsage)
 			return exit.OK
@@ -76,7 +81,11 @@ func runModule(args []string, e env) int {
 			fmt.Fprint(e.stderr, "rigz: module check takes one folder.\n"+moduleUsage)
 			return exit.Usage
 		}
-		return moduleCheck(e, s, words[0])
+		return moduleCheck(e, s, words[0], strict)
+	}
+	if strict {
+		fmt.Fprintf(e.stderr, "rigz: module %s has no flag --strict\n%s", args[0], moduleUsage)
+		return exit.Usage
 	}
 	if args[0] == "test" {
 		if len(words) != 1 {
@@ -251,7 +260,9 @@ func moduleRemove(e env, s *session, m module.Module, yes, dryRun bool) int {
 // moduleCheck checks one module, or every module below a folder with
 // modules/: the files (module.Verify), the code for the shell, and the two
 // lints of the shell scripts. It changes nothing and runs no script of the module.
-func moduleCheck(e env, s *session, path string) int {
+// A part whose program is missing is left out by name; with strict, that is a
+// fault, so that a run in CI cannot pass without the part.
+func moduleCheck(e env, s *session, path string, strict bool) int {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		fmt.Fprintf(e.stderr, "rigz: %v\n", err)
@@ -273,12 +284,24 @@ func moduleCheck(e env, s *session, path string) int {
 	// A module below the modules of rigz itself is one of rigz; every other is of an overlay.
 	own := filepath.Join(s.dir, registry.ModulesDir) + string(filepath.Separator)
 	failed := 0
+	// leftOut prints a part that did not run, and counts it as a fault with strict.
+	leftOut := func(part, why string) {
+		if strict {
+			failed++
+			fmt.Fprintf(e.stdout, "  ❌  %s left out: %s (--strict)\n", part, why)
+			return
+		}
+		fmt.Fprintf(e.stdout, "  ⏭  %s left out: %s\n", part, why)
+	}
 	var scripts []string
+	noZsh := false
 	for _, dir := range dirs {
 		problems := module.Verify(dir, !strings.HasPrefix(dir+string(filepath.Separator), own))
 		init := filepath.Join(dir, "shell", "init.zsh")
 		if _, err := os.Stat(init); err == nil {
-			if err := e.runQuiet("zsh", "-n", init); err != nil && !errors.Is(err, errNoProgram) {
+			if err := e.runQuiet("zsh", "-n", init); errors.Is(err, errNoProgram) {
+				noZsh = true
+			} else if err != nil {
 				problems = append(problems, "shell/init.zsh does not parse (zsh -n)")
 			}
 		}
@@ -293,15 +316,22 @@ func moduleCheck(e env, s *session, path string) int {
 			fmt.Fprintf(e.stdout, "      %s\n", p)
 		}
 	}
+	if noZsh {
+		leftOut("the parse of shell/init.zsh", "zsh is not on PATH")
+	}
 	// The lints are scripts of rigz; they read the scripts of the module and run none.
-	if bash, err := e.findBash(); err == nil && len(scripts) > 0 {
+	bash, err := e.findBash()
+	if err != nil && len(scripts) > 0 {
+		leftOut("the lints of the scripts", "rigz finds no bash 5")
+	}
+	if err == nil && len(scripts) > 0 {
 		core, _ := module.Find(s.modules, registry.CoreGroup)
 		for _, lint := range []struct{ name, program, file string }{
 			{"idiom lint", "jq", "lint-idioms.sh"},
 			{"ShellCheck", "shellcheck", "lint-shell.sh"},
 		} {
 			if _, err := e.lookPath(lint.program); err != nil {
-				fmt.Fprintf(e.stdout, "  ⏭  %s left out: %s is not on PATH\n", lint.name, lint.program)
+				leftOut(lint.name, lint.program+" is not on PATH")
 				continue
 			}
 			argv := []string{bash, filepath.Join(s.dir, "lib", "lint", lint.file)}
@@ -320,7 +350,7 @@ func moduleCheck(e env, s *session, path string) int {
 		}
 	}
 	if failed > 0 {
-		fmt.Fprintf(e.stdout, "\n%d of %d checks failed.\n", failed, len(dirs)+2)
+		fmt.Fprintf(e.stdout, "\n%d check(s) failed.\n", failed)
 		return exit.Failed
 	}
 	fmt.Fprintf(e.stdout, "\n%d module(s) in order.\n", len(dirs))

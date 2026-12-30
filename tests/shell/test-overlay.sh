@@ -198,5 +198,25 @@ else
     bad "10. script rules" "rc=$rules_rc $rules"
 fi
 
+# 11. Without the programs of the lints, module check names each part it leaves out and passes;
+# with --strict it fails, so that a run in CI cannot pass without a lint.
+mkdir -p "$tmp/onlybash"
+ln -s "$(command -v bash)" "$tmp/onlybash/bash"
+loose="$(PATH="$tmp/onlybash" "$RIGZ" module check "$ov/modules/corp-hello" 2>&1)" && loose_rc=0 || loose_rc=$?
+strict="$(PATH="$tmp/onlybash" "$RIGZ" module check --strict "$ov/modules/corp-hello" 2>&1)" && strict_rc=0 || strict_rc=$?
+# The full run needs both programs; a machine without one gets the same answer as above.
+full="" full_rc=0
+if command -v shellcheck > /dev/null && command -v jq > /dev/null; then
+    full="$("$RIGZ" module check --strict "$ov/modules/corp-hello" 2>&1)" && full_rc=0 || full_rc=$?
+fi
+"$RIGZ" module list --strict > /dev/null 2>&1 && list_rc=0 || list_rc=$?
+if [[ "$loose_rc" -eq 0 && "$loose" == *"ShellCheck left out: shellcheck is not on PATH"* && "$loose" == *"idiom lint left out: jq is not on PATH"* \
+    && "$strict_rc" -eq 1 && "$strict" == *"ShellCheck left out: shellcheck is not on PATH (--strict)"* && "$strict" == *"2 check(s) failed"* \
+    && "$full_rc" -eq 0 && "$full" != *"left out"* && "$list_rc" -eq 2 ]]; then
+    ok "11. module check --strict fails on a lint that is left out, and passes when every part ran"
+else
+    bad "11. strict" "loose=$loose_rc $loose | strict=$strict_rc $strict | full=$full_rc $full | list=$list_rc"
+fi
+
 printf "overlay tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

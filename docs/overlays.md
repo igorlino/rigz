@@ -178,6 +178,8 @@ rigz doctor acme-gateway                   # its check hook
   So a test calls a command of the overlay as a person does (`rigz acme status`), and needs no registration, on your machine and in CI.
   The tests are code of the folder and run as you; only the home folder, the configuration and the state are temporary.
   A test uses stand-ins for the programs of the company, and reaches no network and no password manager.
+- `rigz module check` leaves out a lint whose program is missing (`jq`, `shellcheck`, `zsh`, bash 5) and says so; with `--strict` that is a fault.
+  Use `--strict` in CI once the release of `rigz` there has it (after 0.1.3).
 - `rigz module check` holds a script to four rules of `rigz`: no `uname`, no `sudo`, no write to a startup file, no download that runs in a shell.
   It reads one line at a time and names the line; one justified case gets `# idiom-ok: <rule>` at the end of its line, with the reason.
 - A reserved flag (`-h`, `-n`, `-j`, `-y`, `-q`, `-v`, `-c`) keeps its meaning in every command of an overlay; `rigz module check` fails otherwise.

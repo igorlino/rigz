@@ -17,7 +17,7 @@ metadata:
   author: rigz
   domain: workstation
   scope: optional
-  version: "1.4.0"
+  version: "1.4.1"
 ---
 
 # Overlay authoring for `rigz`

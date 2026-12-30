@@ -303,6 +303,7 @@ Today these are hard-coded lines in three long scripts, with flags that differ p
 
 - `rigz module new <id>` writes a folder with a manifest, one script, one `check` hook and one test.
 - `rigz module check <path>` runs the checks of "Validation" on one module, in a checkout or in an overlay.
+  A lint whose program is missing is left out by name; `--strict` makes that a fault.
 - `rigz module test <path>` runs the tests of a module of an overlay, or of every module of one.
   Each test gets a temporary home folder whose configuration has the overlay in use, as `rigz overlay add --dev` leaves it, and `rigz` on the `PATH`.
   It registers nothing and asks nothing: the tests are code of the folder, and the person who starts them runs them as they would with `bash`.

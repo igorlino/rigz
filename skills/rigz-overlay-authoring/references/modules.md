@@ -233,6 +233,9 @@ A test is `modules/<id>/tests/test-<topic>.sh`, or `test-<topic>.<os>.sh` for on
 
 - A test that is started by hand (`bash tests/test-x.sh`) has none of this.
 
+- A lint whose program is missing is left out with a line; read the output for "left out" before you call a check clean.
+  `rigz module check --strict` fails instead (in `rigz` after 0.1.3).
+
 - CI needs no registration: `rigz module check .` and `rigz module test .` run on a machine with `rigz` alone.
   Run them on each system that a module declares.
   For GitHub Actions, copy [../assets/ci/check.yml](../assets/ci/check.yml) to `.github/workflows/check.yml` as it is, then take out of its list a system that no module is for.
