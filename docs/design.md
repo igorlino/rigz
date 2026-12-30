@@ -988,7 +988,7 @@ Planned next, in this order:
    `rigz` does not run as root, and stays so: in an image with root only the Feature installs the binary and says how to give the container a user.
    It takes an overlay as an option and adds none: only a person can approve what an overlay brings, and the build of an image has nobody to ask.
    So the build records the origin, and the Feature says the command to run each time a person attaches, until the overlay is there.
-   What is open: the Feature is in no registry, so a repository takes it as a folder, and its setup needs a release newer than 0.1.1.
+   What is open: the Feature is in no registry, so a repository takes it as a folder, and its setup needs the release 0.1.2 or a newer one.
 2. A launcher tier that starts an agent inside the dev container of a project.
    The module `tool-devcontainer` is built: `rigz tool devcontainer` checks each `devcontainer.json` of a repository (it can be read, its user is not root, it names the rigz Feature, each Feature has a version), prints the lines to add, and installs the dev container CLI.
    What is open is the launcher: it needs a decision on how the credentials of an agent reach the container.

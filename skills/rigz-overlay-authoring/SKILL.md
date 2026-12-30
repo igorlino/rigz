@@ -25,7 +25,7 @@ metadata:
 An overlay is a repository with the shape of `rigz`: `modules/<id>/module.json`, and beside it scripts and data.
 `rigz` loads its modules after its own, once a person has approved them.
 This file teaches where a change belongs and which mistakes cost time.
-Checked on macOS with the `rigz` that follows 0.1.1 and `justz` 0.14.0; not run on WSL2.
+Checked on macOS with `rigz` 0.1.2 and `justz` 0.14.0; not run on WSL2.
 
 Take every fact about this machine from `rigz` (`rigz module list -j`, `rigz overlay list`, `rigz help -j`), as the `rigz-cli` skill says.
 If that skill is not installed, the same commands still answer.

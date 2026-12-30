@@ -18,7 +18,7 @@ Until it is, copy this folder into the `.devcontainer` folder of a repository an
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `version` | `latest` | The release of `rigz` to install, such as `0.1.2`. The setup needs a release newer than 0.1.1 |
+| `version` | `latest` | The release of `rigz` to install, such as `0.1.2`. The setup needs 0.1.2 or newer |
 | `setup` | `true` | Runs the bootstrap and `rigz setup` while the image is built: Homebrew, then the modules. Without it only the binary is installed |
 | `modules` | `core tool-git tool-omz tool-node ai-launchers ai-skills` | The modules or groups that `rigz setup` installs |
 | `overlay` | none | An overlay for `rigz`: a folder in the container, or a git address. The build does not add it; see "An overlay" |
