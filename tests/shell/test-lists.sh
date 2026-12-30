@@ -70,6 +70,17 @@ else
     bad "1. vscode list" "got: ${got:0:300} | err: $err"
 fi
 
+# 1b. The validation of an owner holds with the changes of an overlay: it reads the entries of
+# the changed list, and compares the manifest of rigz with the list of rigz itself.
+vs_out="$("$RIGZ" tool vscode -V 2>&1)" && vs_rc=0 || vs_rc=$?
+ch_out="$("$RIGZ" tool chrome -V 2>&1)" && ch_rc=0 || ch_rc=$?
+if [[ "$vs_rc" -eq 0 && "$vs_out" == *"$lists/tool-vscode/$vs valid"* && "$vs_out" != *"values differ"* \
+    && "$ch_rc" -eq 0 && "$ch_out" == *"$lists/tool-chrome/chrome-extensions.json valid"* && "$ch_out" != *"values differ"* ]]; then
+    ok "1b. rigz tool vscode -V and rigz tool chrome -V pass with the entries of an overlay"
+else
+    bad "1b. validation with an overlay" "vscode rc=$vs_rc ${vs_out:0:300} | chrome rc=$ch_rc ${ch_out:0:300}"
+fi
+
 # 2. The script of the owner reads the changed list; a script of another module does not get it.
 mkdir -p "$tmp/bin"
 printf '#!/bin/bash\nexit 0\n' > "$tmp/bin/code"

@@ -57,6 +57,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `rigz tool vscode -V` and `rigz tool chrome -V` named two faults of the manifest of `rigz` whenever an overlay added or left out an entry.
+  They compare the manifest with the list of `rigz` itself now, and still read every entry of the changed list.
 - `rigz doctor <module>` for a module without a check hook said "0 modules checked: ."; it says now that the module has no check hook.
 - `rigz module check` of an installed `rigz` failed on every overlay with a script: the binary did not carry the policy file of the shell lint, so ShellCheck stopped with no fault to show.
 - An installed `rigz` did not carry the skill `rigz-cli`, so `rigz setup` installed no guide for agents and the skill of the old tool stayed.

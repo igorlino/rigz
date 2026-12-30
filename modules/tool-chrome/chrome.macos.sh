@@ -22,6 +22,9 @@ source "$RIGZ_LIB/lists.sh"
 # shellcheck source=modules/tool-chrome/lib/left.sh
 source "$RIGZ_ROOT/modules/tool-chrome/lib/left.sh"
 EXT_DB="${CHROME_EXT_JSON_PATH:-${CHROME_EXT_JSON:-$(rigz_list "$ROOT/modules/tool-chrome/data/chrome-extensions.json")}}"
+# The list of rigz itself, without what an overlay changes: the manifest of this module names its
+# keys, so the validation compares the two.
+EXT_DB_OWN="${CHROME_EXT_JSON_PATH:-${CHROME_EXT_JSON:-$ROOT/modules/tool-chrome/data/chrome-extensions.json}}"
 # The entry of this command in the manifest of its module.
 COMMANDS_JSON="${COMMANDS_JSON_PATH:-$ROOT/modules/tool-chrome/module.json}"
 CHROME_DATA_DIR="${CHROME_DATA_DIR:-$HOME/Library/Application Support/Google/Chrome}"
@@ -132,7 +135,7 @@ cmd_validate() {
     done < <(catalog_schema_errors)
 
     if [[ "$errors" -eq 0 && -f "$COMMANDS_JSON" ]]; then
-        want_n="$(jq -r '[.[].key] | unique | sort | join("|")' "$EXT_DB")"
+        want_n="$(jq -r '[.[].key] | unique | sort | join("|")' "$EXT_DB_OWN")"
         have_n="$(registry_values "-e")"
         if [[ "$have_n" != "$want_n" ]]; then
             printf "  ❌  module.json tool chrome -e values differ from catalog keys (have=%s want=%s)\n" "$have_n" "$want_n" >&2

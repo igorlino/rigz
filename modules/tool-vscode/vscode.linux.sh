@@ -19,6 +19,9 @@ source "$RIGZ_LIB/lists.sh"
 # shellcheck source=modules/tool-vscode/lib/left.sh
 source "$RIGZ_ROOT/modules/tool-vscode/lib/left.sh"
 VSCODE_EXT_JSON="${VSCODE_EXT_JSON_PATH:-${VSCODE_EXT_DB:-$(rigz_list "$ROOT/modules/tool-vscode/data/vscode-extensions.linux.json")}}"
+# The list of rigz itself, without what an overlay changes: the manifest of this module names its
+# keys, so the validation compares the two.
+VSCODE_EXT_JSON_OWN="${VSCODE_EXT_JSON_PATH:-${VSCODE_EXT_DB:-$ROOT/modules/tool-vscode/data/vscode-extensions.linux.json}}"
 VSCODE_EXTRA_JSON="${VSCODE_EXTRA_JSON_PATH:-$HOME/.config/rigz/vscode-extra.json}"
 # The entry of this command in the manifest of its module.
 COMMANDS_JSON="${COMMANDS_JSON_PATH:-$ROOT/modules/tool-vscode/module.json}"
@@ -1072,14 +1075,14 @@ validate_vscode_catalog() {
     done < <(catalog_schema_errors)
 
     if [[ "$errors" -eq 0 && -f "$COMMANDS_JSON" ]]; then
-        want_e="$(jq -r '[(.[].key), (.[].category), "all"] | unique | sort | join("|")' "$VSCODE_EXT_JSON")"
+        want_e="$(jq -r '[(.[].key), (.[].category), "all"] | unique | sort | join("|")' "$VSCODE_EXT_JSON_OWN")"
         have_e="$(registry_values "-e")"
         if [[ "$have_e" != "$want_e" ]]; then
             printf "  ❌  module.json tool vscode -e values differ from catalog keys/categories\n" >&2
             errors=$((errors + 1))
         fi
 
-        want_x="$(jq -r '[(.[].key), "left", "uncurated"] | unique | sort | join("|")' "$VSCODE_EXT_JSON")"
+        want_x="$(jq -r '[(.[].key), "left", "uncurated"] | unique | sort | join("|")' "$VSCODE_EXT_JSON_OWN")"
         have_x="$(registry_values "-x")"
         if [[ "$have_x" != "$want_x" ]]; then
             printf "  ❌  module.json tool vscode -x values differ from catalog keys\n" >&2
