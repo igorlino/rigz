@@ -67,7 +67,7 @@ Then follow [docs/getting-started.md](docs/getting-started.md).
 | `rigz tool` | Git with 1Password signing, Node.js, Go, VS Code, Chrome, the shell and its tools |
 | `rigz apps` | Desktop apps from a catalog, and the Brewfile |
 | `rigz sec` | Audits of dependencies, secrets, file permissions and TLS; scans of many repositories |
-| `rigz ai`, `rigz sbx` | Claude Code, Codex, Antigravity and Copilot in the sandbox of the agent, or in a microVM |
+| `rigz ai`, `rigz sbx` | Claude Code, Codex, Antigravity and Copilot in the sandbox of the agent, in a microVM, or in the dev container of a project |
 | `rigz overlay`, `rigz module` | Your own modules, and which modules this machine leaves out |
 
 `rigz` lists the commands of your machine, and `rigz <group>` the flags of each.

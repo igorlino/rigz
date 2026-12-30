@@ -74,6 +74,9 @@ A dev container gets `rigz` from the Feature `ghcr.io/igorlino/rigz/rigz`:
 `rigz tool devcontainer` checks the `devcontainer.json` of a repository, and with `-s` prints these lines.
 The options of the Feature are in [its README](../features/src/rigz/README.md).
 
+The Feature also installs the coding agents.
+`dc-claude`, `dc-codex`, `dc-agy` and `dc-copilot` on the host start one of them inside the container, and the sign-in of the agent stays in a volume of the container: see "The dev container tier" in [Security](security.md).
+
 ## The binary of a release
 
 A release has one archive for each system: `darwin-arm64`, `darwin-amd64`, `linux-arm64` and `linux-amd64`.
