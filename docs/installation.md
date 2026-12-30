@@ -9,6 +9,7 @@ Windows is reached through WSL2: `rigz` runs inside the distribution.
 | A new Mac or a new Linux (a server, a container, WSL2) | [The bootstrap script](#the-bootstrap-script) |
 | A new Windows | [Windows](#windows) |
 | A dev container | [A dev container](#a-dev-container) |
+| A machine where Homebrew must not manage `rigz` | [The binary of a release](#the-binary-of-a-release) |
 
 `rigz` does not run as root.
 Never start it with `sudo`: it asks for the password itself, for the one command that needs it.
@@ -73,6 +74,26 @@ A dev container gets `rigz` from the Feature `ghcr.io/igorlino/rigz/rigz`:
 `rigz tool devcontainer` checks the `devcontainer.json` of a repository, and with `-s` prints these lines.
 The options of the Feature are in [its README](../features/src/rigz/README.md).
 
+## The binary of a release
+
+A release has one archive for each system: `darwin-arm64`, `darwin-amd64`, `linux-arm64` and `linux-amd64`.
+The archive holds the binary, and the binary holds every module.
+
+```sh
+v=0.1.3
+t=darwin-arm64
+curl -fsSLO "https://github.com/igorlino/rigz/releases/download/v$v/rigz-$v-$t.tar.gz"
+curl -fsSLO "https://github.com/igorlino/rigz/releases/download/v$v/rigz-$v-checksums.txt"
+shasum -a 256 -c --ignore-missing "rigz-$v-checksums.txt"   # on Linux: sha256sum -c --ignore-missing
+gh attestation verify "rigz-$v-$t.tar.gz" --repo igorlino/rigz
+tar -xzf "rigz-$v-$t.tar.gz" rigz
+install -m 755 rigz ~/.local/bin/rigz     # or another folder of your PATH that you own
+rigz doctor core                          # names the tools that are missing
+```
+
+Nothing brings the tools that the formula brings: the scripts need bash 5 and `jq`, and the help pages and a command name of an overlay need `just` and `justz`.
+Nothing updates this binary either: see [Update and remove](#update-and-remove).
+
 ## Verify a release
 
 Each release has checksums and build provenance for the binary and both bootstrap scripts:
@@ -86,14 +107,24 @@ Homebrew does not verify the provenance.
 
 ## Update and remove
 
+How `rigz` is updated depends on how it was installed.
+`command -v rigz` prints where it is: a path below the folder that `brew --prefix` prints is the one of Homebrew, and the bootstrap script installs with Homebrew too.
+
+| To | With Homebrew | With the binary of a release |
+| --- | --- | --- |
+| Update `rigz` | `brew upgrade igorlino/tap/rigz` | Run the lines of [The binary of a release](#the-binary-of-a-release) with the new version; the file replaces the old one |
+| Remove `rigz` | `brew uninstall rigz` | Delete the file |
+
+A dev container gets a new `rigz` when it is built again: the Feature installs the newest release, or the one that its option names.
+
 | To | Run |
 | --- | --- |
-| Update `rigz` | `brew upgrade igorlino/tap/rigz` |
+| See the version | `rigz --version` |
 | Update what the modules installed | `rigz update` |
 | Remove what the modules installed and configured | `rigz setup --uninstall` |
-| Remove `rigz` | `brew uninstall rigz` |
 
-`rigz update` does not upgrade `rigz` itself; Homebrew does.
+`rigz update` does not upgrade `rigz` itself.
+Remove what the modules installed before you remove `rigz`: without the binary, nothing knows what they changed.
 
 ## From a checkout
 
