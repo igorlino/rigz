@@ -24,6 +24,9 @@ func runHelp(args []string, e env) int {
 	if s == nil {
 		return code
 	}
+	// A command name of an overlay shows the same commands from files of its
+	// own: the help is what a person runs after a change, so they follow here.
+	refreshNames(s)
 	dir, reg, system := s.dir, s.reg, s.system
 	// The generated files hold the commands of this system only, so justz would
 	// not know a command of the other one. rigz knows it and says where it runs.

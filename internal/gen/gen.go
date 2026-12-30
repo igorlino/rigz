@@ -410,7 +410,17 @@ var ownCommands = []struct{ name, desc string }{
 // format changes when this package writes other files from the same manifests.
 // It is part of the name of a generated folder, so that a new rigz does not
 // use the files that an older one wrote.
-const format = "gen-5\n"
+const format = "gen-6\n"
+
+// RefreshCommand is the hidden command of rigz that brings the files of the
+// command names in step with the manifests.
+const RefreshCommand = "__names"
+
+// refreshLine is the first line of the recipe behind a bare name and behind a
+// bare group of a name. These recipes show a page that justz reads from the
+// files, and start no command of rigz that would have written the files
+// again: so they ask rigz first. A failure is not one of the page.
+const refreshLine = "    @rigz " + RefreshCommand + " >/dev/null 2>&1 || true\n"
 
 // OwnCommand is a command that the binary runs without a manifest.
 type OwnCommand struct{ Name, Desc string }
@@ -515,7 +525,7 @@ func files(manifests []manifest, root, system string, opts Options) (map[string]
 	case opts.Import:
 		// No default recipe: the importing file has its own.
 	case opts.CLI != "":
-		main.WriteString("\n# The bare name shows the commands.\n[private]\ndefault:\n    @cd {{ quote(justfile_directory()) }} && exec justz help\n")
+		main.WriteString("\n# The bare name shows the commands.\n[private]\ndefault:\n" + refreshLine + "    @cd {{ quote(justfile_directory()) }} && exec justz help\n")
 		// justz runs this recipe for --version of the name: the name is rigz.
 		main.WriteString("\n[private]\n[no-exit-message]\nversion:\n    @rigz --version\n")
 	default:
@@ -601,7 +611,7 @@ func files(manifests []manifest, root, system string, opts Options) (map[string]
 			// The page of the group in the folder of the caller, with its name.
 			fmt.Fprintf(&b, "\n[private]\n[no-cd]\n[no-exit-message]\ndefault:\n    @exec justz help %s\n", g.name)
 		} else if opts.CLI != "" {
-			fmt.Fprintf(&b, "\n[private]\n[no-exit-message]\ndefault:\n    @cd {{ quote(justfile_directory()) }} && exec justz help %s\n", g.name)
+			fmt.Fprintf(&b, "\n[private]\n[no-exit-message]\ndefault:\n"+refreshLine+"    @cd {{ quote(justfile_directory()) }} && exec justz help %s\n", g.name)
 		} else {
 			fmt.Fprintf(&b, "\n[private]\n[no-cd]\n[no-exit-message]\ndefault:\n    @rigz %s\n", g.name)
 		}

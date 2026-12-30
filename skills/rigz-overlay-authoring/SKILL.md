@@ -129,8 +129,9 @@ The person at the prompt reads the help, not the `README.md`, and the help is th
   List the names that are taken before you choose: `rigz help -j` has the commands of the binary under `core`, and `rigz help -j <group>` the commands of one group.
 - **Read the help before you hand over.**
   After the try-out, the first page, the page of your group and the page of one command are what a newcomer sees.
-  The pages are files that `rigz` writes: after a change of the manifest, run `rigz overlay names` before you read them again.
-  `rigz overlay names -c`, `rigz help` and `rigz module list` write nothing, and the pages stay old after them.
+  The pages are files that `rigz` writes again after a change of the manifest: `rigz module check`, `rigz help`, the bare name and a bare group of the name do it.
+  `<name>h <command>` runs no `rigz`, so read the page of a command after one of them.
+  A `rigz` of 0.1.3 or older writes them only when it runs a command of a module: there, run `rigz overlay names` first.
   A page that needs a sentence from you to be understood needs a better `desc`.
 
 ## Mistakes that the check does not find

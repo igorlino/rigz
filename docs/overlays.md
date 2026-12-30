@@ -35,7 +35,8 @@ A person finds a command without reading a page of documentation, because every 
 | `kit help -j` | The same data as JSON, for a tool or an agent |
 
 The name works from every folder.
-`rigz` writes the files behind the name again when it runs a command of a module, and `rigz overlay names` writes them at once.
+`rigz` writes the files behind the name again when a manifest changed: when it runs a command of a module, the help or `rigz module`, and before the page of a bare name (`kit`) or of a bare group (`kit net`).
+`kith` runs no `rigz`, so it shows the files as the last of these left them.
 So the help and the completion know a new command after an upgrade of `rigz` or of the overlay, and nobody keeps a second copy of the help in step by hand.
 
 For you, who writes it:
