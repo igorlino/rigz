@@ -88,6 +88,19 @@ test:
 build:
     go build -ldflags "-X main.version={{ version }}" -o rigz ./cmd/rigz
 
+[doc('Write the README banner and the demo of the website again, from the output of the binary')]
+[group('build')]
+banner: build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    bash scripts/banner-demo.sh > docs/assets/banner.txt
+    bash scripts/banner-demo.sh -s > site/demo.js
+    regular="$(./rigz pkg fetch meslo-regular -m tool-omz)"
+    bold="$(./rigz pkg fetch meslo-bold -m tool-omz)"
+    cd scripts/banner
+    go run . -regular "$regular" -bold "$bold" ../../docs/assets/banner.txt ../../docs/assets/banner.svg
+    go run . -form narrow -regular "$regular" -bold "$bold" ../../docs/assets/banner.txt ../../docs/assets/banner-narrow.svg
+
 [doc('Build every release archive locally, without publishing anything (needs goreleaser)')]
 [group('build')]
 snapshot:

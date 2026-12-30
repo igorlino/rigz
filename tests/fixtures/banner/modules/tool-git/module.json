@@ -1,0 +1,4 @@
+{
+  "id": "tool-git",
+  "groups": { "tool": { "title": "Tools", "desc": "tools", "commands": {} } }
+}
