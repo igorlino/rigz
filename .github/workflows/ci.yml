@@ -7,23 +7,51 @@ on:
   schedule:
     # Nightly: an image of a runner changes without a commit here.
     - cron: '17 3 * * *'
+  # By hand: every job, whatever the last commit changed. Run it before a tag.
+  workflow_dispatch:
 
+# A newer commit of a pull request ends the run of the older one. A push to main is never
+# ended: a job that is left out for a push of documents must have run for the push before it.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  # What the push or the pull request changed, so that a job runs only when it can fail.
+  # The check on Ubuntu, the secret scan and the snapshot always run. A nightly run, a run by
+  # hand and a change that cannot be read run every job.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      # false: only Markdown files and docs/ changed.
+      code: ${{ steps.read.outputs.code }}
+      # true: a file that the first run or the Feature installs or runs changed.
+      product: ${{ steps.read.outputs.product }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the changed files
+        id: read
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: bash scripts/ci-changes.sh >> "$GITHUB_OUTPUT"
+
   # macOS proves the BSD tools and bash 3.2; Ubuntu proves the GNU tools.
   check:
     name: check (${{ matrix.os }})
+    needs: changes
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # The macOS runner is the slowest to start: it is left out when only documents changed.
+        os: ${{ fromJSON(needs.changes.outputs.code == 'true' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,6 +115,8 @@ jobs:
   # A real first run on a Linux without a Windows host and without a desktop: the bootstrap, then
   # rigz setup, then rigz doctor, which must find no fault. The runner is thrown away after it.
   first-run:
+    needs: changes
+    if: needs.changes.outputs.product == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -106,6 +136,8 @@ jobs:
 
   # The dev container Feature for real: an image with a user, and one with root only.
   feature:
+    needs: changes
+    if: needs.changes.outputs.product == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -148,7 +180,8 @@ jobs:
   # its programs, paths and PowerShell. On main and nightly, not on a pull request.
   # The image has WSL and no distribution; the install takes under a minute.
   wsl2:
-    if: github.event_name != 'pull_request'
+    needs: changes
+    if: github.event_name != 'pull_request' && needs.changes.outputs.code == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
     env:

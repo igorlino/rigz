@@ -71,15 +71,7 @@ idiom-lint:
 [doc('Run the shell tests: tests/shell, and the tests folder of every module')]
 [group('check')]
 sh-test:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    # No test may find the Homebrew of the machine by itself: see ensure_brew_in_path.
-    export RIGZ_BREW_PLACES=
-    for t in tests/shell/test-*.sh modules/*/tests/test-*.sh; do
-        [[ -f "$t" ]] || continue
-        echo "== $t"
-        bash "$t"
-    done
+    bash scripts/sh-tests.sh
 
 [doc('Run go vet')]
 [group('check')]

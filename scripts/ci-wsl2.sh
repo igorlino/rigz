@@ -46,17 +46,7 @@ if [[ "${1:-}" == --checks ]]; then
     bash lib/lint/lint-idioms.sh
 
     echo "== tests"
-    for t in tests/shell/test-*.sh modules/*/tests/test-*.sh; do
-        [[ -f "$t" ]] || continue
-        echo "-- $t"
-        if ! out="$(bash "$t" 2>&1)"; then
-            printf '%s\n' "$out"
-            failed=1
-        else
-            grep -E '⏭' <<<"$out" || true
-            tail -1 <<<"$out"
-        fi
-    done
+    bash scripts/sh-tests.sh -q || failed=1
     exit "$failed"
 fi
 

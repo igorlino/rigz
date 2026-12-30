@@ -899,10 +899,16 @@ Today 2 download paths check a hash, and one of them skips the check when the fi
 
 | Job | Runs | Proves |
 | --- | --- | --- |
-| macOS | Every push | BSD tools, bash 3.2 bootstrap, Go tests |
 | Ubuntu | Every push | GNU tools, apt, Go tests, lint, sandbox probes |
-| WSL2 on a Windows runner | Main and nightly | `*.exe` interop, `WSLENV`, Windows paths |
+| macOS | A push that changes more than documents | BSD tools, bash 3.2 bootstrap, Go tests |
+| WSL2 on a Windows runner | Main and nightly, when more than documents changed | `*.exe` interop, `WSLENV`, Windows paths |
+| First run, dev container Feature | A push that changes what they install or run | The bootstrap, `rigz setup` and `rigz doctor` on a new machine; the Feature in two containers |
 
+- A job is left out only when the change cannot break it: `scripts/ci-changes.sh` reads the changed files, and a test holds its rules.
+  Documents are the Markdown files and `docs/`.
+  A nightly run and a run by hand run every job; run one by hand before a tag.
+- A push to main is never ended by the next one, so every commit that changes code gets its jobs.
+- The shell tests run several at a time (`scripts/sh-tests.sh`); each has its own temporary folders.
 - A module that declares two systems must pass on both.
 - Each lesson of `lib/lint/lessons.json` has a lint pattern or a test on the system where it applies.
 - Tests that need a person are tagged, skipped by name, and listed by `rigz doctor`.

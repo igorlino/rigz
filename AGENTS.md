@@ -38,6 +38,7 @@ Instructions for an agent that works on this repository.
   What the check hook of a module calls a fault, its install or configure hook must be able to repair; what only a person can do ends the hook with `needs-person`.
 - `tests/shell/`: the shell tests that span modules or test `lib/`; `modules/<id>/tests/` holds the tests of one module.
   `just sh-test` runs both, and a test takes the root from `RIGZ_ROOT`, which `just` sets.
+  It runs several tests at a time (`scripts/sh-tests.sh`), so a test must keep every file below its own temporary folder and must not need a fixed port or a fixed path.
 - `skills/rigz-cli/`: the skill for agents that use `rigz`, written by hand.
   It teaches judgment and takes the facts from `rigz help -j`; a command or a flag in it that no manifest declares fails `tests/shell/test-skill-docs.sh`.
 - `skills/rigz-overlay-authoring/`: the skill for agents that write or change an overlay, written by hand and checked by the same test.
