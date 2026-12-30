@@ -588,7 +588,7 @@ A tool like this is used daily through names on `PATH` and a block in `~/.zshrc`
 - No module edits a startup file itself; a lint fails on it.
 - The `uninstall` hook of a module removes its shims; `rigz setup --uninstall` removes the block.
 - A sandbox tier is named for what it gives, not for its mechanism.
-  `s-*` is the sandbox of the agent itself; `sbx-*` is the microVM.
+  `s-*` is the sandbox of the agent itself; `sbx-*` is the microVM; `dc-*` is the dev container of the project, which gives the toolchain of the project and no boundary.
   "Agent sandboxes" in [security.md](security.md) has the limits of the first.
 
 ## State, configuration and environment
@@ -867,23 +867,39 @@ It takes an overlay as an option and adds none: only a person can approve what a
 So the build records the origin, and the Feature says the command to run each time a person attaches, until the overlay is there.
 The workflow `feature` publishes it, on a tag and by hand; a version that the registry has stays as it is, so a change of the Feature needs a new `version` in `devcontainer-feature.json`.
 
+The dev container tier of the launchers is built ([#6](https://github.com/igorlino/rigz/issues/6)): `rigz ai <agent> -s devcontainer` and the shims `dc-claude`, `dc-codex`, `dc-copilot` and `dc-agy` start the agent inside the dev container of the project (`modules/ai-launchers/lib/devcontainer-tier.sh`).
+The person signs in inside the container, and a second Feature, `rigz-agents` (`features/src/rigz-agents`), keeps the sign-in: one volume for each agent and each container, the folder of the agent in the home folder as a link to it, and `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and `COPILOT_HOME`.
+Antigravity has no variable for its folder: in a container without a keyring it keeps its sign-in in a file below `~/.gemini`, and the link brings that folder into the volume.
+The launcher adds that Feature when it starts the container, so a project names nothing; a container that another tool made without it is reported, and `--rebuild` builds it again.
+The launcher passes no variable of the host to the container.
+Two launches of one project at one time would each make a container, so the start holds a lock for the project (`dc-locks` in the state folder of `rigz`), and the second launch waits.
+Without a terminal it asks nothing: an agent that is not signed in ends the launch with `3` and the command for a person.
+With a terminal it starts the sign-in that works in a container: a device code for Codex and Copilot, `agy login --no-browser` for Antigravity, and Claude Code asks by itself.
+The browser sign-in of Copilot does not work there, because it calls back to the container; and Copilot asks before it stores its token as plain text, which the other three agents do without a question.
+It reads `.devcontainer/devcontainer.json` or `.devcontainer.json` and does not choose between named configurations.
+It does not call the launch route of an overlay, takes no `-d`, and has no check with `-c`.
+The launcher needs `rigz-agents` in the registry, so the workflow `feature` must publish it before a release that has the tier.
+
 Not proven:
 
+- The tier on Linux and WSL2.
+  A real container was built on a Mac with the Feature of this checkout: the volumes, the links, the rebuild that keeps a file, and the launch that ends with `3` without a sign-in.
+  One person signed in to Claude Code there with a subscription, the session worked, and a rebuild of the container kept the sign-in.
+  The same person signed in to Antigravity there with `agy login --no-browser`; a rebuild kept that sign-in too, and the session answered.
+  Codex and Copilot were signed in there with a device code, and their sessions answered.
+  A rebuild with all four signed in kept the four sign-ins, and each agent started after it without a new sign-in.
 - The same on a real WSL2 machine, and a first run from nothing on a real Mac.
   The tests run them in a temporary home folder, with stand-ins for the package managers, and the `first-run` job of CI runs the bootstrap, setup and doctor on Ubuntu.
 
 Planned next, in this order; the issue of each holds the plan and the discussion:
 
-1. A launcher tier that starts an agent inside the dev container of a project ([#6](https://github.com/igorlino/rigz/issues/6)).
-   The module `tool-devcontainer` is built: `rigz tool devcontainer` checks each `devcontainer.json` of a repository (it can be read, its user is not root, it names the rigz Feature, each Feature has a version), prints the lines to add, and installs the dev container CLI.
-   What is open is the launcher: it needs a decision on how the credentials of an agent reach the container.
-2. A first run on a real WSL2 machine, from nothing ([#7](https://github.com/igorlino/rigz/issues/7)): the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
+1. A first run on a real WSL2 machine, from nothing ([#7](https://github.com/igorlino/rigz/issues/7)): the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
    The scripts are ready: `bootstrap.ps1` prepares Windows and ends with the lines that run `bootstrap.sh` of a release inside the distribution, after a check of its `sha256`.
    It installs only the two Windows programs that these steps need, `gsudo` and Windows Terminal; every other Windows app comes from the catalog (`rigz apps install`).
    With `-Plan` it changes nothing, and the `wsl2` job of CI runs that plan in the PowerShell 5.1 of a Windows runner.
    What no runner proves is the real run: the restart, the sign-in that finishes the distribution, and the steps that need a person.
    What that machine has beyond the base goes in an overlay too: the same one when the machines belong to one person, with a file for each system.
-3. Linux with a desktop, as best effort ([#8](https://github.com/igorlino/rigz/issues/8)): the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
+2. Linux with a desktop, as best effort ([#8](https://github.com/igorlino/rigz/issues/8)): the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
    It waits for a person who uses it, because CI cannot test a desktop.
    Today such a machine gets the WSL2 form of the scripts of VS Code and Chrome, and the winget entries of the app catalog: each calls `winget.exe` and asks for a desktop, not for a Windows host.
    Its app entries start in an overlay, and move to `rigz` when they are of use to others.
@@ -899,6 +915,8 @@ Planned next, in this order; the issue of each holds the plan and the discussion
 | Name | `rigz` | Short, free on Homebrew, npm and PyPI; a `rigz` crate exists on crates.io and was accepted |
 | Distribution | Homebrew formula; core modules embedded in the binary | One install path on both systems; binary and modules cannot differ in version |
 | Process sandbox | The sandbox of each agent, for now | A sandbox built by `rigz` is a project of its own; the limit is stated |
+| Credentials of an agent in a dev container | The person signs in inside the container, and a volume for each agent and each container keeps the sign-in; an API key of the host, passed on request, may follow | The vendors do the same, and two containers never share one refresh token. A credential that the host passes in is as readable there, and it wins over a sign-in without a word. The microVM tier is the one that keeps a credential from the agent |
+| Feature of the sign-in | A second Feature, which the launcher adds | A project that names an older rigz Feature gets the volumes too, and a person who uses the rigz Feature alone sees no change |
 | Runner | `just` behind `rigz` | Reversible; recipes stay readable |
 | Module shape | Folder per module, reached in three steps | One shape for core and overlays |
 | Skill | Hand-written and committed, no generation | A skill teaches judgment; the tool states its own facts |

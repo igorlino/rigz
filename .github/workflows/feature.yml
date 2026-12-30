@@ -1,7 +1,8 @@
 name: feature
 
-# Publishes the dev container Feature (features/src/rigz) to ghcr.io/igorlino/rigz/rigz.
-# The Feature has a version of its own, in devcontainer-feature.json. A version that the
+# Publishes the dev container Features (features/src/rigz, features/src/rigz-agents) to
+# ghcr.io/igorlino/rigz/rigz and ghcr.io/igorlino/rigz/rigz-agents.
+# Each Feature has a version of its own, in devcontainer-feature.json. A version that the
 # registry has already is left as it is, so a run without a new version changes nothing.
 on:
   workflow_dispatch:

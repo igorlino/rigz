@@ -6,12 +6,13 @@ source "$RIGZ_LIB/engine.sh"
 # shellcheck source=lib/shell-setup.sh
 source "$RIGZ_LIB/shell-setup.sh"
 
-# The shims s-<agent> (the sandbox of the agent itself) and sbx-<agent> (the microVM) run
+# The shims s-<agent> (the sandbox of the agent itself), sbx-<agent> (the microVM) and
+# dc-<agent> (the dev container of the project) run
 # `rigz ai <agent>`; none holds a path. A file of the same name that rigz did not write is kept
 # and named, and the hook then fails.
 shim_failed=0
 if shell_shims_install; then
-    echo "  ✅  Installed the sandboxed agent shims: $(shell_shim_dir)/{s-,sbx-}{claude,agy,antigravity,codex,copilot}"
+    echo "  ✅  Installed the sandboxed agent shims: $(shell_shim_dir)/{s-,sbx-,dc-}{claude,agy,antigravity,codex,copilot}"
 else
     shim_failed=1
 fi
@@ -44,4 +45,4 @@ echo "==> Configuring Claude Code defaults..."
 if [[ "$shim_failed" -eq 1 ]]; then
     hook_exit failed "a shim was not written: a file of that name is not from rigz" "move or delete the file that is named above, then: rigz setup ai-launchers"
 fi
-hook_exit ok "the ten shims and the Claude Code defaults are set"
+hook_exit ok "the fifteen shims and the Claude Code defaults are set"

@@ -16,7 +16,7 @@ Outside these folders, `rigz setup` writes two things:
 
 | What | Where | How to know it |
 | --- | --- | --- |
-| Shims: `s-<agent>`, `sbx-<agent>`, and the command name of an overlay | `~/.local/bin` | A shim has the line `# managed by rigz` |
+| Shims: `s-<agent>`, `sbx-<agent>`, `dc-<agent>`, and the command name of an overlay | `~/.local/bin` | A shim has the line `# managed by rigz` |
 | One block with one line | `~/.zshrc` | The block is between `# >>> rigz (managed by rigz setup; do not edit) >>>` and `# <<< rigz <<<` |
 
 `rigz` keeps a file that it did not write: a shim of another tool with the same name is reported, not replaced.

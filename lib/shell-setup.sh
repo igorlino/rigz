@@ -21,11 +21,12 @@ shell_shim_dir() { printf '%s\n' "${RIGZ_SHIM_DIR:-$HOME/.local/bin}"; }
 shell_zshrc() { printf '%s\n' "${RIGZ_ZSHRC:-$HOME/.zshrc}"; }
 
 # Prints the name of every shim, one per line. s-<agent> is the sandbox of the agent itself,
-# sbx-<agent> is the microVM. antigravity is the long name of agy.
+# sbx-<agent> is the microVM, and dc-<agent> is the dev container of the project.
+# antigravity is the long name of agy.
 shell_shim_names() {
     local agent
     for agent in claude agy antigravity codex copilot; do
-        printf 's-%s\nsbx-%s\n' "$agent" "$agent"
+        printf 's-%s\nsbx-%s\ndc-%s\n' "$agent" "$agent" "$agent"
     done
 }
 
@@ -34,6 +35,7 @@ shell_shim_body() {
     local name="$1" agent tier
     case "$name" in
         sbx-*) tier=sbx; agent="${name#sbx-}" ;;
+        dc-*) tier=devcontainer; agent="${name#dc-}" ;;
         s-*) tier=seatbelt; agent="${name#s-}" ;;
         *) return 1 ;;
     esac

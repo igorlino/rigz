@@ -38,6 +38,10 @@
               "desc": "Launch interactive Antigravity CLI session in current directory"
             },
             {
+              "name": "--rebuild",
+              "desc": "With -s devcontainer: remove the dev container and build it again, with the Feature that keeps the sign-in"
+            },
+            {
               "name": "-S, --configure <mode>",
               "desc": "Persist default enableTerminalSandbox in ~/.gemini/antigravity-cli/settings.json (docker: use sbx)",
               "values": [
@@ -48,12 +52,13 @@
             },
             {
               "name": "-s, --sandbox <mode>",
-              "desc": "Launch with sandbox mode (seatbelt: agy --sandbox; docker/sbx: Docker Sandbox microVM)",
+              "desc": "Launch with sandbox mode (seatbelt: agy --sandbox; docker/sbx: Docker Sandbox microVM); devcontainer starts the agent inside the dev container of the project",
               "values": [
                 "none",
                 "seatbelt",
                 "docker",
-                "sbx"
+                "sbx",
+                "devcontainer"
               ]
             },
             {
@@ -90,6 +95,10 @@
               "desc": "Launch interactive Claude Code session in current directory"
             },
             {
+              "name": "--rebuild",
+              "desc": "With -s devcontainer: remove the dev container and build it again, with the Feature that keeps the sign-in"
+            },
+            {
               "name": "-S, --configure <mode>",
               "desc": "Persist default sandbox mode in agent settings",
               "values": [
@@ -100,12 +109,13 @@
             },
             {
               "name": "-s, --sandbox <mode>",
-              "desc": "Launch with sandbox mode",
+              "desc": "Launch with sandbox mode; devcontainer starts the agent inside the dev container of the project",
               "values": [
                 "none",
                 "seatbelt",
                 "docker",
-                "sbx"
+                "sbx",
+                "devcontainer"
               ]
             },
             {
@@ -168,6 +178,10 @@
               "desc": "Launch interactive OpenAI Codex CLI session in current directory"
             },
             {
+              "name": "--rebuild",
+              "desc": "With -s devcontainer: remove the dev container and build it again, with the Feature that keeps the sign-in"
+            },
+            {
               "name": "-S, --configure <mode>",
               "desc": "Persist default sandbox mode in agent settings",
               "values": [
@@ -178,12 +192,13 @@
             },
             {
               "name": "-s, --sandbox <mode>",
-              "desc": "Launch with sandbox mode",
+              "desc": "Launch with sandbox mode; devcontainer starts the agent inside the dev container of the project",
               "values": [
                 "none",
                 "seatbelt",
                 "docker",
-                "sbx"
+                "sbx",
+                "devcontainer"
               ]
             },
             {
@@ -220,6 +235,10 @@
               "desc": "Launch interactive GitHub Copilot CLI session in current directory"
             },
             {
+              "name": "--rebuild",
+              "desc": "With -s devcontainer: remove the dev container and build it again, with the Feature that keeps the sign-in"
+            },
+            {
               "name": "-S, --configure <mode>",
               "desc": "Persist default sandbox.enabled in ~/.copilot/settings.json (docker: use sbx)",
               "values": [
@@ -230,12 +249,13 @@
             },
             {
               "name": "-s, --sandbox <mode>",
-              "desc": "Launch with sandbox mode (seatbelt: copilot --sandbox; none: --no-sandbox; docker/sbx: Docker Sandbox microVM)",
+              "desc": "Launch with sandbox mode (seatbelt: copilot --sandbox; none: --no-sandbox; docker/sbx: Docker Sandbox microVM); devcontainer starts the agent inside the dev container of the project",
               "values": [
                 "none",
                 "seatbelt",
                 "docker",
-                "sbx"
+                "sbx",
+                "devcontainer"
               ]
             },
             {
@@ -257,6 +277,10 @@
         {
           "cmd": "just ai claude -S seatbelt -s seatbelt -d ../shared-lib:ro",
           "desc": "Configure and launch Claude Code with macOS Seatbelt confinement and an extra read-only repo"
+        },
+        {
+          "cmd": "just ai claude -s devcontainer",
+          "desc": "Launch Claude Code inside the dev container of the project; the sign-in stays in a volume of that container"
         },
         {
           "cmd": "just ai codex -S seatbelt -s seatbelt -P workspace-write -d ../api-contracts:ro",

@@ -48,7 +48,7 @@ It does not retry, and it does not look for a way around.
 
 The reserved flags and `--yes` guard against accidents.
 They are not a boundary; the sandbox and the permissions of the agent harness are.
-`rigz ai <agent>` and the `s-<agent>` and `sbx-<agent>` shims start an agent in a sandbox: see "Agent sandboxes" in [Security](security.md).
+`rigz ai <agent>` and the `s-<agent>`, `sbx-<agent>` and `dc-<agent>` shims start an agent in a sandbox or in the dev container of a project: see "Agent sandboxes" in [Security](security.md).
 
 ## The skills
 
