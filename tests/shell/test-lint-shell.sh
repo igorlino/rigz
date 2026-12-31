@@ -41,28 +41,32 @@ rc=0; out="$(PATH="$plain_path" /bin/bash "$LINT" 2>&1)" || rc=$?
 assert_eq "a missing shellcheck is an error, not a skip" "1" "$rc"
 assert_contains "and the message says how to install it" "brew install shellcheck" "$out"
 
-# Argument handling, with a stub that records what it was given.
+# Argument handling, with a stub that records what it was given. The lint starts several
+# checkers at a time, so the stub adds to the record, and each case empties it first.
 cat > "$TMP_DIR/bin/shellcheck" <<'STUB'
 #!/usr/bin/env bash
 if [[ "${1:-}" == --version ]]; then
     printf 'ShellCheck - shell script analysis tool\nversion: %s\n' "${STUB_VERSION-0.12.0}"
     exit 0
 fi
-printf '%s\n' "$@" > "$STUB_ARGS"
+printf '%s\n' "$@" >> "$STUB_ARGS"
 exit "${STUB_RC:-0}"
 STUB
 chmod +x "$TMP_DIR/bin/shellcheck"
 export STUB_ARGS="$TMP_DIR/args"
 : > "$TMP_DIR/src/x.sh"
+: > "$STUB_ARGS"
 PATH="$TMP_DIR/bin:$PATH" bash "$LINT" "$TMP_DIR/src/x.sh" >/dev/null 2>&1 || true
 args="$(cat "$STUB_ARGS")"
 assert_contains "it passes the repo policy" "$REPO_ROOT/.shellcheckrc" "$args"
 assert_contains "it reports every severity, style included" "--severity=style" "$args"
 assert_contains "it checks the paths it was given" "$TMP_DIR/src/x.sh" "$args"
+: > "$STUB_ARGS"
 (cd "$TMP_DIR/src" && PATH="$TMP_DIR/bin:$PATH" bash "$LINT" x.sh >/dev/null 2>&1) || true
 assert_contains "a relative path is resolved against the caller's directory" "$TMP_DIR/src/x.sh" "$(cat "$STUB_ARGS")"
 rc=0; STUB_RC=1 PATH="$TMP_DIR/bin:$PATH" bash "$LINT" "$TMP_DIR/src/x.sh" >/dev/null 2>&1 || rc=$?
 assert_eq "the checker's exit code is propagated" "1" "$rc"
+: > "$STUB_ARGS"
 PATH="$TMP_DIR/bin:$PATH" bash "$LINT" >/dev/null 2>&1 || true
 args="$(cat "$STUB_ARGS")"
 assert_contains "with no arguments it lints the repo's scripts" "lib/lint/lint-shell.sh" "$args"
