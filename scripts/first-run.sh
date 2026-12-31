@@ -26,10 +26,12 @@ for brew in /home/linuxbrew/.linuxbrew/bin/brew /opt/homebrew/bin/brew /usr/loca
 done
 export PATH="$HOME/.local/bin:$PATH" RIGZ_ROOT="$ROOT" RIGZ_LIB="$ROOT/lib"
 
+# The exit code of rigz doctor is the judge, and its text is not read: a check hook that failed
+# ends the run with 1, whatever else is printed. A hook can print a ❌ of its own below a step
+# that waits for a person, and that is no fault.
 rc=0
-out="$(rigz doctor 2>&1)" || rc=$?
-printf '%s\n' "$out"
-if [[ "$rc" -ne 0 && "$rc" -ne 3 ]] || grep -q '^  ❌' <<<"$out"; then
+rigz doctor 2>&1 || rc=$?
+if [[ "$rc" -ne 0 && "$rc" -ne 3 ]]; then
     echo "first-run: rigz doctor found a fault after rigz setup (exit $rc): the two must agree." >&2
     exit 1
 fi
