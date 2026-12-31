@@ -9,8 +9,8 @@ source "$RIGZ_LIB/require-bash.sh"
 # agent-safe byte-length verification, subprocess injection (op run), and template rendering (op inject).
 
 CALLER_PWD="$PWD"
-# shellcheck source=lib/platform.sh
-source "$RIGZ_LIB/platform.sh"
+# shellcheck source=lib/common.sh
+source "$RIGZ_LIB/common.sh"
 # shellcheck source=lib/op-helpers.sh
 source "$RIGZ_LIB/op-helpers.sh"
 
@@ -41,7 +41,9 @@ ensure_op() {
         if platform_is_macos; then
             echo "  ❌  1Password CLI ('op') not found — install via: brew install --cask 1password-cli" >&2
         else
-            if platform_has_windows_host; then
+            if platform_has_windows_host && find_op_exe >/dev/null; then
+                echo "  ❌  1Password CLI is installed on Windows ($(find_op_exe)), and this shell has no 'op' command for it — run: rigz setup tool-wsl" >&2
+            elif platform_has_windows_host; then
                 echo "  ❌  1Password CLI ('op') not found — install via: rigz apps install -k 1password-cli (or winget install AgileBits.1Password.CLI)" >&2
             else
                 echo "  ❌  1Password CLI ('op') not found — install it: https://developer.1password.com/docs/cli/get-started/" >&2

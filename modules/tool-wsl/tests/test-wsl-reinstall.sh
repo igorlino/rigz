@@ -156,6 +156,41 @@ if [[ "$face_kept" == "Cascadia Mono" && "$k1" == *"Cascadia Mono"* && "$(jq -r 
     ok "11. omz -f keeps a user-chosen terminal font unless OMZ_FORCE_TERMINAL_FONT=1"
 else bad "11. terminal font keep/force" "$k1 | $face_kept"; fi
 
+# 11b. The Windows disk below /mnt/c refuses a change of the times or the mode of a file. A python3
+# that refuses both stands in for it: the edit must pass, and the backup must hold the old content.
+real_python="$(command -v python3)"
+deny="$tmp/deny"; mkdir -p "$deny"
+cat > "$deny/python3" <<STUB
+#!/usr/bin/env bash
+# Called as: python3 -I <script> <args...>
+shift
+exec "$real_python" -I -c '
+import os, runpy, sys
+def refuse(*args, **kwargs):
+    raise PermissionError(1, "Operation not permitted", str(args[0]))
+os.utime = os.chmod = refuse
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+' "\$@"
+STUB
+chmod +x "$deny/python3"
+WT_SETTINGS_PATH="$tmp/wt-drvfs.json"
+printf '{\n    // mine\n    "profiles": { "defaults": {} }\n}\n' > "$WT_SETTINGS_PATH"
+m1="$(PATH="$deny:$stub:$PATH" bash "$ROOT/modules/tool-omz/omz.sh" -f 2>&1 || true)"
+if [[ "$m1" == *"default font set to MesloLGS NF"* && "$(jq -r '.profiles.defaults.font.face' "$WT_SETTINGS_PATH")" == "MesloLGS NF" ]] \
+    && grep -q '// mine' "$WT_SETTINGS_PATH.wtoolz-bak"; then
+    ok "11b. the terminal font is set where the folder refuses a change of metadata, and the backup holds the content"
+else bad "11b. terminal font on a disk that refuses metadata" "$m1"; fi
+
+# 11c. A file that cannot be edited is told in one line, without a traceback
+printf '{ "profiles": \n' > "$WT_SETTINGS_PATH"
+m2="$(PATH="$stub:$PATH" bash "$ROOT/modules/tool-omz/omz.sh" -f 2>&1 || true)"
+m2_line="$(grep -c 'Could not edit' <<<"$m2" || true)"
+if [[ "$m2_line" -eq 1 && "$m2" == *"Could not edit $WT_SETTINGS_PATH: the file is not JSON"* && "$m2" != *"Traceback"* && "$m2" != *'File "'* ]]; then
+    ok "11c. a settings.json that cannot be edited is told in one line"
+else bad "11c. failed edit of the terminal settings" "$m2"; fi
+export WT_SETTINGS_PATH="$tmp/wt-settings.json"
+
 # 12. rigz tool docker -c / -a / idempotence on both settings formats (Docker Desktop reported stopped)
 cat > "$stub/tasklist.exe" <<'STUB'
 #!/usr/bin/env bash
