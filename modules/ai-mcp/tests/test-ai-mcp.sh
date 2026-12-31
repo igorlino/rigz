@@ -195,10 +195,16 @@ fi
 # 8. The bundle's skill is external and optional: a default install leaves it alone, a named install
 #    fetches it with the skills CLI and no telemetry, and then the default install keeps it up to date.
 #    A fake npx stands in for the network and records its arguments and the telemetry switch.
+#    Asked what a repository has (--list), it names one skill, as the skills CLI prints it: the
+#    skill of the bundle is hidden from that list by its author, so only its own entry installs it.
 h8="$tmp/h8"; b8="$tmp/b8"; mkdir -p "$h8" "$b8"
 cat >"$b8/npx" <<'FAKE'
 #!/usr/bin/env bash
 printf '%s telemetry=%s\n' "$*" "${DISABLE_TELEMETRY:-on}" >>"$HOME/npx.log"
+if [[ " $* " == *" --list "* ]]; then
+    printf '◇  Available Skills\n│\n│    of-%s\n│\n│      Use when it is needed\n' "${4##*/}"
+    exit 0
+fi
 name=""; prev=""
 for a in "$@"; do [[ "$prev" == --skill ]] && name="$a"; prev="$a"; done
 mkdir -p "$HOME/.agents/skills/$name"
@@ -217,7 +223,7 @@ echo stale >"$h8/.agents/skills/camoufox-assistant/SKILL.md"
 HOME="$h8" PATH="$b8:$PATH" bash "$SKILLS" -i >/dev/null 2>&1
 refreshed=0; grep -q 'name: camoufox-assistant' "$h8/.agents/skills/camoufox-assistant/SKILL.md" && refreshed=1
 check8="$(HOME="$h8" bash "$SKILLS" -c 2>&1)"
-if [[ "$def_has" -eq 0 && "$def_out" == *"Installed 2 skill(s)"* && "$def_log" != *"camoufox-assistant"* && "$def_log" == *"biometric-1password"*"telemetry=on"* \
+if [[ "$def_has" -eq 0 && "$def_out" == *"Installed 2 skill(s)"* && "$def_log" != *"camoufox-assistant"* && "$def_log" == *"add igorlino/agent-skills --list telemetry=on"*"add igorlino/agent-skills --skill of-agent-skills -g -y -a universal telemetry=on"* \
     && "$list_before" == *"camoufox-assistant"*"missing"* \
     && "$named_has" -eq 1 && "$named_log" == "-y skills add igorlino/agent-skills --skill camoufox-assistant -g -y -a universal telemetry=1" \
     && "$refreshed" -eq 1 && "$check8" == *"camoufox-assistant"*"(external, from igorlino/agent-skills"* && ! -e "$ROOT/skills/camoufox" ]]; then

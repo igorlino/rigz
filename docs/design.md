@@ -494,6 +494,8 @@ source "$RIGZ_LIB/common.sh"
 - An overlay changes a data list of a module with a module of its own: that module names the owner of the list in `uses` and has a file of the same name in its `data/`.
   The file is `{"entries": [...], "skip": [...]}`: an entry with the key of an entry of the list takes its place, any other entry is added, and `skip` leaves entries out.
   The owner states the key of each list in `lists` of its manifest; a Brewfile is text, and the plain lines of the overlay are added at its end.
+  A list can name a second field in `keyOr`, which names an entry that lacks the first: an external skill has its `name` as the key, and an entry without a name stands for every skill of its repository, with the `repo` as the key.
+  Such a key is names with `/` between them, so the two kinds of key never meet.
   Of two overlays that bring the same key, the first keeps it.
   A key to leave out that the list does not have is a line and no fault, because a later version of the list can drop it.
   An entry of `rigz` that changes under the entry of an overlay is named on each run, until the author changes or removes theirs.

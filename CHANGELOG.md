@@ -12,12 +12,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The README, the website and `docs/overlays.md` say what an overlay gets from `rigz` and `justz`, with the real output of a small overlay that has a command name of its own.
 - The skill `rigz-overlay-authoring` (1.5.0) says when to propose a command name, how to write a manifest as the help page that it is, and what a command with the name of a command of `rigz` does to the bare name.
 - A website, published from `site/` by the workflow `pages`, with `llms.txt` for agents.
+- An entry of the external skills without a `name` stands for every skill of its repository: `{ "repo": "owner/skills" }`, with `"except": [...]` for the skills to leave out.
+  `rigz ai skills -i` asks the repository what it has, so a skill that is new there installs with the next `rigz setup` or `rigz update`, and no list changes.
+  An overlay mixes both kinds of entry; the key of an entry for a whole repository is its `repo`, which `keyOr` of a list in a manifest names.
+  `rigz ai skills -p` also removes a skill that its repository no longer has or that `except` names, after the question.
+- The skills of `justz` (`justz-cli`, `justfile-authoring`) install with the external skills.
 
 ### Changed
 
 - The documentation has pages for a person who uses `rigz`: installation, getting started, commands, configuration, security, migration, a page for agents, a comparison with other tools and an FAQ.
   They name only what the binary does; `docs/design.md` keeps the architecture, the contract of a module and what is designed and not built.
   `docs/writing-docs.md` says which page owns which fact.
+- The list of the external skills names `igorlino/agent-skills`, `igorlino/gik` and `igorlino/justz` as whole repositories, in the place of one entry for each skill.
+  A file of an overlay that leaves out one of these skills by its name in `skip` now names a key that the list does not have: use `{ "repo": "igorlino/agent-skills", "except": ["<name>"] }` in `entries`.
 - The README is a front page: what `rigz` is, why, its state, a quickstart and the list of pages.
   Its banner shows `rigz doctor` and `rigz doctor --fix`, real output that a test compares with the binary.
 

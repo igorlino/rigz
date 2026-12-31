@@ -9,6 +9,7 @@
       "file": "external-skills.json",
       "at": "skills",
       "key": "name",
+      "keyOr": "repo",
       "required": [
         "repo"
       ]
@@ -37,7 +38,7 @@
             },
             {
               "name": "-i, --install",
-              "desc": "Install/sync bundled skills, and the external ones of modules/ai-skills/data/external-skills.json (npx skills add), into ~/.agents (read by Antigravity, Copilot and Codex), link ~/.claude/skills to it, drop duplicate Codex copies, and sync the sbx skill store"
+              "desc": "Install/sync bundled skills, and the external ones of modules/ai-skills/data/external-skills.json (npx skills add; an entry without a name is every skill of its repository), into ~/.agents (read by Antigravity, Copilot and Codex), link ~/.claude/skills to it, drop duplicate Codex copies, and sync the sbx skill store"
             },
             {
               "name": "-l, --list",
@@ -45,7 +46,7 @@
             },
             {
               "name": "-p, --prune",
-              "desc": "Remove the external skills that left the list and are still installed, after a question"
+              "desc": "Remove the external skills that left the list, or that left a whole repository of the list, and are still installed, after a question"
             },
             {
               "name": "-s, --skill <skill>",
@@ -55,6 +56,8 @@
                 "camoufox-assistant",
                 "caveman",
                 "gik-cli",
+                "justfile-authoring",
+                "justz-cli",
                 "prompt-cookbook-assistant",
                 "readme-banner-authoring",
                 "rigz-cli",
