@@ -18,6 +18,12 @@ if [[ "${CI:-}" != true && "${RIGZ_FIRST_RUN:-}" != 1 ]]; then
 fi
 command -v rigz >/dev/null || { echo "first-run: put the rigz under test on PATH first." >&2; exit 1; }
 
+# The rigz under test reads its modules from this checkout, and a command as root from a checkout
+# waits for a person at a terminal. The run has none, and the checkout is the thing under test on
+# a machine that is thrown away: the run says that it trusts it. An installed rigz asks no such
+# question, so this is what a person gets.
+export RIGZ_ELEVATION_APPROVED=1
+
 /bin/bash "$ROOT/bootstrap/bootstrap.sh" </dev/null
 
 # What a new login shell would have: Homebrew, and the folder of the shims.
