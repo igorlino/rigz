@@ -98,5 +98,34 @@ else
     bad "4. same version" "rc=$rc $out"
 fi
 
+# 5. stale, for a pin that names a commit: the newest commit that changed the file can be an
+#    older one than the pinned, and the pin is then not behind. A gh of this test answers.
+mkdir -p "$tmp/st/modules/demo/data" "$tmp/bin"
+cd "$tmp/st"
+git init -q .
+pinned="1111111111111111111111111111111111111111"
+last="2222222222222222222222222222222222222222"
+cat > modules/demo/data/downloads.json <<JSON
+{"downloads": {"script": {"version": "$pinned", "files": {"any":
+  {"url": "https://raw.githubusercontent.com/example/tool/$pinned/install.sh", "sha256": "$old_a", "size": 6}}}}}
+JSON
+cat > "$tmp/bin/gh" <<GH
+#!/usr/bin/env bash
+case "\$*" in
+    --version) echo "gh stub" ;;
+    *"commits?path=install.sh"*) echo '{"ref": "$last", "date": "2026-01-01T00:00:00Z", "by": "someone"}' ;;
+    *"compare/$last...$pinned"*) echo "{\"status\": \"\${STUB_STATUS:-ahead}\"}" ;;
+    *) exit 1 ;;
+esac
+GH
+chmod +x "$tmp/bin/gh"
+ahead="$(PATH="$tmp/bin:$PATH" python3 "$ROOT/scripts/module-pins.py" stale 2>&1)" && arc=0 || arc=$?
+behind="$(PATH="$tmp/bin:$PATH" STUB_STATUS=behind python3 "$ROOT/scripts/module-pins.py" stale 2>&1)" && brc=0 || brc=$?
+if [[ "$arc" -eq 0 && "$ahead" == "newest "*"script"* && "$brc" -eq 1 && "$behind" == "behind "*"111111111111 -> 222222222222"* ]]; then
+    ok "5. a pin at a commit that has the newest change of its file is not behind, and one without it is"
+else
+    bad "5. stale of a commit" "arc=$arc $ahead | brc=$brc $behind"
+fi
+
 printf "module-pins tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

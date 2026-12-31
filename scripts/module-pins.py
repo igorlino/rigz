@@ -87,8 +87,16 @@ def source(url):
     raw, release = RAW.match(url), RELEASE.match(url)
     if raw and COMMIT.match(raw[3]):
         path = urllib.parse.quote(urllib.parse.unquote(raw[4]))
-        return raw[3], gh("repos/%s/%s/commits?path=%s&per_page=1" % (raw[1], raw[2], path),
-                          ".[0] | {ref: .sha, date: .commit.committer.date, by: (.author.login // .commit.author.name)}")
+        new = gh("repos/%s/%s/commits?path=%s&per_page=1" % (raw[1], raw[2], path),
+                 ".[0] | {ref: .sha, date: .commit.committer.date, by: (.author.login // .commit.author.name)}")
+        # The newest commit that changed the file is not always the pinned one: a pin can name a
+        # later commit of the branch, at which the file is the same. The pin is behind only when
+        # that commit is not in its history.
+        if new and new.get("ref") and new["ref"] != raw[3]:
+            diff = gh("repos/%s/%s/compare/%s...%s" % (raw[1], raw[2], new["ref"], raw[3]), "{status: .status}")
+            if diff and diff.get("status") in ("ahead", "identical"):
+                new["ref"] = raw[3]
+        return raw[3], new
     if raw or release:
         owner, repo, ref = (raw or release).groups()[:3]
         return ref, gh("repos/%s/%s/releases/latest" % (owner, repo),
