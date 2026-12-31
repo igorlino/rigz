@@ -87,7 +87,7 @@ stub_ver_out="$("$stub_claude_pkg/bin/claude" --version 2>&1)" || stub_ver_rc=$?
 if [[ "$stub_check_rc" -eq 0 && "$stub_ver_rc" -eq 0 && "$stub_check_out" == *"repaired postinstall native binary"* && "$stub_ver_out" == "2.1.318 (Claude Code)" ]]; then
     ok "2b. claude.sh -c detects npm postinstall stub and directly links native binary without running postinstall scripts"
 else
-    bad "2b. claude.sh -c postinstall stub repair failed" "check rc=$stub_check_rc: $stub_check_out | version rc=$stub_ver_rc: $stub_ver_out | $(ls -li "$stub_claude_pkg/bin" "$stub_claude_pkg/node_modules/@anthropic-ai"/*/ 2>&1 | tr '\n' ' ')"
+    bad "2b. claude.sh -c postinstall stub repair failed" "check rc=$stub_check_rc: $stub_check_out | version rc=$stub_ver_rc: $stub_ver_out | files: $(find "$stub_claude_pkg" -type f 2>&1 | tr '\n' ' ') | bin/claude: $(head -c 200 "$stub_claude_pkg/bin/claude" 2>&1 | tr '\n' ' ')"
 fi
 
 # 3. Codex persistent sandbox config (-S seatbelt / -S none) in ~/.codex/config.toml
