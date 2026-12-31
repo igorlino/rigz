@@ -176,6 +176,39 @@ out_dt="$(run_distrust env SUDO_NEEDS_PASSWORD=1)" || rc_dt=$?
 assert_eq "without the right to root it stops with exit 3" "3" "$rc_dt"
 assert_eq "before any command for root" "" "$(cat "$TMP_DIR/dt.log" 2>/dev/null || true)"
 
+# 7c. The configure hook of sec-distrust on Linux: what the check of sec-audit calls a fault,
+#     setup ends. The sudo here runs the command, so the bundle of the test really changes.
+# shellcheck source=lib/platform.sh
+source "$REPO_ROOT/lib/platform.sh"
+if platform_is_linux; then
+    HK_BUNDLE="$TMP_DIR/hook-bundle.pem"
+    { echo "### header kept"; cat "$TMP_DIR/pinned/1.pem" "$TMP_DIR/pinned/2.pem"; } > "$HK_BUNDLE"
+    mkdir -p "$TMP_DIR/hk-bin"
+    cat > "$TMP_DIR/hk-bin/sudo" <<'HKSUDO'
+#!/usr/bin/env bash
+[[ -n "${SUDO_NEEDS_PASSWORD:-}" ]] && exit 1
+[[ "${1:-}" == -n ]] && shift
+[[ "${1:-}" == -- ]] && shift
+exec "$@"
+HKSUDO
+    chmod +x "$TMP_DIR/hk-bin/sudo"
+    run_hook() {
+        PATH="$TMP_DIR/hk-bin:$PATH" RIGZ_SYS_CERT_PEM="$HK_BUNDLE" "$@" \
+            bash "$REPO_ROOT/tests/shell/run-hook.sh" configure sec-distrust 2>&1 </dev/null
+    }
+    out_hk="$(run_hook env SUDO_NEEDS_PASSWORD=1)" || true
+    assert_contains "without the right to root the hook waits for a person" "needs-person: the system still trusts the compromised roots" "$out_hk"
+    assert_eq "and leaves the bundle as it was" "2" "$(grep -c 'BEGIN CERTIFICATE' "$HK_BUNDLE")"
+    out_hk="$(run_hook env)" || true
+    assert_contains "with root the hook takes the root out" "changed: the compromised roots are out of the trust of the system" "$out_hk"
+    assert_eq "the bundle no longer holds the root" "" "$(pem_bundle_find "$HK_BUNDLE" "$ECC_G3")"
+    assert_eq "the original is kept beside it" "2" "$(grep -c 'BEGIN CERTIFICATE' "$HK_BUNDLE.rigz-orig")"
+    out_hk="$(run_hook env SUDO_NEEDS_PASSWORD=1)" || true
+    assert_contains "a second run changes nothing and needs no root" "ok: the compromised roots are not trusted" "$out_hk"
+else
+    printf "  ⏭ the configure hook of sec-distrust (skipped, needs Linux)\n"
+fi
+
 echo
 # fleet classify_tier: a manifest at the top of a >64 KB file list must still match under pipefail
 { echo package.json; for i in $(seq 1 8000); do echo "src/deep/module_$i.ts"; done; } > "$TMP_DIR/big-files.txt"
