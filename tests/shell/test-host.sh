@@ -79,6 +79,23 @@ else
     bad "6. doctor apps" "rc=$rc ${out:0:400}"
 fi
 
+# 6b. The same on a Linux with a desktop of its own: the catalog of Linux holds the apps of a
+# Windows host, and a Windows app that is missing there is no fault.
+out="$(RIGZ_PLATFORM_OS=linux RIGZ_PLATFORM_WSL=0 DISPLAY=:0 "$RIGZ" doctor apps 2>&1)" && rc=0 || rc=$?
+if [[ "$rc" -eq 0 && "$out" == *"no Windows host"* ]]; then
+    ok "6b. rigz doctor apps passes on a Linux desktop without a Windows host, and says why"
+else
+    bad "6b. doctor apps on a Linux desktop" "rc=$rc ${out:0:400}"
+fi
+
+# 6c. Setup installs the core apps of a Windows host only: without one it installs no app and says so.
+out="$(RIGZ_PLATFORM_OS=linux RIGZ_PLATFORM_WSL=0 DISPLAY=:0 "$RIGZ" setup -j apps 2>/dev/null)" && rc=0 || rc=$?
+if [[ "$rc" -eq 0 && "$out" == *"setup installs no app on this machine"* ]]; then
+    ok "6c. rigz setup apps installs no app on a Linux desktop without a Windows host"
+else
+    bad "6c. setup apps on a Linux desktop" "rc=$rc ${out:0:400}"
+fi
+
 # 7. The scripts and the binary agree, and a display makes a desktop.
 facts() { (platform_has_windows_host && printf 'windows '; platform_has_desktop && printf 'desktop'; true); }
 a="$(RIGZ_PLATFORM_OS=linux RIGZ_PLATFORM_WSL=0 facts)"

@@ -134,6 +134,34 @@ jobs:
       - name: Bootstrap, setup and doctor
         run: bash scripts/first-run.sh
 
+  # The same first run on a Linux with a desktop and without a Windows host. A virtual display
+  # is all that the probe of rigz asks for (DISPLAY), so the modules that need a desktop run their
+  # hooks for real, and the run fails when one of them is left out or leaves a fault.
+  # It proves no window: whether an app opens in a real session is for a person.
+  first-run-desktop:
+    needs: changes
+    if: needs.changes.outputs.product == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build the rigz under test
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          go build -o "$RUNNER_TEMP/bin/rigz" ./cmd/rigz
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Bootstrap, setup and doctor, under a virtual display
+        env:
+          RIGZ_FIRST_RUN_HOST: desktop
+        run: |
+          command -v xvfb-run >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb; }
+          xvfb-run -a bash scripts/first-run.sh
+
   # The dev container Feature for real: an image with a user, and one with root only.
   feature:
     needs: changes
@@ -178,14 +206,19 @@ jobs:
 
   # WSL2 on a Windows runner proves what Ubuntu alone cannot: a Windows host behind Linux, with
   # its programs, paths and PowerShell. On main and nightly, not on a pull request.
-  # The image has WSL and no distribution; the install takes under a minute.
+  # The image has WSL and no distribution, so the PowerShell bootstrap runs for real and installs
+  # one; the shell checks and a first run of rigz follow inside it.
+  # Three things of a new machine stay unproven here: the restart after Windows turns the
+  # features of WSL on (the image has them on), the first start of the distribution, where a
+  # person makes the Linux user, and every step that waits for a person.
   wsl2:
     needs: changes
     if: github.event_name != 'pull_request' && needs.changes.outputs.code == 'true'
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       WSL_UTF8: "1"
+      DISTRO: Ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -218,18 +251,55 @@ jobs:
           if ($out -notmatch 'Steps left for you' -or $out -notmatch 'bash bootstrap\.sh') { Write-Host 'The plan did not reach its last step.'; exit 1 }
           if ((Test-Path (Join-Path $env:USERPROFILE '.wslconfig')) -ne $before) { Write-Host 'The plan wrote .wslconfig.'; exit 1 }
           try { & $file -Plan -Distro 'x;y' *>&1 | Out-Null; Write-Host 'A bad -Distro was accepted.'; exit 1 } catch { Write-Host "refused: $_" }
-      - name: Install the distribution
-        shell: pwsh
+      # The real run, after the plan: it updates WSL, installs the distribution, writes the first
+      # .wslconfig, installs the two Windows programs and the font. The output is not captured:
+      # PowerShell 5.1 would turn a line that a program writes to stderr into an error. The state
+      # of the machine is the proof.
+      - name: The PowerShell bootstrap runs for real
+        shell: powershell
         run: |
-          wsl.exe --install -d Ubuntu-26.04 --no-launch
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $file = Join-Path $env:GITHUB_WORKSPACE 'bootstrap\bootstrap.ps1'
+          & $file -Distro $env:DISTRO
+          function Distros { (& wsl.exe -l -q) -replace "`0", '' | ForEach-Object { $_.Trim() } | Where-Object { $_ } }
+          if ((Distros) -notcontains $env:DISTRO) { Write-Host "$env:DISTRO is not registered."; exit 1 }
+          $cfg = Join-Path $env:USERPROFILE '.wslconfig'
+          if (-not (Select-String -Path $cfg -Pattern '^\[wsl2\]$' -Quiet)) { Write-Host 'No .wslconfig with a [wsl2] section.'; exit 1 }
+          foreach ($n in 'Regular', 'Bold', 'Italic', 'Bold Italic') {
+            $font = Join-Path $env:LOCALAPPDATA "Microsoft\Windows\Fonts\MesloLGS NF $n.ttf"
+            if (-not (Test-Path $font)) { Write-Host "The font is missing: $font"; exit 1 }
+          }
+          if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce') {
+            $retry = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce'
+            if ($retry.'rigz-wsl-distro') { Write-Host 'The bootstrap left the install of the distribution for the next sign-in.'; exit 1 }
+          }
           wsl.exe --list --verbose
+      # "It can run again": a second run ends well and leaves the .wslconfig of the first one.
+      - name: The PowerShell bootstrap runs again and changes nothing
+        shell: powershell
+        run: |
+          $file = Join-Path $env:GITHUB_WORKSPACE 'bootstrap\bootstrap.ps1'
+          $cfg = Join-Path $env:USERPROFILE '.wslconfig'
+          $before = (Get-FileHash -Algorithm SHA256 -Path $cfg).Hash
+          & $file -Distro $env:DISTRO
+          if ((Get-FileHash -Algorithm SHA256 -Path $cfg).Hash -ne $before) { Write-Host 'The second run changed .wslconfig.'; exit 1 }
+          $count = @((& wsl.exe -l -q) -replace "`0", '' | Where-Object { $_.Trim() }).Count
+          if ($count -ne 1) { Write-Host "The machine has $count distributions after the second run, not one."; exit 1 }
       - name: Run the shell checks in WSL2
         shell: pwsh
         run: |
           $drive = $env:GITHUB_WORKSPACE.Substring(0, 1).ToLower()
           $repo = "/mnt/$drive" + $env:GITHUB_WORKSPACE.Substring(2).Replace('\', '/')
-          wsl.exe -d Ubuntu-26.04 -u root -- bash "$repo/scripts/ci-wsl2.sh" "$repo"
+          wsl.exe -d $env:DISTRO -u root -- bash "$repo/scripts/ci-wsl2.sh" "$repo"
+          exit $LASTEXITCODE
+      # After the checks: the first run installs Homebrew, and no shell test may find the Homebrew
+      # of the machine. The bootstrap of the checkout stands for the one of a release, which the
+      # last lines of the PowerShell bootstrap name: the two are one file.
+      - name: A first run of rigz in WSL2 (bootstrap, setup, doctor)
+        shell: pwsh
+        run: |
+          $drive = $env:GITHUB_WORKSPACE.Substring(0, 1).ToLower()
+          $repo = "/mnt/$drive" + $env:GITHUB_WORKSPACE.Substring(2).Replace('\', '/')
+          wsl.exe -d $env:DISTRO -u root -- bash "$repo/scripts/ci-wsl2.sh" --first-run "$repo"
           exit $LASTEXITCODE
 
   # Builds every release archive without publishing, so a broken release

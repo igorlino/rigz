@@ -891,20 +891,28 @@ Not proven:
   The same person signed in to Antigravity there with `agy login --no-browser`; a rebuild kept that sign-in too, and the session answered.
   Codex and Copilot were signed in there with a device code, and their sessions answered.
   A rebuild with all four signed in kept the four sign-ins, and each agent started after it without a new sign-in.
-- The same on a real WSL2 machine, and a first run from nothing on a real Mac.
-  The tests run them in a temporary home folder, with stand-ins for the package managers, and the `first-run` job of CI runs the bootstrap, setup and doctor on Ubuntu.
+- A first run from nothing on a real Mac.
+  The tests run it in a temporary home folder, with stand-ins for the package managers.
+- Of a first run on a new WSL2 machine: the restart after Windows turns the features of WSL on, the first start of the distribution, where a person makes the Linux user, and every step that waits for a person.
+  The runners prove the rest.
+  The `first-run` job of CI runs the bootstrap, setup and doctor on Ubuntu, and `first-run-desktop` runs them under a virtual display, where the modules that need a desktop run.
+  The `wsl2` job runs `bootstrap.ps1` for real on a Windows runner, twice, and then the same first run inside the distribution that the script installed.
+- That an app opens a window in a real session of a Linux desktop: a virtual display has no session.
 
 Planned next, in this order; the issue of each holds the plan and the discussion:
 
 1. A first run on a real WSL2 machine, from nothing ([#7](https://github.com/igorlino/rigz/issues/7)): the PowerShell bootstrap, then a bootstrap inside the distribution that installs Homebrew and the formula, then `rigz setup`.
    The scripts are ready: `bootstrap.ps1` prepares Windows and ends with the lines that run `bootstrap.sh` of a release inside the distribution, after a check of its `sha256`.
-   It installs only the two Windows programs that these steps need, `gsudo` and Windows Terminal; every other Windows app comes from the catalog (`rigz apps install`).
-   With `-Plan` it changes nothing, and the `wsl2` job of CI runs that plan in the PowerShell 5.1 of a Windows runner.
-   What no runner proves is the real run: the restart, the sign-in that finishes the distribution, and the steps that need a person.
+   It installs only the two Windows programs that these steps need, `gsudo` and Windows Terminal; every other Windows app comes from the catalog.
+   `rigz setup` installs the core apps of the catalog on WSL2 (the `install` hook of the `apps` module), because `rigz doctor` counts a missing one as a fault there; an optional app is a choice (`rigz apps install -k <app>`).
+   On macOS the catalog is a list to choose from, and setup installs no app.
+   With `-Plan` it changes nothing, and the `wsl2` job of CI runs that plan in the PowerShell 5.1 of a Windows runner, then the script itself, then `bootstrap.sh`, `rigz setup` and `rigz doctor` inside the distribution (`scripts/ci-wsl2.sh --first-run`).
+   What no runner proves is the rest of a real run: the restart, the first start that finishes the distribution, and the steps that need a person.
    What that machine has beyond the base goes in an overlay too: the same one when the machines belong to one person, with a file for each system.
 2. Linux with a desktop, as best effort ([#8](https://github.com/igorlino/rigz/issues/8)): the shared modules run, and the app catalog is empty until somebody brings entries, with `apt` or `flatpak` as a source.
-   It waits for a person who uses it, because CI cannot test a desktop.
+   The `first-run-desktop` job of CI gives such a machine a virtual display and no app; what the apps do there waits for a person who uses one.
    Today such a machine gets the WSL2 form of the scripts of VS Code and Chrome, and the winget entries of the app catalog: each calls `winget.exe` and asks for a desktop, not for a Windows host.
+   The check of the apps does ask: without a Windows host `rigz doctor` counts no Windows app as missing, while `rigz apps list` still shows the entries.
    Its app entries start in an overlay, and move to `rigz` when they are of use to others.
 
 ## Decisions
