@@ -79,12 +79,15 @@ cat > "$stub_claude_pkg/node_modules/@anthropic-ai/claude-code-${os_plat}-${cpu_
 echo "2.1.318 (Claude Code)"
 EOF
 chmod +x "$stub_claude_pkg/node_modules/@anthropic-ai/claude-code-${os_plat}-${cpu_plat}/claude"
-stub_check_out="$(HOME="$tmp_dir" PATH="$stub_claude_pkg/bin:$PATH" RIGZ_DOCTOR_SKIP_SBX=1 bash "$ROOT/modules/ai-launchers/claude.sh" -c 2>&1)"
-stub_ver_out="$("$stub_claude_pkg/bin/claude" --version 2>&1)"
-if [[ "$stub_check_out" == *"repaired postinstall native binary"* && "$stub_ver_out" == "2.1.318 (Claude Code)" ]]; then
+# The exit codes are kept: a stub that was not repaired ends with 1, and without them the test
+# would end there, with no line that says which case it was.
+stub_check_rc=0; stub_ver_rc=0
+stub_check_out="$(HOME="$tmp_dir" PATH="$stub_claude_pkg/bin:$PATH" RIGZ_DOCTOR_SKIP_SBX=1 bash "$ROOT/modules/ai-launchers/claude.sh" -c 2>&1)" || stub_check_rc=$?
+stub_ver_out="$("$stub_claude_pkg/bin/claude" --version 2>&1)" || stub_ver_rc=$?
+if [[ "$stub_check_rc" -eq 0 && "$stub_ver_rc" -eq 0 && "$stub_check_out" == *"repaired postinstall native binary"* && "$stub_ver_out" == "2.1.318 (Claude Code)" ]]; then
     ok "2b. claude.sh -c detects npm postinstall stub and directly links native binary without running postinstall scripts"
 else
-    bad "2b. claude.sh -c postinstall stub repair failed" "$stub_check_out | $stub_ver_out"
+    bad "2b. claude.sh -c postinstall stub repair failed" "check rc=$stub_check_rc: $stub_check_out | version rc=$stub_ver_rc: $stub_ver_out | $(ls -li "$stub_claude_pkg/bin" "$stub_claude_pkg/node_modules/@anthropic-ai"/*/ 2>&1 | tr '\n' ' ')"
 fi
 
 # 3. Codex persistent sandbox config (-S seatbelt / -S none) in ~/.codex/config.toml
