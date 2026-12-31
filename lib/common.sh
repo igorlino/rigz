@@ -370,7 +370,12 @@ sbx_install_hint() {
 is_claude_postinstall_stub() {
     local claude_bin="$1"
     [[ -n "$claude_bin" && -f "$claude_bin" ]] || return 1
-    head -c 512 "$claude_bin" 2>/dev/null | grep -q "claude native binary not installed"
+    # bash reads the start of the file by itself, up to the first NUL byte: a native binary has
+    # one in its first bytes, the stub has none. With two programs and a pipe (head and grep),
+    # the answer was "no" for a stub once in many runs on a runner of CI, and nothing said why.
+    local start=""
+    IFS= read -r -d '' -n 512 start < "$claude_bin" 2>/dev/null || true
+    [[ "$start" == *"claude native binary not installed"* ]]
 }
 
 # Repair @anthropic-ai/claude-code without executing npm postinstall/install.cjs scripts:
