@@ -107,6 +107,20 @@ if [ "$system" = macos ]; then
 else
     brew_places="/home/linuxbrew/.linuxbrew/bin/brew $HOME/.linuxbrew/bin/brew"
 fi
+# RIGZ_BREW_PLACES, when it names folders (separated by ":", none with a space), replaces the
+# places, as for the scripts of rigz (lib/common.sh). A test names the folder of its own brew:
+# the Homebrew of the machine would answer for the machine, where rigz can be installed already.
+# This script needs a Homebrew, so an empty value leaves the places as they are.
+if [ -n "${RIGZ_BREW_PLACES:-}" ]; then
+    brew_places=""
+    old_ifs="$IFS"
+    IFS=:
+    for place in $RIGZ_BREW_PLACES; do
+        [ -n "$place" ] && brew_places="$brew_places $place/brew"
+    done
+    IFS="$old_ifs"
+    brew_places="${brew_places# }"
+fi
 
 # can_ask_root: a terminal, where sudo can ask for the password, or a sudo that asks nothing, as
 # a CI runner and a dev container have.

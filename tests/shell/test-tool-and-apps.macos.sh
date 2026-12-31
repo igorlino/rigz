@@ -599,7 +599,21 @@ printf '#!/bin/sh\necho mine\n' > "$tmp_home/.local/bin/s-codex"; chmod +x "$tmp
 printf '#!/usr/bin/env bash\n# managed by rigz\nexec rigz ai agy "$@"\n' > "$tmp_home/.local/bin/s-agy"; chmod +x "$tmp_home/.local/bin/s-agy"
 sed -i.bak 's/rigz shell init zsh/rigz shell init zsh --changed/' "$tmp_home/.zshrc"; rm -f "$tmp_home/.zshrc.bak"
 doc_faults="$(env "${doc_env16[@]}" RIGZ_STUB_LEFT_OUT=1 bash "$HOOK" check "${SHELL_MODULES[@]}" 2>&1 || true)"
-doc_norigz_path="$(tr ':' '\n' <<<"$tmp_home/.local/bin:$CLEAN_PATH" | grep -vxF "$rigz_stub_dir" | paste -sd: -)"
+# PATH without rigz: without the stand-in, and without a rigz of the machine. Homebrew puts rigz
+# into a folder that also holds the tools the check needs, so such a folder is not dropped: a
+# folder of links to everything in it but rigz takes its place.
+doc_norigz_path=""
+while IFS= read -r path_dir; do
+    [[ -n "$path_dir" && "$path_dir" != "$rigz_stub_dir" ]] || continue
+    if [[ -x "$path_dir/rigz" ]]; then
+        mirror="$(mktemp -d "$tmp_home/no-rigz.XXXXXX")"
+        for tool in "$path_dir"/*; do
+            [[ "${tool##*/}" == rigz ]] || ln -s "$tool" "$mirror/${tool##*/}"
+        done
+        path_dir="$mirror"
+    fi
+    doc_norigz_path+="${doc_norigz_path:+:}$path_dir"
+done < <(tr ':' '\n' <<<"$tmp_home/.local/bin:$CLEAN_PATH")
 doc_norigz="$(env "${doc_env16[@]}" PATH="$doc_norigz_path" bash "$HOOK" check "${SHELL_MODULES[@]}" 2>&1 || true)"
 doc_fix_rc=0; doc_fix="$(env "${doc_env16[@]}" bash -c 'h="$0"; bash "$h" setup; bash "$h" check "$@"' "$HOOK" "${SHELL_MODULES[@]}" 2>&1)" || doc_fix_rc=$?
 foreign_kept="$(cat "$tmp_home/.local/bin/s-codex")"
