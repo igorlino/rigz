@@ -207,11 +207,13 @@ jobs:
   # WSL2 on a Windows runner proves what Ubuntu alone cannot: a Windows host behind Linux, with
   # its programs, paths and PowerShell. On main and nightly, not on a pull request.
   # The image has WSL and no distribution, so the PowerShell bootstrap runs for real and installs
-  # one; the shell checks and a first run of rigz follow inside it.
+  # one. Two jobs, at the same time: wsl2-checks runs the shell tests, and wsl2 proves the
+  # bootstrap and makes a first run of rigz. Each has a runner and a distribution of its own, so
+  # no shell test finds the Homebrew of the first run.
   # Three things of a new machine stay unproven here: the restart after Windows turns the
   # features of WSL on (the image has them on), the first start of the distribution, where a
   # person makes the Linux user, and every step that waits for a person.
-  wsl2:
+  wsl2-checks:
     needs: changes
     if: github.event_name != 'pull_request' && needs.changes.outputs.code == 'true'
     runs-on: windows-latest
@@ -225,6 +227,49 @@ jobs:
           persist-credentials: false
       # The apps group is run by the binary, so the shell tests need one. The distribution has no
       # Go; the runner builds the Linux binary into the checkout, and the checks copy it along.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build the Linux binary
+        shell: pwsh
+        env:
+          GOOS: linux
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: go build -o rigz ./cmd/rigz
+      # The bootstrap is proven in the job wsl2; here it only brings the distribution. The step
+      # ends in a minute; the limit is for an install that hangs, which a second run of the job
+      # gets past.
+      - name: The PowerShell bootstrap installs the distribution
+        shell: powershell
+        timeout-minutes: 10
+        run: |
+          $file = Join-Path $env:GITHUB_WORKSPACE 'bootstrap\bootstrap.ps1'
+          & $file -Distro $env:DISTRO
+          $names = (& wsl.exe -l -q) -replace "`0", '' | ForEach-Object { $_.Trim() } | Where-Object { $_ }
+          if ($names -notcontains $env:DISTRO) { Write-Host "$env:DISTRO is not registered."; exit 1 }
+      - name: Run the shell checks in WSL2
+        shell: pwsh
+        run: |
+          $drive = $env:GITHUB_WORKSPACE.Substring(0, 1).ToLower()
+          $repo = "/mnt/$drive" + $env:GITHUB_WORKSPACE.Substring(2).Replace('\', '/')
+          wsl.exe -d $env:DISTRO -u root -- bash "$repo/scripts/ci-wsl2.sh" "$repo"
+          exit $LASTEXITCODE
+
+  wsl2:
+    needs: changes
+    if: github.event_name != 'pull_request' && needs.changes.outputs.code == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      WSL_UTF8: "1"
+      DISTRO: Ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The first run uses the binary under test. The distribution has no Go; the runner builds
+      # the Linux binary into the checkout, and the first run copies it along.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -255,8 +300,10 @@ jobs:
       # .wslconfig, installs the two Windows programs and the font. The output is not captured:
       # PowerShell 5.1 would turn a line that a program writes to stderr into an error. The state
       # of the machine is the proof.
+      # The step ends in a minute; the limit is for an install of the distribution that hangs.
       - name: The PowerShell bootstrap runs for real
         shell: powershell
+        timeout-minutes: 10
         run: |
           $file = Join-Path $env:GITHUB_WORKSPACE 'bootstrap\bootstrap.ps1'
           & $file -Distro $env:DISTRO
@@ -284,15 +331,7 @@ jobs:
           if ((Get-FileHash -Algorithm SHA256 -Path $cfg).Hash -ne $before) { Write-Host 'The second run changed .wslconfig.'; exit 1 }
           $count = @((& wsl.exe -l -q) -replace "`0", '' | Where-Object { $_.Trim() }).Count
           if ($count -ne 1) { Write-Host "The machine has $count distributions after the second run, not one."; exit 1 }
-      - name: Run the shell checks in WSL2
-        shell: pwsh
-        run: |
-          $drive = $env:GITHUB_WORKSPACE.Substring(0, 1).ToLower()
-          $repo = "/mnt/$drive" + $env:GITHUB_WORKSPACE.Substring(2).Replace('\', '/')
-          wsl.exe -d $env:DISTRO -u root -- bash "$repo/scripts/ci-wsl2.sh" "$repo"
-          exit $LASTEXITCODE
-      # After the checks: the first run installs Homebrew, and no shell test may find the Homebrew
-      # of the machine. The bootstrap of the checkout stands for the one of a release, which the
+      # The bootstrap of the checkout stands for the one of a release, which the
       # last lines of the PowerShell bootstrap name: the two are one file.
       - name: A first run of rigz in WSL2 (bootstrap, setup, doctor)
         shell: pwsh

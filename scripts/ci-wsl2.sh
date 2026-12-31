@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Runs inside the WSL2 distribution of the Windows runner: .github/workflows/ci.yml, job wsl2.
+# Runs inside the WSL2 distribution of the Windows runner: .github/workflows/ci.yml, jobs wsl2-checks
+# and wsl2.
 # Installs the tools, proves that this is WSL2 with a reachable Windows host, then runs the
-# shell lint and the shell tests. The distribution has no Go: the job builds the Linux binary on
+# shell tests. The distribution has no Go: the job builds the Linux binary on
 # the runner, into the checkout, before it starts this script. $1 is the checkout on the Windows disk (/mnt/<drive>/...).
 # Not a command of rigz. Starts as root in a distribution that the job throws away: root installs
 # the tools, then the script runs itself again as a plain user for the checks, because a
@@ -9,7 +10,7 @@
 #
 # Usage: ci-wsl2.sh <checkout>               the checks
 #        ci-wsl2.sh --first-run <checkout>   a real first run: the bootstrap, rigz setup, rigz doctor
-# The first run comes after the checks, in a step of its own: it installs Homebrew, and no shell
+# The first run has a job and so a distribution of its own: it installs Homebrew, and no shell
 # test may find the Homebrew of the machine.
 set -euo pipefail
 
@@ -69,9 +70,10 @@ if [[ "${1:-}" == --checks ]]; then
     check "the app catalog is valid" ./rigz apps validate
     check "rigz reads the state of the apps of the Windows host" bash -c './rigz apps list -j 2>/dev/null | jq -e -r ".summary.total"'
 
-    echo "== lint"
-    bash lib/lint/lint-shell.sh
-    bash lib/lint/lint-idioms.sh
+    # No lint here: it reads the same files with the same pinned ShellCheck as the check job on
+    # Ubuntu, and asks nothing about the system. ShellCheck is installed for the test of the lint.
+    echo "== what the tests run on"
+    echo "  processors: $(getconf _NPROCESSORS_ONLN 2>/dev/null || echo "?"), folders on PATH: $(tr ':' '\n' <<<"$PATH" | grep -c .), of them on the Windows disk: $(tr ':' '\n' <<<"$PATH" | grep -c '^/mnt/' || true)"
 
     echo "== tests"
     bash scripts/sh-tests.sh -q || failed=1

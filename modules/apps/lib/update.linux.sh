@@ -56,6 +56,7 @@ update_apps() {
         echo
         echo "==> Updating Windows host apps (winget.exe)..."
         report_tmpfile
+        # shellcheck disable=SC2034  # read by lib/winget.sh, which the lint checks in another call
         WINGET_LOG="$REPORT_TMPFILE"
         winget_upgrade_with_preview "$winget_bin"
     fi

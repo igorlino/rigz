@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # sh-tests.sh: runs the shell tests, several at a time: tests/shell/test-*.sh and the tests
 # folder of every module. Each test has its own temporary folders, so the order does not matter.
-# The output of each test is kept whole and printed in the order of the names.
+# The output of each test is kept whole and printed in the order of the names, with the seconds
+# that the test took.
 #
 # Usage: sh-tests.sh [-q]
 #   -q   for a test that passes, print only its skipped cases and its last line
@@ -40,15 +41,18 @@ fi
 printf '%s\n' "${tests[@]}" | LOGS="$logs" xargs -P "$jobs" -I '{}' bash -c '
     name="${1//\//__}"
     rc=0
+    start=$SECONDS
     bash "$1" > "$LOGS/$name.out" 2>&1 || rc=$?
     echo "$rc" > "$LOGS/$name.rc"
+    echo "$((SECONDS - start))" > "$LOGS/$name.secs"
 ' _ '{}' || true
 
 failed=0
 for t in "${tests[@]}"; do
     name="${t//\//__}"
     rc="$(cat "$logs/$name.rc" 2>/dev/null || echo "no result")"
-    echo "== $t"
+    # The seconds say which test is slow on a machine, such as under WSL2.
+    echo "== $t ($(cat "$logs/$name.secs" 2>/dev/null || echo "?")s)"
     if [[ "$rc" != "0" ]]; then
         cat "$logs/$name.out" 2>/dev/null || true
         echo "  ✖ $t ended with: $rc" >&2
