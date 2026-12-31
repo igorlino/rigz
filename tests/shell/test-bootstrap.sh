@@ -16,8 +16,9 @@ source "$ROOT/lib/platform.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/home" "$tmp/bin" "$tmp/alone/dl"
-# A brew that has every formula except rigz, and changes nothing. The bootstrap takes the brew
-# of the machine when there is one; it only lists with it, and a dry run installs nothing.
+# A brew that has every formula except rigz, and changes nothing. The bootstrap looks for brew
+# in fixed places, whatever PATH is, so RIGZ_BREW_PLACES names the folder of this one: the brew
+# of the machine would say that rigz is installed, on a machine where it is.
 cat > "$tmp/bin/brew" <<'STUB'
 #!/bin/bash
 case "$1 $2" in
@@ -30,6 +31,7 @@ esac
 STUB
 chmod +x "$tmp/bin/brew"
 base_path="$tmp/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export RIGZ_BREW_PLACES="$tmp/bin"
 
 out="$(HOME="$tmp/home" PATH="$base_path" /bin/bash "$ROOT/bootstrap/bootstrap.sh" -n 2>&1)" && rc=0 || rc=$?
 if [[ "$rc" -eq 0 && "$out" == *"brew trust --formula igorlino/tap/rigz"*"brew install igorlino/tap/rigz"* \
