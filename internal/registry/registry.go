@@ -138,6 +138,13 @@ func LoadAll(roots []Root, skipped []string) (*Registry, map[string]string, erro
 // first manifest that gives one; a command that two modules name is a fault
 // that names both, because the order of the folders must not decide which runs.
 // Nothing is merged when the manifest has a fault.
+// ValidName reports whether name can be the id of a module, or the name of a
+// group or a command: a lower-case letter, then lower-case letters, digits
+// and dashes.
+func ValidName(name string) bool {
+	return idPattern.MatchString(name)
+}
+
 func (r *Registry) add(path string, ids map[string]string, skipped []string, overlay bool) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -160,6 +167,19 @@ func (r *Registry) add(path string, ids map[string]string, skipped []string, ove
 	}
 	if overlay && m.ID == CoreGroup {
 		return fmt.Errorf("an overlay cannot have a module with the id %q", CoreGroup)
+	}
+	// A group and a command are words on a command line, names of files and
+	// names of recipes: a name with a space, a quote or a line end would be code
+	// in a generated justfile and in the startup of a shell.
+	for name, g := range m.Groups {
+		if !ValidName(name) {
+			return fmt.Errorf("%s: the group %q must match %s", path, name, idPattern)
+		}
+		for cmdName := range g.Commands {
+			if !ValidName(cmdName) {
+				return fmt.Errorf("%s: the command %q of the group %s must match %s", path, cmdName, name, idPattern)
+			}
+		}
 	}
 	// An overlay module stands in for a module that the local file leaves out,
 	// when it names that module in "provides". Only then may it take its commands.

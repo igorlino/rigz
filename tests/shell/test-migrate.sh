@@ -203,14 +203,15 @@ if command -v justz >/dev/null 2>&1 && command -v just >/dev/null 2>&1; then
         printf '#!/usr/bin/env bash\n# managed by rigz\nexec rigz help "$@"\n' > "$JUSTZ_SHIM_DIR/tzh"
         chmod +x "$JUSTZ_SHIM_DIR/tz" "$JUSTZ_SHIM_DIR/tzh"
         jq -n --arg f "$j/old/justfile" '{shims: [{name: "tz", justfile: $f, suffix: "h"}]}' > "$JUSTZ_CONFIG_DIR/shims.json"
-        "$RIGZ" migrate -y >/dev/null 2>&1 && late_rc=0 || late_rc=$?
+        # With -j, standard output holds the JSON alone: what the steps and justz print is for people.
+        late_json="$("$RIGZ" migrate -y -j 2>/dev/null)" && late_rc=0 || late_rc=$?
         late="$(owner)"
         if [[ "$rc" -eq 0 && "$plan" == *"shim list of justz"*"justz shim remove tz"* && "$first" -ef "$mine" && "$again" == *"Nothing"* \
             && "$bare" == *"Usage: rigz tool git"* && "$which" == "tool git" \
-            && "$late_rc" -eq 0 && "$late" -ef "$mine" && ! -e "$JUSTZ_SHIM_DIR/tz.rigz-old" ]] && grep -q 'justz --as tz' "$JUSTZ_SHIM_DIR/tz"; then
+            && "$late_rc" -eq 0 && "$late" -ef "$mine" && "$(jq -r '.items | length > 0' <<<"$late_json" 2>/dev/null)" == true && ! -e "$JUSTZ_SHIM_DIR/tz.rigz-old" ]] && grep -q 'justz --as tz' "$JUSTZ_SHIM_DIR/tz"; then
             exit 0
         fi
-        echo "rc=$rc first=$first late=$late_rc/$late which=$which | $plan | $again | ${bare:0:200}" >&2
+        echo "rc=$rc first=$first late=$late_rc/$late json=${late_json:0:120} which=$which | $plan | $again | ${bare:0:200}" >&2
         exit 1
     ) && ok "12. the entry of the old tool in the list of justz goes, and tz becomes a shim of justz on the files of rigz, also on a machine that migrated before" \
         || bad "12. the entry of justz" "see above"

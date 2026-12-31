@@ -15,6 +15,7 @@ import (
 	"github.com/igorlino/rigz/internal/migrate"
 	"github.com/igorlino/rigz/internal/overlay"
 	"github.com/igorlino/rigz/internal/registry"
+	"github.com/igorlino/termtext"
 )
 
 // A command name of an overlay is a second name for rigz: a shim of justz on
@@ -256,7 +257,7 @@ func overlayNames(e env, s *session, check bool) int {
 			_, statErr := os.Stat(justfile)
 			switch {
 			case have[w.name] != "" && !registered:
-				fmt.Fprintf(e.stdout, "  ⚠️  %-12s the name belongs to another project of justz (%s); it cannot be %s\n", w.name, have[w.name], w.owner())
+				fmt.Fprintf(e.stdout, "  ⚠️  %-12s the name belongs to another project of justz (%s); it cannot be %s\n", w.name, termtext.Line(have[w.name]), w.owner())
 				taken = true
 			case !registered || statErr != nil:
 				fmt.Fprintf(e.stdout, "  ❌  %-12s %s is not in place (run: rigz overlay names)\n", w.name, w.owner())
@@ -346,14 +347,14 @@ func overlayNames(e env, s *session, check bool) int {
 		justfile := filepath.Join(s.state, "names", name, "justfile")
 		if have[name] != "" && samePath(have[name], justfile) {
 			if _, code, err := e.runCapture([]string{justz, "shim", "remove", name}, e.environ()); err != nil || code != 0 {
-				fmt.Fprintf(e.stderr, "rigz: cannot remove the command name %s; remove it with: justz shim remove %s\n", name, name)
+				fmt.Fprintf(e.stderr, "rigz: cannot remove the command name %s; remove it with: %s\n", name, termtext.Join("justz", "shim", "remove", name))
 				keep[name] = mine[name]
 				failed = true
 				continue
 			}
 		}
 		_ = os.RemoveAll(filepath.Join(s.state, "names", name))
-		fmt.Fprintf(e.stdout, "  🗑️   %-12s is no command any more: no overlay asks for it\n", name)
+		fmt.Fprintf(e.stdout, "  🗑️   %-12s is no command any more: no overlay asks for it\n", termtext.Line(name))
 	}
 	writeCompletion(e, s.state, justz, len(keep) > 0)
 	if err := saveNames(s.state, keep); err != nil {

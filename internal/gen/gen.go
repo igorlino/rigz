@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/igorlino/rigz/internal/registry"
+	"github.com/igorlino/termtext"
 )
 
 // formatVersion is part of the name of the folder, so that a rigz with another
@@ -304,6 +305,10 @@ func collect(manifests []manifest, system string) ([]group, map[string]json.RawM
 			}
 		}
 		for name, raw := range m.Groups {
+			// A name becomes the name of a recipe and of a file.
+			if !registry.ValidName(name) {
+				return nil, nil, fmt.Errorf("module %s: the group %q is not a plain name", m.id, name)
+			}
 			g := byName[name]
 			if g == nil {
 				g = &group{name: name, meta: map[string]json.RawMessage{}}
@@ -317,6 +322,9 @@ func collect(manifests []manifest, system string) ([]group, map[string]json.RawM
 						return nil, nil, fmt.Errorf("module %s, group %s: %w", m.id, name, err)
 					}
 					for cmdName, entry := range cmds {
+						if !registry.ValidName(cmdName) {
+							return nil, nil, fmt.Errorf("module %s, group %s: the command %q is not a plain name", m.id, name, cmdName)
+						}
 						if sys, ok := entry["systems"]; ok {
 							var parts map[string]map[string]json.RawMessage
 							if err := json.Unmarshal(sys, &parts); err != nil {
@@ -374,6 +382,8 @@ func collect(manifests []manifest, system string) ([]group, map[string]json.RawM
 
 // quote writes a text as a just string in double quotes.
 func quote(s string) string {
+	// One row, and no character that ends a line for just or acts on a terminal.
+	s = termtext.Line(s)
 	s = strings.ReplaceAll(s, `\`, `\\`)
 	s = strings.ReplaceAll(s, `"`, `\"`)
 	s = strings.ReplaceAll(s, "\n", " ")

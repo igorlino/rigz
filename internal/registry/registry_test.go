@@ -113,6 +113,9 @@ func TestModuleFaults(t *testing.T) {
 		{"an id that is not the folder", "tool-git", `{"id": "git", "groups": {}}`, "must be the name of the folder"},
 		{"an id with a wrong form", "Tool_Git", `{"id": "Tool_Git", "groups": {}}`, "must match"},
 		{"a manifest that is not JSON", "tool-git", `{`, "module.json"},
+		{"a group with a line end", "tool-other", `{"id": "tool-other", "groups": {"x\ny": {"commands": {}}}}`, "the group \"x\\ny\" must match"},
+		{"a command with a space", "tool-other", `{"id": "tool-other", "groups": {"tool": {"commands": {"a b": {"desc": "d"}}}}}`, "the command \"a b\" of the group tool must match"},
+		{"a command with an escape", "tool-other", `{"id": "tool-other", "groups": {"tool": {"commands": {"a\u001b[2J": {"desc": "d"}}}}}`, "must match"},
 		{"a command of another module", "tool-other", `{"id": "tool-other", "groups": {"tool": {"commands": {"git": {"desc": "again"}}}}}`, "is in two modules: tool-base and tool-other"},
 	}
 	for _, c := range cases {

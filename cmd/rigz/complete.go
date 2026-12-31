@@ -8,6 +8,7 @@ import (
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/gen"
 	"github.com/igorlino/rigz/internal/registry"
+	"github.com/igorlino/termtext"
 )
 
 // runComplete handles "rigz __complete [--help] -- <words>": what can come
@@ -91,12 +92,14 @@ func runComplete(args []string, e env) int {
 		for _, line := range strings.SplitAfter(string(out), "\n") {
 			word, _, _ := strings.Cut(strings.TrimRight(line, "\n"), "\t")
 			if valid[word] {
-				fmt.Fprint(e.stdout, line)
+				fmt.Fprint(e.stdout, completionLine(line))
 			}
 		}
 		return exit.OK
 	}
-	_, _ = e.stdout.Write(out)
+	for _, line := range strings.SplitAfter(string(out), "\n") {
+		fmt.Fprint(e.stdout, completionLine(line))
+	}
 	// doctor, setup and update take modules and groups after the flags.
 	if shim == "jz" && len(args) >= 2 && (args[0] == "doctor" || args[0] == "setup" || args[0] == "update") {
 		last := args[len(args)-1]
@@ -145,7 +148,7 @@ var ownWords = map[string][][2]string{
 
 func offer(e env, prefix, word, desc string) {
 	if strings.HasPrefix(word, prefix) {
-		fmt.Fprintf(e.stdout, "%s\t%s\n", word, desc)
+		fmt.Fprint(e.stdout, completionLine(word+"\t"+desc+"\n"))
 	}
 }
 
@@ -256,4 +259,22 @@ if (( $+functions[compdef] )); then
   compdef _rigz_complete ` + strings.Join(names, " ") + `
 fi
 `
+}
+
+// completionLine is one offer for the shell, "<word><tab><description>": the
+// description of a command of an overlay is not text of rigz, and the menu of
+// the shell prints it on the terminal.
+func completionLine(line string) string {
+	body, end := strings.TrimSuffix(line, "\n"), ""
+	if body != line {
+		end = "\n"
+	}
+	if body == "" {
+		return line
+	}
+	word, desc, tab := strings.Cut(body, "\t")
+	if !tab {
+		return termtext.Line(word) + end
+	}
+	return termtext.Line(word) + "\t" + termtext.Line(desc) + end
 }

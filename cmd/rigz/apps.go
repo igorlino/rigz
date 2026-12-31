@@ -813,7 +813,7 @@ func (r *appsRun) bundle(f appsFlags) int {
 			return code
 		}
 		if f.dryRun {
-			fmt.Fprintf(out, "  [dry-run] brew bundle %s --file=%s\n", f.bundle, file)
+			fmt.Fprintf(out, "  [dry-run] %s\n", termtext.Line(termtext.Join("brew", "bundle", f.bundle, "--file="+file)))
 			return exit.OK
 		}
 		argv, environ, err := r.backend(nil, "bundle", f.bundle)
@@ -833,14 +833,14 @@ func (r *appsRun) bundle(f appsFlags) int {
 	rendered := r.cat.Render(string(data))
 	switch {
 	case rendered == string(data):
-		fmt.Fprintf(out, "✅ %s already matches %s\n", file, r.cat.AppsFile)
+		fmt.Fprintf(out, "✅ %s already matches %s\n", termtext.Line(file), termtext.Line(r.cat.AppsFile))
 	case f.dryRun:
-		fmt.Fprintf(out, "  [dry-run] regenerate curated apps block in %s:\n%s\n%s\n%s\n", file, apps.BlockBegin(r.s.system), r.cat.Block(), apps.BlockEnd)
+		fmt.Fprintf(out, "  [dry-run] regenerate curated apps block in %s:\n%s\n%s\n%s\n", termtext.Line(file), apps.BlockBegin(r.s.system), r.cat.Block(), apps.BlockEnd)
 	default:
 		if err := os.WriteFile(file, []byte(rendered), 0o644); err != nil {
 			return r.fail(err)
 		}
-		fmt.Fprintf(out, "✅ Regenerated curated apps block in %s\n", file)
+		fmt.Fprintf(out, "✅ Regenerated curated apps block in %s\n", termtext.Line(file))
 	}
 	return exit.OK
 }

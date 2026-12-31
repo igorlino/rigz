@@ -193,3 +193,26 @@ func TestShellInitSkipsDisabledModules(t *testing.T) {
 		t.Errorf("a disabled module has a line:\n%s", got.stdout)
 	}
 }
+
+// A folder of an overlay without a manifest is no module: the screen that
+// approves the overlay lists the modules, so the shell code of such a folder
+// was never shown to the person and gets no line.
+func TestShellInitLeavesOutAFolderThatIsNoModule(t *testing.T) {
+	_, vars := hookRoot(t, nil)
+	src := overlayDir(t, vars)
+	put(t, src, "modules/corp-a/shell/init.zsh", "")
+	put(t, src, "modules/hidden/shell/init.zsh", "")
+	person(t, "y\n")
+	if c := invoke(vars, nil, "overlay", "add", src, "--dev", "--name", "mine"); c.code != 0 {
+		t.Fatalf("add: exit %d\n%s%s", c.code, c.stdout, c.stderr)
+	} else if strings.Contains(c.stdout, "hidden") {
+		t.Fatalf("the screen names the folder, so this test proves nothing:\n%s", c.stdout)
+	}
+	got := invoke(vars, nil, "shell", "init", "zsh")
+	if got.code != exit.OK || !strings.Contains(got.stdout, "modules/corp-a/shell/init.zsh") {
+		t.Fatalf("code %d, and the module of the overlay has no line:\n%s%s", got.code, got.stdout, got.stderr)
+	}
+	if strings.Contains(got.stdout, "hidden") {
+		t.Errorf("a folder without a manifest has a line:\n%s", got.stdout)
+	}
+}

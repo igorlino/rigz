@@ -311,13 +311,13 @@ func moduleCheck(e env, s *session, path string, strict bool) int {
 		}
 		scripts = append(scripts, module.ShellFiles(dir)...)
 		if len(problems) == 0 {
-			fmt.Fprintf(e.stdout, "  ✅  %s\n", filepath.Base(dir))
+			fmt.Fprintf(e.stdout, "  ✅  %s\n", termtext.Line(filepath.Base(dir)))
 			continue
 		}
 		failed++
-		fmt.Fprintf(e.stdout, "  ❌  %s\n", filepath.Base(dir))
+		fmt.Fprintf(e.stdout, "  ❌  %s\n", termtext.Line(filepath.Base(dir)))
 		for _, p := range problems {
-			fmt.Fprintf(e.stdout, "      %s\n", p)
+			fmt.Fprintf(e.stdout, "      %s\n", termtext.Line(p))
 		}
 	}
 	if noZsh {

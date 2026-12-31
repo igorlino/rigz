@@ -14,6 +14,7 @@ import (
 	"github.com/igorlino/rigz/internal/migrate"
 	"github.com/igorlino/rigz/internal/module"
 	"github.com/igorlino/rigz/internal/registry"
+	"github.com/igorlino/termtext"
 )
 
 const migrateUsage = `rigz migrate moves a machine from the old tool (tz) to rigz.
@@ -153,6 +154,10 @@ func runMigrate(args []string, e env) int {
 			return exit.Failed
 		}
 		script := `source "$RIGZ_LIB/shell-setup.sh"; rc=0; for step in "$@"; do "$step" || rc=1; done; exit "$rc"`
+		if asJSON {
+			// Standard output holds the JSON alone: what the steps print is for people.
+			script = "exec 1>&2; " + script
+		}
 		argv := append([]string{bash, "-c", script, "rigz-migrate"}, steps...)
 		if code, err := e.runAttached(argv, s.scriptEnv(e, core)); err != nil || code != 0 {
 			// A file of the person in the place of a shim is not a fault of the
@@ -167,7 +172,7 @@ func runMigrate(args []string, e env) int {
 			continue
 		}
 		if !rigzShim(filepath.Join(p.ShimDir, oldListName)) {
-			fmt.Fprintf(e.stderr, "rigz: %s is not the shim of rigz, so the entry of justz stays. Later: justz shim remove %s\n", filepath.Join(p.ShimDir, oldListName), oldListName)
+			fmt.Fprintf(e.stderr, "rigz: %s is not the shim of rigz, so the entry of justz stays. Later: justz shim remove %s\n", termtext.Quote(filepath.Join(p.ShimDir, oldListName)), oldListName)
 			continue
 		}
 		justz, err := e.lookPath("justz")
@@ -183,7 +188,11 @@ func runMigrate(args []string, e env) int {
 	// With justz on the machine the old name becomes a shim of justz on the
 	// files of rigz, as the command name of an overlay is: a bare command name
 	// and the completion then work as they did.
-	syncNames(e)
+	names := e
+	if asJSON {
+		names.stdout = e.stderr
+	}
+	syncNames(names)
 	return migrateReport(e, items, asJSON, false, 0)
 }
 
@@ -301,6 +310,7 @@ func migratePrint(e env, items []migrate.Item, result bool) {
 		if result && item.Done {
 			mark = "  ✅"
 		}
-		fmt.Fprintf(e.stdout, "%s %-8s %s\n", mark, item.Kind, text)
+		// The text names files of the home folder.
+		fmt.Fprintf(e.stdout, "%s %-8s %s\n", mark, item.Kind, termtext.Line(text))
 	}
 }
