@@ -8,8 +8,8 @@
   distribution installs at the next sign-in.
 
   It ends with the steps that are left for you. The first of them runs the bootstrap of rigz inside
-  Ubuntu: that installs Homebrew and rigz, and runs rigz setup. The other Windows apps come later,
-  from the catalog of rigz (rigz apps install).
+  Ubuntu: that installs Homebrew and rigz, and runs rigz setup, which installs the core Windows
+  apps of the catalog of rigz. An optional app of the catalog comes later (rigz apps install -k <app>).
 
   With -Plan it prints what it would do, changes nothing, and needs no elevation.
 #>
@@ -183,7 +183,7 @@ if ((Get-Command sudo.exe -ErrorAction SilentlyContinue) -and (Get-Command gsudo
 
 Step 'Steps left for you'
 Write-Host "  1. Restart Windows if a feature was just enabled. $Distro then finishes its install at sign-in; create your Linux user there."
-Write-Host '  2. In Ubuntu, run the bootstrap of rigz. It installs Homebrew and rigz, then runs rigz setup. Read the file before you run it:'
+Write-Host '  2. In Ubuntu, run the bootstrap of rigz. It installs Homebrew and rigz, then runs rigz setup, which installs the core Windows apps of the catalog (1Password, Docker Desktop, VS Code and others). Read the file before you run it:'
 @(
     'sudo apt-get update && sudo apt-get install -y curl ca-certificates',
     'v="$(curl -fsSLI -o /dev/null -w ''%{url_effective}'' https://github.com/igorlino/rigz/releases/latest)"; v="${v##*/v}"',
@@ -195,7 +195,7 @@ Write-Host '  2. In Ubuntu, run the bootstrap of rigz. It installs Homebrew and 
 ) | ForEach-Object { Write-Host "       $_" }
 @(
     '3. Open a new terminal in Ubuntu, then: rigz doctor. It names what is still missing, and what waits for you.',
-    '4. The Windows apps of the catalog (1Password, Docker Desktop, VS Code and others): rigz apps list, then rigz apps install.',
+    '4. The optional Windows apps of the catalog: rigz apps list, then rigz apps install -k <app>.',
     '5. If you use 1Password: in Settings > Developer, enable "Integrate with 1Password CLI" and "Use the SSH agent", and sign in to every account.',
     '6. If you use Docker Desktop: rigz tool docker -a enables its WSL integration for this distribution.',
     '7. To bring the data of an older WSL home: rigz tool wsl -R <archive>, with an archive that rigz tool wsl -B wrote on the old machine.'

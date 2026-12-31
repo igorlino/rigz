@@ -15,9 +15,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The `pins` workflow runs `just pins-stale` each night and keeps one issue for the pins that are behind.
   It adds no check to a pull request.
 - `bootstrap.sh` takes the places of Homebrew from `RIGZ_BREW_PLACES` when it names folders, as the scripts of `rigz` do.
+- `rigz setup` installs the core apps of the catalog on WSL2, so that `rigz doctor` finds no fault after a first run.
+  An optional app stays a choice, and setup installs no app on macOS or on a Linux without a Windows host.
+- CI runs a first run under a virtual display (`first-run-desktop`), and the `wsl2` job runs `bootstrap.ps1` for real and then a first run inside the distribution.
 
 ### Changed
 
+- On a Linux with a desktop and without a Windows host, `rigz doctor` no longer counts the Windows apps of the catalog as missing.
 - The app `mdhero` on Linux is MDHero 0.2.13; it was 0.2.10.
 - `just pins-stale` names a repository that has another name now and a release with another publisher, says why a source could not be read, and does not offer the release that GitHub marks as the latest to a pin at a later one.
 

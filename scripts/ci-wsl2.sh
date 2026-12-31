@@ -6,7 +6,35 @@
 # Not a command of rigz. Starts as root in a distribution that the job throws away: root installs
 # the tools, then the script runs itself again as a plain user for the checks, because a
 # workstation runs them as one and some cases cannot hold for root.
+#
+# Usage: ci-wsl2.sh <checkout>               the checks
+#        ci-wsl2.sh --first-run <checkout>   a real first run: the bootstrap, rigz setup, rigz doctor
+# The first run comes after the checks, in a step of its own: it installs Homebrew, and no shell
+# test may find the Homebrew of the machine.
 set -euo pipefail
+
+# copy_checkout <checkout> <folder>: the work is done on the Linux disk, as the plain user. git
+# and file modes are slow and different on /mnt.
+copy_checkout() {
+    id ci >/dev/null 2>&1 || useradd -m -s /bin/bash ci
+    rm -rf "$2"
+    cp -R "$1" "$2"
+    chown -R ci:ci "$2"
+}
+
+if [[ "${1:-}" == --first-run ]]; then
+    repo="${2:?usage: ci-wsl2.sh --first-run <checkout>}"
+    work=/home/ci/first-run
+    copy_checkout "$repo" "$work"
+    # The user that a person makes at the first start of a distribution may use sudo, with a
+    # password. This one is asked for none, as the user of the first-run job on Ubuntu: the run has
+    # no terminal.
+    echo 'ci ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/ci
+    chmod 440 /etc/sudoers.d/ci
+    # The binary under test, first on PATH: the bootstrap then installs no rigz from Homebrew.
+    install -m 755 "$work/rigz" /usr/local/bin/rigz
+    exec runuser -u ci -- env RIGZ_FIRST_RUN=1 RIGZ_FIRST_RUN_HOST="windows desktop" bash "$work/scripts/first-run.sh"
+fi
 
 if [[ "${1:-}" == --checks ]]; then
     work="${2:?usage: ci-wsl2.sh --checks <folder>}"
@@ -76,10 +104,6 @@ pip install -q --break-system-packages --only-binary=:all: --require-hashes -r "
 shellcheck --version | sed -n 2p
 rumdl --version
 
-# The checks run on the Linux disk: git and file modes are slow and different on /mnt.
-id ci >/dev/null 2>&1 || useradd -m -s /bin/bash ci
 work=/home/ci/work
-rm -rf "$work"
-cp -R "$repo" "$work"
-chown -R ci:ci "$work"
+copy_checkout "$repo" "$work"
 exec runuser -u ci -- bash "$work/scripts/ci-wsl2.sh" --checks "$work"
