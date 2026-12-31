@@ -23,11 +23,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - On a Linux with a desktop and without a Windows host, `rigz doctor` no longer counts the Windows apps of the catalog as missing.
 - The app `mdhero` on Linux is MDHero 0.2.13; it was 0.2.10.
+- An external skill that is not installed is a fault: `rigz ai skills -i` and `rigz ai skills -c` end with `1`, so `rigz setup` and `rigz doctor` report the same.
+  It was a warning in both, and `rigz doctor` said that the external skills were installed.
+  With `RIGZ_SETUP_SKIP_INSTALLS=1` it stays a warning, because the install then leaves the external skills out on purpose.
 - `just pins-stale` names a repository that has another name now and a release with another publisher, says why a source could not be read, and does not offer the release that GitHub marks as the latest to a pin at a later one.
 
 ### Fixed
 
 - `just pin-raise <name> <version>` refuses a release that is younger than 3 days, as it did only without a version.
+- On WSL2, the external skills install with the `npx` of Linux.
+  An `npx` of a Node.js for Windows, which WSL finds through the `PATH` of Windows, installed them into the home folder of Windows; it is never started now.
+- On WSL2, the font of Windows Terminal is set: the backup of `settings.json` copies the content only, because the Windows disk refuses a change of the times of a file.
+  An edit that fails prints one line and no traceback.
+- On WSL2, `rigz doctor` sees the VS Code and the 1Password CLI that `rigz setup` installed in the same session, where the `PATH` is older than the install.
+  The hooks of `tool-vscode` find an install for one Windows user, and the `op` shim starts `op.exe` from the folder of its package when it is not on `PATH`.
 
 ## 0.1.4 - 2026-12-31
 

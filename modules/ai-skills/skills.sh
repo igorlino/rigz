@@ -18,6 +18,8 @@ SKILLS_SRC_DIRS+=("$ROOT/.agents/skills")
 # Skills from other repositories: installed with the skills CLI, never copied into skills/.
 # shellcheck source=lib/lists.sh
 source "$RIGZ_LIB/lists.sh"
+# shellcheck source=lib/common.sh
+source "$RIGZ_LIB/common.sh"
 EXTERNAL_SKILLS_FILE="${RIGZ_EXTERNAL_SKILLS_FILE:-$(rigz_list "$ROOT/modules/ai-skills/data/external-skills.json")}"
 
 # One real copy: ~/.agents/skills (read by Antigravity, Copilot and Codex). Claude Code reads only
@@ -277,15 +279,25 @@ external_telemetry_off() {
         | if .telemetry == false then "off" else "on" end' "$EXTERNAL_SKILLS_FILE" 2>/dev/null)" == off ]]
 }
 
-# ensure_npx: true when npx is there. On a new machine the Node.js of nvm was installed a moment
-# ago, by the hook of tool-node, and this process does not have it on PATH yet.
+# npx_of_this_system: true when the npx on PATH is a program of this system. In WSL2 the PATH
+# ends with the folders of Windows, so the npx of a Node.js for Windows can be the one that is
+# found. It starts node.exe, and the skills CLI then writes into the home folder of Windows, not
+# into this one. Such an npx is on a Windows drive, or has node.exe beside it.
+npx_of_this_system() {
+    local npx
+    npx="$(command -v npx 2>/dev/null)" || return 1
+    platform_has_windows_host || return 0
+    [[ "$npx" != /mnt/[a-z]/* && ! -e "${npx%/*}/node.exe" ]]
+}
+
+# ensure_npx: true when an npx of this system is there. On a new machine the Node.js of nvm was
+# installed a moment ago, by the hook of tool-node, and this process does not have it on PATH
+# yet. Its folder goes to the front of PATH, so it is found before an npx of the Windows host.
 ensure_npx() {
-    if ! command -v npx &>/dev/null; then
-        # shellcheck source=lib/common.sh
-        source "$RIGZ_LIB/common.sh"
+    if ! npx_of_this_system; then
         ensure_brew_in_path
     fi
-    command -v npx &>/dev/null
+    npx_of_this_system
 }
 
 # list_repo <repo> prints the names of the skills that a repository has now, one per line, as the
@@ -366,11 +378,29 @@ list_faults() {
     ' "$EXTERNAL_SKILLS_FILE" 2>/dev/null || true
     while IFS= read -r repo; do
         [[ -n "$repo" ]] || continue
+        printf '%s\t%s: no skill of the repository is installed (run: rigz ai skills -i)\n' "$(missing_level)" "$repo"
+    done < <(empty_repos)
+    return 0
+}
+
+# empty_repos prints each whole repository of the list of which nothing is known and nothing is
+# installed: it was never asked what it has, or it did not answer.
+empty_repos() {
+    local repo
+    while IFS= read -r repo; do
+        [[ -n "$repo" ]] || continue
         jq -e --arg r "$repo" '(.[$r] | type) == "array"' "$(json_file "$REPO_SKILLS_FILE")" >/dev/null 2>&1 && continue
         [[ -n "$(installed_of_repo "$repo")" ]] && continue
-        printf 'warning\t%s: no skill of the repository is installed (run: rigz ai skills -i)\n' "$repo"
+        printf '%s\n' "$repo"
     done < <(repo_entries)
     return 0
+}
+
+# missing_level prints what an external skill that is not installed is for the check: an error,
+# which rigz setup repairs, or a warning on a machine that installs nothing from the network
+# (RIGZ_SETUP_SKIP_INSTALLS=1), where the install left it out on purpose.
+missing_level() {
+    if [[ "${RIGZ_SETUP_SKIP_INSTALLS:-0}" == "1" ]]; then echo warning; else echo error; fi
 }
 
 is_external() {
@@ -413,7 +443,7 @@ install_external() {
 # (or with RIGZ_SETUP_SKIP_INSTALLS=1).
 uninstall_external() {
     local name="$1" root quiet=()
-    if [[ "${RIGZ_SETUP_SKIP_INSTALLS:-0}" != "1" ]] && command -v npx &>/dev/null; then
+    if [[ "${RIGZ_SETUP_SKIP_INSTALLS:-0}" != "1" ]] && ensure_npx; then
         external_telemetry_off "$name" "${2:-}" && quiet=(env DISABLE_TELEMETRY=1)
         # stdin is /dev/null: the skills CLI must never wait for an answer.
         ${quiet[@]+"${quiet[@]}"} npx -y skills remove "$name" -g -y >/dev/null 2>&1 </dev/null \
@@ -615,6 +645,7 @@ if [[ -n "$skill_filter" && "${actions[*]}" != add && "${actions[*]}" != prune ]
     exit 1
 fi
 
+install_failed=0
 for action in "${actions[@]}"; do
 case "$action" in
     list)
@@ -705,15 +736,30 @@ case "$action" in
         ensure_claude_link
         # External skills come after the link, so the skills CLI finds ~/.claude/skills already
         # pointing at ~/.agents/skills and writes one real copy there.
+        ext_failed=0
         if [[ -n "$(external_skills "$skill_filter")" ]]; then
             echo "==> Installing external skills (modules/ai-skills/data/external-skills.json)..."
-            ext_failed=0
             while IFS=$'\t' read -r name repo; do
                 [[ -n "$name" ]] || continue
                 install_external "$name" "$repo" || ext_failed=$((ext_failed + 1))
             done < <(external_skills "$skill_filter")
             [[ "$ext_failed" -eq 0 ]] || echo "  ⚠️   $ext_failed external skill(s) not installed; the bundled skills are in place"
         fi
+        # A whole repository that did not say what it has: none of its skills was installed.
+        if [[ -z "$skill_filter" && "${RIGZ_SETUP_SKIP_INSTALLS:-0}" != "1" ]]; then
+            while IFS= read -r repo; do
+                [[ -n "$repo" ]] || continue
+                if ensure_npx; then
+                    echo "  ⚠️   $repo: no skill of the repository is installed (run: rigz ai skills -i)"
+                else
+                    echo "  ⚠️   $repo: no skill of the repository is installed: npx is missing (install Node.js, then run: rigz ai skills -i)"
+                fi
+                ext_failed=$((ext_failed + 1))
+            done < <(empty_repos)
+        fi
+        # The rest of the install still runs; the command then ends with 1, so that rigz setup
+        # reports what rigz doctor will find.
+        [[ "$ext_failed" -eq 0 ]] || install_failed=1
         if [[ -z "$skill_filter" && "${RIGZ_SETUP_SKIP_INSTALLS:-0}" == "1" ]]; then
             while IFS= read -r repo; do
                 [[ -n "$repo" ]] || continue
@@ -779,6 +825,9 @@ case "$action" in
             elif [[ -f "$AGENTS_ROOT/$name/SKILL.md" ]]; then
                 ver="$(extract_frontmatter_field "$AGENTS_ROOT/$name/SKILL.md" "version")"
                 printf "  ✅  %-22s v%-8s (external, from %s, installed in ~/.agents/skills)\n" "$name" "${ver:-0.0.0}" "$repo"
+            elif [[ "$(missing_level)" == error ]]; then
+                echo "  ❌  $name: external skill from $repo is not installed (run: rigz ai skills -i -s $name)"
+                errors=$((errors + 1))
             else
                 echo "  ⚠️  $name: external skill from $repo is not installed (run: rigz ai skills -i -s $name)"
                 warnings=$((warnings + 1))
@@ -850,7 +899,7 @@ case "$action" in
         fi
         for name in "${gone[@]}"; do
             # The skills CLI drops its lock entry too; without it the copies are deleted directly.
-            if [[ "${RIGZ_SETUP_SKIP_INSTALLS:-0}" != "1" ]] && command -v npx &>/dev/null; then
+            if [[ "${RIGZ_SETUP_SKIP_INSTALLS:-0}" != "1" ]] && ensure_npx; then
                 npx -y skills remove "$name" -g -y >/dev/null 2>&1 </dev/null || true
             fi
             for root in "$AGENTS_ROOT" "$CLAUDE_ROOT" "$CODEX_ROOT" "${LEGACY_ROOTS[@]}"; do
@@ -877,7 +926,7 @@ case "$action" in
         ;;
 
     add)
-        if ! command -v npx &>/dev/null; then
+        if ! ensure_npx; then
             echo "❌ npx is required to install community skills from skills.sh" >&2
             exit 1
         fi
@@ -893,3 +942,4 @@ case "$action" in
         ;;
 esac
 done
+[[ "$install_failed" -eq 0 ]] || exit 1

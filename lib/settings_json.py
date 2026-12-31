@@ -10,6 +10,7 @@ Usage:
 Prints one status word on stdout: changed | unchanged | kept:<current> | listed | missing | <face>.
 Windows Terminal's settings.json is JSON with comments, so it is parsed leniently; a one-time
 <file>.wtoolz-bak backup is written before the first change because comments are not preserved.
+A file that cannot be read, parsed or written ends the run with 1 and one line on stderr.
 """
 import json
 import os
@@ -63,7 +64,9 @@ def load(path):
 def save(path, data):
     backup = path + ".wtoolz-bak"
     if not os.path.exists(backup):
-        shutil.copy2(path, backup)
+        # The content only: the Windows disk below /mnt/c refuses a change of the times or the
+        # mode of a file, so a copy with its metadata fails there.
+        shutil.copyfile(path, backup)
     tmp = path + ".rigz-tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(data, fh, indent=4, ensure_ascii=False)
@@ -134,12 +137,19 @@ def cmd_docker(args):
 def main(argv):
     if len(argv) < 3:
         sys.exit(__doc__)
-    if argv[1].startswith("terminal-"):
-        cmd_terminal(argv[1:])
-    elif argv[1].startswith("docker-"):
-        cmd_docker(argv[1:])
-    else:
-        sys.exit(__doc__)
+    try:
+        if argv[1].startswith("terminal-"):
+            cmd_terminal(argv[1:])
+        elif argv[1].startswith("docker-"):
+            cmd_docker(argv[1:])
+        else:
+            sys.exit(__doc__)
+    except OSError as err:
+        # One line for a person, not a traceback: the caller prints it after the name of the file.
+        where = " (%s)" % err.filename if err.filename else ""
+        sys.exit("%s%s" % (err.strerror or err, where))
+    except ValueError as err:
+        sys.exit("the file is not JSON: %s" % err)
 
 
 if __name__ == "__main__":

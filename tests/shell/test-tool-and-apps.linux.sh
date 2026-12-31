@@ -98,24 +98,28 @@ fi
 
 # 8. Verify modules/ai-skills/skills.sh installs and validates all 2 bundled skills in an isolated HOME.
 # RIGZ_SETUP_SKIP_INSTALLS=1 skips the external skills, and no whole repository of the list is asked
-# what it has, so the check reports that no skill of igorlino/agent-skills is installed.
+# what it has, so the check reports that no skill of igorlino/agent-skills is installed: a warning
+# with the same setting, and a fault without it, which rigz setup repairs.
 tmp_home="$(mktemp -d)"
 trap 'rm -rf "$tmp_home" "$rigz_dir"' EXIT
 skills_install_out="$(HOME="$tmp_home" RIGZ_SETUP_SKIP_INSTALLS=1 bash "$ROOT/modules/ai-skills/skills.sh" --install 2>&1)"
-skills_check_out="$(HOME="$tmp_home" bash "$ROOT/modules/ai-skills/skills.sh" --check 2>&1)"
+skills_check_out="$(HOME="$tmp_home" RIGZ_SETUP_SKIP_INSTALLS=1 bash "$ROOT/modules/ai-skills/skills.sh" --check 2>&1)"
+skills_fault_out="$(HOME="$tmp_home" bash "$ROOT/modules/ai-skills/skills.sh" --check 2>&1)" && skills_fault_rc=0 || skills_fault_rc=$?
 if [[ "$skills_install_out" == *"Installed 2 skill(s) into ~/.agents/skills"* && "$skills_install_out" == *"igorlino/agent-skills"*"not asked for new skills (RIGZ_SETUP_SKIP_INSTALLS=1)"* \
-    && "$skills_check_out" == *"igorlino/agent-skills: no skill of the repository is installed"* && -f "$tmp_home/.agents/skills/rigz-cli/SKILL.md" \
+    && "$skills_check_out" == *"⚠️  igorlino/agent-skills: no skill of the repository is installed"* && -f "$tmp_home/.agents/skills/rigz-cli/SKILL.md" \
+    && "$skills_fault_rc" -eq 1 && "$skills_fault_out" == *"❌  igorlino/agent-skills: no skill of the repository is installed"* \
     && -L "$tmp_home/.claude/skills" && -f "$tmp_home/.claude/skills/rigz-cli/SKILL.md" && ! -e "$tmp_home/.codex/skills/rigz-cli" && ! -e "$tmp_home/.agents/skills/justfile-authoring" \
     && ! -e "$tmp_home/.agy/skills" && ! -e "$tmp_home/.agents/skills/feature-sync" && ! -e "$tmp_home/.agents/skills/biometric-1password" ]]; then
     ok "8. modules/ai-skills/skills.sh installs and verifies all 2 bundled skills in ~/.agents/skills, linked for Claude Code, with no Codex copy, and skips external skills on request"
 else
-    bad "8. modules/ai-skills/skills.sh failed" "install=$skills_install_out check=$skills_check_out"
+    bad "8. modules/ai-skills/skills.sh failed" "install=$skills_install_out check=$skills_check_out fault(rc=$skills_fault_rc)=$skills_fault_out"
 fi
 
 # 8b. External skills install with the skills CLI into ~/.agents/skills only, with no prompt, and
 # list, check, scope (-n) and uninstall cover them. A fake npx stands in for the network. The list
 # names igorlino/agent-skills as a whole repository: asked what it has (--list), the fake names one
-# skill, as the skills CLI prints it, and a skill that is known needs no second question.
+# skill, as the skills CLI prints it, and a skill that is known needs no second question. The
+# other repositories of the list do not answer, so the install and the check both end with 1.
 ext_home="$(mktemp -d)"; ext_bin="$(mktemp -d)"
 cat > "$ext_bin/npx" <<'FAKE'
 #!/usr/bin/env bash
@@ -133,31 +137,70 @@ mkdir -p "$HOME/.agents/skills/$name"
 printf -- '---\nname: %s\nmetadata:\n  version: "9.9.9"\n---\n' "$name" > "$HOME/.agents/skills/$name/SKILL.md"
 FAKE
 chmod +x "$ext_bin/npx"
-ext_install="$(HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" --install 2>&1)"
+ext_install="$(HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" --install 2>&1)" && ext_install_rc=0 || ext_install_rc=$?
 ext_asked="$(grep -c -- '--list$' "$ext_home/npx.log" || true)"
-ext_check="$(HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" --check 2>&1)"
+ext_check="$(HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" --check 2>&1)" && ext_check_rc=0 || ext_check_rc=$?
 ext_list="$(HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" --list -s biometric-1password 2>&1)"
 : > "$ext_home/npx.log"
 ext_one="$(HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" -i -s biometric-1password 2>&1)"
 ext_one_log="$(cat "$ext_home/npx.log")"
-ext_fail="$(HOME="$ext_home" PATH="$ext_bin:$PATH" FAKE_NPX_FAIL=1 bash "$ROOT/modules/ai-skills/skills.sh" -i -s biometric-1password 2>&1)"; ext_fail_rc=$?
+ext_fail="$(HOME="$ext_home" PATH="$ext_bin:$PATH" FAKE_NPX_FAIL=1 bash "$ROOT/modules/ai-skills/skills.sh" -i -s biometric-1password 2>&1)" && ext_fail_rc=0 || ext_fail_rc=$?
+# A skill that is gone is a fault of the check, as it was one of the install.
+rm -rf "$ext_home/.agents/skills/biometric-1password"
+ext_gone="$(HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" -c -s biometric-1password 2>&1)" && ext_gone_rc=0 || ext_gone_rc=$?
+HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" -i -s biometric-1password >/dev/null 2>&1
 ext_unknown_rc=0; HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" -i -s no-such-skill >/dev/null 2>&1 || ext_unknown_rc=$?
 : > "$ext_home/npx.log"
 HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" -u -s biometric-1password >/dev/null 2>&1
 ext_un_log="$(cat "$ext_home/npx.log")"
 if [[ "$ext_install" == *"biometric-1password"*"v9.9.9"*"<- igorlino/agent-skills"* && "$ext_asked" -ge 1 \
     && "$ext_install" == *"igorlino/gik: the skills CLI did not list the skills"* \
+    && "$ext_install_rc" -eq 1 && "$ext_install" == *"igorlino/gik: no skill of the repository is installed"* \
+    && "$ext_check_rc" -eq 1 && "$ext_check" == *"❌  igorlino/gik: no skill of the repository is installed"* \
+    && "$ext_gone_rc" -eq 1 && "$ext_gone" == *"❌  biometric-1password: external skill from igorlino/agent-skills is not installed"* \
     && "$ext_one_log" == "-y skills add igorlino/agent-skills --skill biometric-1password -g -y -a universal" \
     && "$ext_one" != *"Installed 1 skill"* && "$ext_check" == *"biometric-1password"*"(external, from igorlino/agent-skills"* \
     && "$ext_list" == *"External skills"*"biometric-1password"*"9.9.9"*"ok"* && "$ext_list" != *"Bundled workstation skills"*"rigz-cli"* \
-    && "$ext_fail_rc" -eq 0 && "$ext_fail" == *"could not be installed"*"network unreachable"* \
+    && "$ext_fail_rc" -eq 1 && "$ext_fail" == *"could not be installed"*"network unreachable"* \
     && "$ext_unknown_rc" -ne 0 && -L "$ext_home/.claude/skills" && ! -e "$ext_home/.agents/skills/biometric-1password" \
     && "$ext_un_log" == "-y skills remove biometric-1password -g -y" ]]; then
     ok "8b. external skills install with npx skills add (-g -y -a universal, no terminal) and uninstall with npx skills remove, and list, check, -n and a failed install cover them"
 else
-    bad "8b. external skills failed" "uninstall log=$ext_un_log | install=$ext_install | one=$ext_one | log=$ext_one_log | check=$ext_check | list=$ext_list | fail(rc=$ext_fail_rc)=$ext_fail | unknown_rc=$ext_unknown_rc"
+    bad "8b. external skills failed" "uninstall log=$ext_un_log | install(rc=$ext_install_rc)=$ext_install | gone(rc=$ext_gone_rc)=$ext_gone | one=$ext_one | log=$ext_one_log | check=$ext_check | list=$ext_list | fail(rc=$ext_fail_rc)=$ext_fail | unknown_rc=$ext_unknown_rc"
 fi
 rm -rf "$ext_home" "$ext_bin"
+
+# 8c. In WSL2 the PATH ends with the folders of Windows, and the npx of a Node.js for Windows
+# installs into the home folder of Windows. Such an npx has node.exe beside it. It is never
+# started: without an npx of Linux the install says that npx is missing and ends with 1, and
+# with the Node.js of nvm, which is not on PATH yet, the npx of nvm installs the skill.
+wsl_home="$(mktemp -d)"; wsl_win="$(mktemp -d)"
+printf '#!/usr/bin/env bash\necho "$*" >> "%s/windows-npx.log"\n' "$wsl_home" > "$wsl_win/npx"
+: > "$wsl_win/node.exe"
+chmod +x "$wsl_win/npx"
+wsl_none="$(HOME="$wsl_home" NVM_DIR="$wsl_home/.nvm" RIGZ_PLATFORM_WSL=1 PATH="$wsl_win:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" --install 2>&1)" && wsl_none_rc=0 || wsl_none_rc=$?
+mkdir -p "$wsl_home/.nvm/versions/node/v1.0.0/bin"
+cat > "$wsl_home/.nvm/versions/node/v1.0.0/bin/npx" <<'FAKE'
+#!/usr/bin/env bash
+if [[ " $* " == *" --list "* ]]; then
+    [[ "$4" == igorlino/agent-skills ]] && printf '◇  Available Skills\n│\n│    biometric-1password\n│\n'
+    exit 0
+fi
+name=""; prev=""
+for a in "$@"; do [[ "$prev" == --skill ]] && name="$a"; prev="$a"; done
+mkdir -p "$HOME/.agents/skills/$name"
+printf -- '---\nname: %s\nmetadata:\n  version: "9.9.9"\n---\n' "$name" > "$HOME/.agents/skills/$name/SKILL.md"
+FAKE
+chmod +x "$wsl_home/.nvm/versions/node/v1.0.0/bin/npx"
+wsl_nvm="$(HOME="$wsl_home" NVM_DIR="$wsl_home/.nvm" RIGZ_PLATFORM_WSL=1 PATH="$wsl_win:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" --install 2>&1 || true)"
+if [[ "$wsl_none_rc" -eq 1 && "$wsl_none" == *"igorlino/agent-skills: no skill of the repository is installed: npx is missing"* \
+    && "$wsl_nvm" == *"biometric-1password"*"v9.9.9"*"<- igorlino/agent-skills"* && -f "$wsl_home/.agents/skills/biometric-1password/SKILL.md" \
+    && ! -e "$wsl_home/windows-npx.log" ]]; then
+    ok "8c. in WSL2 an npx of the Windows host is never started: the external skills install with the npx of nvm, or the install fails"
+else
+    bad "8c. npx of the Windows host" "none(rc=$wsl_none_rc)=$wsl_none | nvm=$wsl_nvm | windows log=$(cat "$wsl_home/windows-npx.log" 2>/dev/null || true)"
+fi
+rm -rf "$wsl_home" "$wsl_win"
 
 # 8c. op-helpers account routing with several accounts. Under WSL op.exe reads its stdin, so this fake
 # op drains it: a lookup inside the loop over accounts must not swallow the rest of the list. Both

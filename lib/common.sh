@@ -339,6 +339,54 @@ find_gsudo_bin() {
     done
     return 1
 }
+
+# Locate op.exe, the 1Password CLI of the Windows host: on PATH, or where its installers put it.
+# An installer changes the PATH of Windows, and a WSL session that started before it keeps the
+# old one, so a CLI that rigz setup installed a moment ago is not on PATH yet.
+find_op_exe() {
+    if command -v op.exe &>/dev/null; then
+        command -v op.exe
+        return 0
+    fi
+    platform_has_windows_host || return 1
+    local win_home=""
+    win_home="$(resolve_win_home 2>/dev/null || true)"
+    local candidate
+    # The Links alias of winget is a Windows symlink that WSL cannot stat, so the folder of the
+    # package is probed.
+    for candidate in \
+        "/mnt/c/Program Files/1Password CLI/op.exe" \
+        ${win_home:+"$win_home"/AppData/Local/Microsoft/WinGet/Packages/AgileBits.1Password.CLI_*/op.exe} \
+        ${win_home:+"$win_home/AppData/Local/1Password CLI/op.exe"}; do
+        if [[ -n "$candidate" && -x "$candidate" ]]; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Locate the code command of VS Code: on PATH, in the app of macOS, or in the install on the
+# Windows host, for all users or for one. A WSL session that is older than the install has no
+# code on PATH, and winget installs for one user.
+find_code_cli() {
+    if command -v code &>/dev/null; then
+        command -v code
+        return 0
+    fi
+    local win_home="" candidate
+    platform_has_windows_host && win_home="$(resolve_win_home 2>/dev/null || true)"
+    for candidate in \
+        "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" \
+        "/mnt/c/Program Files/Microsoft VS Code/bin/code" \
+        ${win_home:+"$win_home/AppData/Local/Programs/Microsoft VS Code/bin/code"}; do
+        if [[ -n "$candidate" && -x "$candidate" ]]; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
 # Docker Sandbox name for an agent and workspace: sbx-<agent>-<folder>-<hash6>.
 # The path hash keeps ~/work/api and ~/oss/api in separate sandboxes.
 sbx_sandbox_name() {

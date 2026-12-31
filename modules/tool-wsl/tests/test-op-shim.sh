@@ -101,10 +101,41 @@ out="$(PATH="$other:$base_path" bash "$INSTALLER" --target "$bin/op")"
 assert_contains "does not shadow a different op already on PATH" "not installing" "$out"
 assert_eq "no shim written when another op exists" "no" "$([[ -e "$bin/op" ]] && echo yes || echo no)"
 
+# RIGZ_PLATFORM_WSL=0: on a real WSL2 machine the op.exe of the host must not be found here.
 rc=0
-out="$(PATH="/usr/bin:/bin" bash "$INSTALLER" --target "$bin/op")" || rc=$?
+out="$(PATH="/usr/bin:/bin" RIGZ_PLATFORM_WSL=0 bash "$INSTALLER" --target "$bin/op")" || rc=$?
 assert_eq "no-op outside WSL (no op.exe)" "0" "$rc"
 assert_eq "nothing written outside WSL" "no" "$([[ -e "$bin/op" ]] && echo yes || echo no)"
+
+echo "op-shim: op.exe that is not on PATH"
+# winget installed the CLI a moment ago: its folder is on the PATH of Windows, and this session
+# is older. The folder of the package holds op.exe; the user name has a space.
+win="$tmp/win/Users/a user"
+pkg="$win/AppData/Local/Microsoft/WinGet/Packages/AgileBits.1Password.CLI_Microsoft.Winget.Source_8wekyb3d8bbwe"
+mkdir -p "$pkg"
+cp "$stub/op.exe" "$pkg/op.exe"
+late="$tmp/late"
+mkdir -p "$late"
+out="$(PATH="/usr/bin:/bin" RIGZ_PLATFORM_WSL=1 WIN_USER_HOME="$win" bash "$INSTALLER" --target "$late/op")"
+assert_contains "installs the shim for an op.exe that is not on PATH" "Installed WSL 1Password CLI shim" "$out"
+run="$(PATH="$late:/usr/bin:/bin" "$late/op" whoami)"
+assert_contains "the shim starts the op.exe that is not on PATH" "ARGS=whoami" "$run"
+out="$(PATH="/usr/bin:/bin" RIGZ_PLATFORM_WSL=1 WIN_USER_HOME="$win" bash "$INSTALLER" --target "$late/op")"
+assert_contains "the shim of an op.exe that is not on PATH is current on the second run" "is current" "$out"
+printf '#!/usr/bin/env bash\necho "ARGS=from-path %s"\n' '$*' > "$late/op.exe"
+chmod +x "$late/op.exe"
+run="$(PATH="$late:/usr/bin:/bin" "$late/op" whoami)"
+assert_contains "the shim prefers the op.exe on PATH" "ARGS=from-path whoami" "$run"
+
+echo "op-shim: the check of tool-op"
+# The hook must not say "not installed" about a CLI that is on the Windows host.
+# jq alone from its folder: an op of this machine can be beside it.
+mkdir -p "$tmp/hook-home" "$tmp/tools"
+ln -s "$(command -v jq)" "$tmp/tools/jq"
+hook_out="$(PATH="/usr/bin:/bin:$tmp/tools" HOME="$tmp/hook-home" RIGZ_PLATFORM_OS=linux RIGZ_PLATFORM_WSL=1 WIN_USER_HOME="$win" \
+    bash "$REPO_ROOT/tests/shell/run-hook.sh" check tool-op 2>&1 || true)"
+assert_contains "tool-op: an op.exe that is not on PATH is not called missing" "is installed on Windows" "$hook_out"
+assert_eq "tool-op: no advice to install it" "no" "$([[ "$hook_out" == *"not installed"* || "$hook_out" == *"install via"* ]] && echo yes || echo no)"
 
 echo
 if [[ "$failed" -gt 0 ]]; then

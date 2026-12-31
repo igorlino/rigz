@@ -3,6 +3,8 @@ set -euo pipefail
 : "${RIGZ_LIB:?run this command through rigz}"
 # shellcheck source=lib/require-bash.sh
 source "$RIGZ_LIB/require-bash.sh"
+# shellcheck source=lib/common.sh
+source "$RIGZ_LIB/common.sh"
 
 # modules/tool-wsl/op-shim.sh — WSL2 only.
 #
@@ -15,6 +17,10 @@ source "$RIGZ_LIB/require-bash.sh"
 # WSLENV, so the shim forwards the OP_* variables that are set (most often
 # OP_ACCOUNT: without it, a machine signed in to several accounts fails with
 # "multiple accounts found").
+#
+# The shim starts op.exe from PATH. It also holds the place where op.exe was when it was written:
+# an installer changes the PATH of Windows, and a WSL session that started before it keeps the
+# old one, so a CLI that rigz setup installed a moment ago is found there.
 #
 # Usage: op-shim.sh [--target <path>]   (default ~/.local/bin/op)
 # Writes the shim when the target is missing, or when it is a shim wtoolz
@@ -31,7 +37,7 @@ if [[ "${1:-}" == "--target" && -n "${2:-}" ]]; then
     target="$2"
 fi
 
-if ! command -v op.exe &>/dev/null; then
+if ! op_exe="$(find_op_exe)"; then
     exit 0
 fi
 
@@ -52,7 +58,12 @@ for _v in OP_ACCOUNT OP_BIOMETRIC_UNLOCK_ENABLED OP_FORMAT OP_CACHE OP_DEBUG \
     esac
 done
 export WSLENV
-op.exe "$@" | tr -d '\r'
+SHIM
+    # %q: the path holds the name of a Windows user, which can have a space or a quote.
+    printf '# op.exe from PATH, or from where it was when this shim was written.\n_op_exe=%q\n' "$op_exe"
+    cat <<'SHIM'
+command -v op.exe >/dev/null 2>&1 && _op_exe=op.exe
+"$_op_exe" "$@" | tr -d '\r'
 SHIM
 }
 
