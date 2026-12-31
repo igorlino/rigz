@@ -40,6 +40,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `rigz migrate -j` printed what its steps and `justz` say on standard output, before the JSON; that text goes to standard error now.
 - `rigz overlay list` no longer stops with a panic when a commit in the list of overlays is shorter than 12 characters.
 - `just pin-raise <name> <version>` refuses a release that is younger than 3 days, as it did only without a version.
 - On WSL2, the external skills install with the `npx` of Linux.
@@ -51,7 +52,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Security
 
-- Text that `rigz` did not write is cleaned before it reaches the terminal: what a hook reports and prints in a check, the lines of the screen that approves an overlay, the subjects of its commits, the reason that a module is left out, the names and descriptions of groups, commands and apps, and every message on standard error.
+- `rigz shell init` sourced the file `shell/init.zsh` of every folder of an approved overlay, also of a folder without a manifest, which the screen that approves the overlay does not show.
+  Only the file of a module gets a line now.
+- A module whose group or command has a name that is not a plain name (`^[a-z][a-z0-9-]*$`) is left out, as the schema always said.
+  Such a name could add a line to a generated justfile.
+  A description with a carriage return no longer reaches a generated justfile either.
+- The version of a pinned download must be one plain word; `rigz pkg` refuses another one.
+- Text that `rigz` did not write is cleaned before it reaches the terminal: what a hook reports and prints in a check, the lines of the screen that approves an overlay, the subjects of its commits, the reason that a module is left out, the names and descriptions of groups, commands and apps, and every message on standard error, the lists of `rigz pkg`, `rigz migrate`, `rigz apps` and `rigz module check`, and the descriptions that the completion offers.
   A control character, an escape sequence or a character that reorders text is printed as `�`.
 - The command that is to run as root is shown with each argument in quotes when it needs them, so that an argument with a space is one argument on the screen too.
 

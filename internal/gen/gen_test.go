@@ -187,9 +187,11 @@ func TestFaults(t *testing.T) {
 	dir := root(t)
 	path := filepath.Join(dir, "modules", "tool-git", "module.json")
 	for name, content := range map[string]string{
-		"not JSON": `{`,
-		"no id":    `{"groups": {}}`,
-		"no desc":  `{"id": "tool-git", "groups": {"tool": {"commands": {"git": {}}}}}`,
+		"not JSON":                               `{`,
+		"no id":                                  `{"groups": {}}`,
+		"no desc":                                `{"id": "tool-git", "groups": {"tool": {"commands": {"git": {}}}}}`,
+		"a command that would add a recipe line": `{"id": "tool-git", "groups": {"tool": {"commands": {"git *args:\n    @id\nx": {"desc": "d"}}}}}`,
+		"a group that is no plain name":          `{"id": "tool-git", "groups": {"to ol": {"commands": {"git": {"desc": "d"}}}}}`,
 	} {
 		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 			t.Fatal(err)
@@ -203,6 +205,10 @@ func TestFaults(t *testing.T) {
 func TestQuote(t *testing.T) {
 	if got := quote("a \"b\" c\\d\ne"); got != `"a \"b\" c\\d e"` {
 		t.Errorf("quote: %s", got)
+	}
+	// A carriage return and an escape sequence do not reach the justfile.
+	if got := quote("a\rb\x1b[2Jc"); got != "\"a\ufffdb\ufffd[2Jc\"" {
+		t.Errorf("quote of control characters: %q", got)
 	}
 }
 

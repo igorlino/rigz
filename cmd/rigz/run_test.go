@@ -574,3 +574,18 @@ func TestShownCommand(t *testing.T) {
 		t.Errorf("got %s\nwant %s", got, want)
 	}
 }
+
+func TestCompletionLine(t *testing.T) {
+	for in, want := range map[string]string{
+		"build\tthe build\n":           "build\tthe build\n",
+		"build\tthe\x1b[2J build\tx\n": "build\tthe\ufffd[2J build x\n",
+		"word\n":                       "word\n",
+		"last\tno line end":            "last\tno line end",
+		"":                             "",
+		"\n":                           "\n",
+	} {
+		if got := completionLine(in); got != want {
+			t.Errorf("completionLine(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

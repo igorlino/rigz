@@ -13,11 +13,14 @@ import (
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/platform"
 	"github.com/igorlino/rigz/internal/registry"
+	"github.com/igorlino/termtext"
 )
 
 // shellFile is one file of shell code and the id of the module that owns it.
 type shellFile struct {
 	id, path string
+	// overlay says that the file is in the folder of an overlay.
+	overlay bool
 }
 
 // shellFiles lists the shell code of the roots: the file shell/init.zsh of
@@ -34,7 +37,7 @@ func shellFiles(roots []registry.Root) []shellFile {
 				files = append([]shellFile{{id: id, path: path}}, files...)
 				continue
 			}
-			files = append(files, shellFile{id: id, path: path})
+			files = append(files, shellFile{id: id, path: path, overlay: root.Source != registry.CoreSource})
 		}
 	}
 	return files
@@ -85,6 +88,13 @@ func runShell(args []string, e env) int {
 			// The shell gets the code of the enabled modules only.
 			continue
 		}
+		if _, isModule := disabled[f.path]; f.overlay && !isModule {
+			// A folder of an overlay without a manifest is no module: the screen
+			// that approves the overlay never showed it, so its code is not run.
+			continue
+		}
+		// The id is the name of a folder, and this output is evaluated.
+		f.id = termtext.Line(f.id)
 		switch reason := leftOut(e, f, skip); {
 		case timed && reason != "":
 			fmt.Fprintf(e.stdout, "%-12s left out: %s\n", f.id, reason)

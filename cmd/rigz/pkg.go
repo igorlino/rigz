@@ -14,6 +14,7 @@ import (
 	"github.com/igorlino/rigz/internal/fetch"
 	"github.com/igorlino/rigz/internal/module"
 	"github.com/igorlino/rigz/internal/platform"
+	"github.com/igorlino/termtext"
 )
 
 const pkgUsage = `rigz pkg is the package engine: what a module downloads comes through it.
@@ -90,7 +91,12 @@ func pinned(e env, s *session, moduleID, id string) (fetch.Download, int) {
 	}
 	// A download with a fault is never fetched, so a bad pin fails here and not
 	// only in the check of the repository.
-	if problems := d.Problems(id); len(problems) > 0 {
+	problems := d.Problems(id)
+	if !termtext.IsClean(d.Version) || strings.ContainsRune(d.Version, ' ') {
+		// A script reads the version as one word, and it is printed.
+		problems = append(problems, fmt.Sprintf("the version %q is not one plain word", d.Version))
+	}
+	if len(problems) > 0 {
 		fmt.Fprintf(e.stderr, "rigz: the download %s of the module %s is not valid:\n  %s\n", id, m.ID, strings.Join(problems, "\n  "))
 		return fetch.Download{}, exit.Failed
 	}
@@ -183,7 +189,7 @@ func runPkgList(e env) int {
 					}
 				}
 			}
-			fmt.Fprintf(e.stdout, "%-14s %-18s %-42s %s\n", m.ID, id, d.Version, strings.Join(keys, " "))
+			fmt.Fprintf(e.stdout, "%-14s %-18s %-42s %s\n", m.ID, termtext.Line(id), termtext.Line(d.Version), termtext.Line(strings.Join(keys, " ")))
 		}
 	}
 	return rc

@@ -93,6 +93,8 @@ A name, a path, a description or a message that `rigz` did not write can hold es
 - The screen on which a person approves an overlay shows each line as one row, so a name in the overlay cannot hide a row or draw one.
 - A command that is to run as root is shown with each argument as a shell needs it, and an argument with a control character is shown with that character written out.
 - Every message of `rigz` on standard error is cleaned on its way out.
+- On standard output, `rigz` cleans each foreign text where it prints it: the lists of `rigz pkg`, `rigz migrate`, `rigz apps` and `rigz module check`, and the descriptions that the completion offers.
+  Standard output as a whole is not cleaned, because a shell evaluates it and a script reads it.
 - What a hook prints while it runs in `rigz setup` and `rigz update` goes to the terminal as it is: an installer needs the terminal for its progress and its questions.
   A hook is code that the person chose to run, with an overlay only after an approval.
 - JSON holds the texts of a result cleaned, and every other value as it is: do not print the JSON of an overlay on a terminal without a tool that escapes it.
@@ -103,6 +105,8 @@ A name, a path, a description or a message that `rigz` did not write can hold es
 - A module of an overlay does not write to a startup file; `rigz module check` fails on it.
   Five tool modules of `rigz` (`eza`, `lazygit`, `zoxide`, `nvm`, `go`) write a marked line of their own, and remove it by the mark.
 - A shell file of an overlay is part of the approved content, like its scripts.
+  Only the file of a module gets a line: a folder of an overlay without a manifest is not on the screen that approves the overlay, so its `shell/init.zsh` is never sourced.
+- A group and a command have a plain name (`^[a-z][a-z0-9-]*$`), as the schema says: `rigz` leaves out a module with another name, because the name becomes a recipe of a generated justfile and a word of the shell.
 
 ## Agent sandboxes
 
