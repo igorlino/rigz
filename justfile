@@ -117,12 +117,12 @@ feature-test:
 pins-check:
     python3 scripts/pins.py check
 
-[doc('List the pinned downloads of the modules whose source has a newer one; run it before a release')]
+[doc('List the pinned downloads of the modules whose source has a newer one, and the ones held with a reason; run it before a release')]
 [group('check')]
 pins-stale:
     python3 scripts/module-pins.py stale
 
-[doc('Raise one pinned download of a module: new version, addresses, sha256 and sizes, in every file that holds the pin')]
+[doc('Raise one pinned download of a module, after the checks a program can make: new version, addresses, sha256 and sizes, in every file that holds the pin')]
 [group('build')]
 pin-raise name *args:
     python3 scripts/module-pins.py raise "$@"

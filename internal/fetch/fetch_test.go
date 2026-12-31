@@ -171,3 +171,24 @@ func TestForAndLoad(t *testing.T) {
 		t.Fatal("an unknown field was accepted")
 	}
 }
+
+func TestAHoldNeedsAVersionAndAReason(t *testing.T) {
+	file := filepath.Join(t.TempDir(), FileName)
+	text := `{"downloads": {"tool": {"version": "1.0.0", "hold": {"version": "2.0.0", "reason": "another publisher"},
+		"files": {"any": {"url": "https://github.com/o/r/releases/download/v1.0.0/tool", "sha256": "` + strings.Repeat("a", 64) + `"}}}}}`
+	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	set, err := Load(file)
+	if err != nil {
+		t.Fatalf("a pin with a hold is not read: %v", err)
+	}
+	d := set.Downloads["tool"]
+	if p := d.Problems("tool"); len(p) != 0 {
+		t.Errorf("a full hold has problems: %v", p)
+	}
+	d.Hold = &Hold{Version: "2.0.0"}
+	if p := d.Problems("tool"); len(p) != 1 || !strings.Contains(p[0], "a hold needs") {
+		t.Errorf("a hold without a reason: %v", p)
+	}
+}

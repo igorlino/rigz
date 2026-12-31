@@ -160,13 +160,22 @@ What `rigz` depends on changes, and a person decides each change.
 | --- | --- | --- |
 | Go modules, GitHub actions | Dependabot, each week | The checks of the pull request, then a person |
 | A tool of CI with a `# renovate:` comment above its version | Renovate; `just pins-check` fails when two pins of one tool differ | The checks, then a person |
-| A download of a module, with its `sha256` | `just pins-stale`, before each tag | A person; `just pin-raise <name>` writes the pin |
+| A download of a module, with its `sha256` | The `pins` workflow, each night, in one issue; `just pins-stale`, before each tag | A person; `just pin-raise <name>` writes the pin, or a `hold` in the pin says why not |
 
 - Renovate reads only what `renovate.json` names, and waits 3 days after a release.
   It does not raise the pin of a download: the version, the address and the hash change together.
 - A new version is judged before it is taken; the `upstream-release-assistant` skill of `igorlino/agent-skills` has the steps.
   Read every release in between, the security advisories and the license; say whom a change reaches; end with merge, wait or skip.
-- A download that `rigz` hands to a machine and never runs in a test (a `.deb`, a disk image, an installer) has three rules more, each a step for a person: the release is 3 days old or older, the publisher is the one of the release before, and the hash agrees with a checksum or an attestation of the publisher where one exists.
+- A download that `rigz` hands to a machine and never runs in a test (a `.deb`, a disk image, an installer) has three rules more: the release is 3 days old or older, the publisher is the one of the release before, and the hash agrees with a checksum or an attestation of the publisher where one exists.
+  `just pin-raise` checks what a program can, for a source on GitHub, and prints it before it writes: the age, the publisher against the one of the pinned release, the name that the repository has now against the one in the address, and each hash against the digest that GitHub keeps for a file of a release.
+  It refuses a young release without `--young`, a hash that differs always, and each other difference, or a fact that it could not read, without `--force`.
+  The rest stays a step for a person: the releases in between, the advisories, the license, what the file holds, and a checksum file or an attestation of the publisher.
+  A digest that agrees proves that GitHub serves the file that was put into the release, not that the file is good.
+- A version that was judged and is not taken gets a `hold` in its pin, next to `version`: `{"version": "<that version>", "reason": "<why>"}`.
+  `just pins-stale` then lists the pin as held, with the reason, and not as behind; the hold ends by itself when a newer version comes.
+- The `pins` workflow runs `just pins-stale` each night and keeps one issue: opened for a pin that is behind, closed when none is.
+  It is a report: it adds no check to a pull request, and a pin that is behind fails nothing.
+  Only a tag waits for it: before one, every pin is the newest or held.
 
 Settings of the repository on GitHub, which no file here shows: two rulesets, `release tags` and `main`, let only an admin create, move or delete a tag `v*` and push to `main`; GitHub refuses a push with a token of a known provider; Renovate is the hosted app, for this repository alone.
 To remove Renovate: take the repository out of the app on GitHub, and delete `renovate.json` and the comments.

@@ -65,7 +65,7 @@ A setting of a script is `RIGZ_<NAME>`.
 `internal/engine/oldenv.go` lists the names that the old tool read as `TZ_<NAME>`; add no name to it, it is for old machines only.
 A line that the old tool wrote on disk with the mark "managed by toolz" keeps its text, because the tool commands find their own lines by it.
 A release is made by the workflow on a tag, never from a machine; `scripts/render-formula.sh` writes the formula.
-Before a tag, run `just pins-stale`; judge and raise a pin, and judge a pull request of an updater, as "Upstream updates" in [docs/security.md](docs/security.md) says.
+Before a tag, run `just pins-stale`: each pin is the newest, or has a `hold` with a reason; judge and raise a pin, and judge a pull request of an updater, as "Upstream updates" in [docs/security.md](docs/security.md) says.
 The workflow `feature` publishes the dev container Features to `ghcr.io/igorlino/rigz/rigz` and `ghcr.io/igorlino/rigz/rigz-agents`, on a tag and by hand.
 It leaves a version that the registry has, so a change in a folder of `features/src` needs a new `version` in its `devcontainer-feature.json`.
 
