@@ -19,6 +19,7 @@ import (
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/fetch"
 	"github.com/igorlino/rigz/internal/gen"
+	"github.com/igorlino/termtext"
 )
 
 const usage = `rigz sets up and maintains a developer machine on macOS and WSL2.
@@ -54,9 +55,13 @@ Exit codes:
 // env holds what a command needs from the outside world, so tests can replace it.
 type env struct {
 	stdout, stderr io.Writer
-	stdin          io.Reader
-	getenv         func(string) string
-	environ        func() []string
+	// rawStderr is standard error as it is, where stderr cleans what rigz
+	// writes; nil when stderr is that already. A hook writes to it, because a
+	// hook needs the terminal itself for its colors and its progress lines.
+	rawStderr io.Writer
+	stdin     io.Reader
+	getenv    func(string) string
+	environ   func() []string
 	// core holds the files of the binary: the modules, the library and the
 	// bootstrap scripts. Without RIGZ_ROOT, rigz unpacks and runs these.
 	core fs.FS
@@ -122,6 +127,13 @@ func runCapture(argv, environ []string) ([]byte, int, error) {
 	return out, 0, err
 }
 
+// style is how text for w is styled: with color when w is a terminal and
+// NO_COLOR is not set. It asks about the writer that the text goes to, so the
+// text for people keeps its color when standard output holds JSON.
+func (e env) style(w io.Writer) termtext.Style {
+	return termtext.NewStyle(termtext.ColorEnabled(w) && e.getenv("NO_COLOR") == "" && e.getenv("TERM") != "dumb")
+}
+
 func isTerminal() bool {
 	for _, f := range []*os.File{os.Stdin, os.Stdout} {
 		info, err := f.Stat()
@@ -138,8 +150,11 @@ func main() {
 		self = "rigz"
 	}
 	os.Exit(run(os.Args[1:], env{
-		stdout:      os.Stdout,
-		stderr:      os.Stderr,
+		stdout: os.Stdout,
+		// A message of rigz can repeat a name, a path or an argument that it did
+		// not write, so every message is cleaned on its way out.
+		stderr:      termtext.NewWriter(os.Stderr),
+		rawStderr:   os.Stderr,
 		stdin:       os.Stdin,
 		self:        self,
 		isTerminal:  isTerminal,

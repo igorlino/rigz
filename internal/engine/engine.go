@@ -18,6 +18,7 @@ import (
 
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/module"
+	"github.com/igorlino/termtext"
 )
 
 // Status is what one hook did.
@@ -37,7 +38,8 @@ const (
 // Schema is the version of the documents that the engine reads and writes.
 const Schema = 1
 
-// Result is what one hook of one module did.
+// Result is what one hook of one module did. Its texts are safe to print on a
+// terminal: the engine cleans what a hook reported and what it printed.
 type Result struct {
 	Module  string `json:"module"`
 	Hook    string `json:"hook"`
@@ -45,10 +47,12 @@ type Result struct {
 	Message string `json:"message"`
 	// Fix is the command that repairs the state or runs the hook again.
 	Fix string `json:"fix,omitempty"`
+	// FixFromHook says that the hook wrote the fix; the engine wrote it when not.
+	FixFromHook bool `json:"-"`
 	// Details are lines for the summary, such as each package that was upgraded.
 	Details []string `json:"details,omitempty"`
 	Seconds float64  `json:"seconds"`
-	// Log is what the hook printed, when the engine kept it.
+	// Log is what the hook printed, when the engine kept it. Its colors stay.
 	Log string `json:"-"`
 }
 
@@ -137,7 +141,7 @@ func (r *Runner) Run(m module.Module, hook, rerun string) Result {
 	start := time.Now()
 	runErr := cmd.Run()
 	res.Seconds = float64(time.Since(start).Milliseconds()) / 1000
-	res.Log = kept.String()
+	res.Log = termtext.Styled(kept.String())
 
 	if ctx.Err() == context.DeadlineExceeded {
 		res.Status, res.Fix = Failed, rerun
@@ -175,6 +179,7 @@ func (r *Runner) read(res *Result, path string, code int, rerun string) {
 			res.Status, res.Message = Failed, fmt.Sprintf("it exited %d after it reported %q", code, rep.Status)
 		default:
 			res.Status, res.Message, res.Fix, res.Details = rep.Status, rep.Message, rep.Fix, rep.Details
+			res.FixFromHook = rep.Fix != ""
 		}
 	} else {
 		switch code {
@@ -191,6 +196,35 @@ func (r *Runner) read(res *Result, path string, code int, rerun string) {
 	if res.Status == Failed && res.Fix == "" {
 		res.Fix = rerun
 	}
+	// A report is text that a hook wrote, and a hook of an overlay is not code
+	// of rigz. Each text is one row, for a person and in the JSON alike.
+	res.Message, res.Fix = termtext.Line(res.Message), termtext.Line(res.Fix)
+	for i, d := range res.Details {
+		res.Details[i] = termtext.Line(d)
+	}
+}
+
+// FixIsCommand reports whether the fix of a result is a command line that a
+// person can copy and run. A fix is one by the contract of a hook; a text
+// with a comma and a space outside quotes is a sentence, such as "do this,
+// then: that", and is shown as advice.
+func FixIsCommand(fix string) bool {
+	var quote rune
+	last := rune(0)
+	for _, c := range fix {
+		switch {
+		case quote != 0:
+			if c == quote {
+				quote = 0
+			}
+		case c == '\'' || c == '"':
+			quote = c
+		case c == ' ' && last == ',':
+			return false
+		}
+		last = c
+	}
+	return strings.TrimSpace(fix) != ""
 }
 
 // env is the environment of a hook: that of rigz, with the variables of the contract.

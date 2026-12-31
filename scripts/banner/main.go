@@ -61,7 +61,7 @@ var styles = []struct {
 	match *regexp.Regexp
 	color string
 }{
-	{regexp.MustCompile(`^\s+fix: `), "accent2"},
+	{regexp.MustCompile(`^\s+run:$`), "accent2"},
 	{regexp.MustCompile(`^==> `), "dim"},
 	{regexp.MustCompile(`^Repair what `), "dim"},
 	{regexp.MustCompile(`: \d+ ok\.$`), "accent"},

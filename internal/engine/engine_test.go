@@ -175,3 +175,16 @@ func TestExit(t *testing.T) {
 		}
 	}
 }
+
+func TestFixIsCommand(t *testing.T) {
+	for _, fix := range []string{"rigz setup core", "brew install bash", "git config --global user.name 'Name, Your' && git config --global user.email 'you@example.com'", `echo "a, b"`} {
+		if !FixIsCommand(fix) {
+			t.Errorf("FixIsCommand(%q) = false", fix)
+		}
+	}
+	for _, fix := range []string{"", "  ", "move the file, then: rigz setup core", "rigz sec distrust, then: rigz sec audit -t", "brew install rigz, or put the folder on PATH"} {
+		if FixIsCommand(fix) {
+			t.Errorf("FixIsCommand(%q) = true", fix)
+		}
+	}
+}

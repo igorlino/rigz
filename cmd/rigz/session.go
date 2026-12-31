@@ -15,6 +15,7 @@ import (
 	"github.com/igorlino/rigz/internal/overlay"
 	"github.com/igorlino/rigz/internal/platform"
 	"github.com/igorlino/rigz/internal/registry"
+	"github.com/igorlino/termtext"
 )
 
 // session is what a command knows about the machine: the root, the commands,
@@ -214,7 +215,8 @@ func (s *session) pick(words []string) ([]module.Module, error) {
 // ask prints a question and reads yes or no from the terminal. No is the
 // answer of an empty line and of anything that is not yes.
 func ask(e env, question string) bool {
-	fmt.Fprintf(e.stderr, "%s [y/N] ", question)
+	// A question can name a folder or a command that rigz did not write. It is one row.
+	fmt.Fprintf(e.stderr, "%s [y/N] ", termtext.Line(question))
 	line, _ := bufio.NewReader(e.stdin).ReadString('\n')
 	answer := strings.ToLower(strings.TrimSpace(line))
 	return answer == "y" || answer == "yes"

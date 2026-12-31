@@ -11,6 +11,8 @@ import (
 	"github.com/igorlino/rigz/internal/engine"
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/module"
+	"github.com/igorlino/rigz/internal/registry"
+	"github.com/igorlino/termtext"
 )
 
 const runUsage = `Usage:
@@ -121,7 +123,9 @@ type hookRun struct {
 	// blocked holds the modules whose hook failed, so that the modules that require them are skipped.
 	blocked map[string]bool
 	// out is where the text for people goes: stdout, or stderr when stdout holds JSON.
-	out   io.Writer
+	out io.Writer
+	// print writes a result to out.
+	print resultPrinter
 	start time.Time
 }
 
@@ -144,7 +148,18 @@ func newRun(e env, command string, f runFlags) (*hookRun, []module.Module, int) 
 	}
 	r := &hookRun{e: e, s: s, f: f, command: command, blocked: map[string]bool{}, out: e.stdout, start: e.now()}
 	if f.json {
+		// What the hooks print goes here too, so it is the terminal itself; the
+		// results that rigz prints beside it were cleaned by the engine.
 		r.out = e.stderr
+		if e.rawStderr != nil {
+			r.out = e.rawStderr
+		}
+	}
+	r.print = resultPrinter{w: r.out, style: e.style(r.out), overlay: map[string]string{}}
+	for _, m := range s.modules {
+		if m.Source != registry.CoreSource {
+			r.print.overlay[m.ID] = m.Source
+		}
 	}
 	r.runner = &engine.Runner{
 		Root: s.dir, StateDir: s.state, Bash: bash, Self: e.self,
@@ -194,10 +209,11 @@ func (r *hookRun) live(m module.Module, hook string) engine.Result {
 		r.blocked[m.ID] = true
 	}
 	if !res.Good() && res.Status != engine.Skipped {
-		if res.Log != "" {
+		// The output was kept only in a quiet run. That of a failure is the evidence.
+		if res.Log != "" && res.Status == engine.Failed {
 			fmt.Fprint(r.out, indent(res.Log))
 		}
-		printResult(r.out, res, true)
+		r.print.result(res, true, "")
 	}
 	r.results = append(r.results, res)
 	return res
@@ -222,7 +238,7 @@ func (r *hookRun) finish(title string) int {
 		_ = enc.Encode(doc)
 		return code
 	}
-	summary(r.out, title, r.results, r.e.now().Sub(r.start))
+	summary(r.print, title, r.results, r.e.now().Sub(r.start))
 	return code
 }
 
@@ -232,8 +248,19 @@ var marks = map[engine.Status]string{
 	engine.NeedsRestart: "⚠️ ", engine.Skipped: "⏭️ ",
 }
 
-// printResult prints one result as a line, with its details and its fix.
-func printResult(w io.Writer, res engine.Result, withHook bool) {
+// resultPrinter prints the results of a run for a person.
+type resultPrinter struct {
+	w     io.Writer
+	style termtext.Style
+	// overlay has the name of the overlay of each module that is not of rigz.
+	overlay map[string]string
+}
+
+// result prints one result as a line, with its details and its fix. A fix
+// that is a command stands on a row of its own, so that a person can select
+// the row and copy the command alone. more is the command that shows the
+// output of the hook, when the output was left out.
+func (p resultPrinter) result(res engine.Result, withHook bool, more string) {
 	name := res.Module
 	if withHook {
 		name += " (" + res.Hook + ")"
@@ -245,12 +272,25 @@ func printResult(w io.Writer, res engine.Result, withHook bool) {
 	case !res.Good():
 		text = string(res.Status) + ": " + text
 	}
-	fmt.Fprintf(w, "  %s  %-16s %s\n", marks[res.Status], name, text)
+	fmt.Fprintf(p.w, "  %s  %-16s %s\n", marks[res.Status], name, text)
 	for _, d := range res.Details {
-		fmt.Fprintf(w, "        - %s\n", d)
+		fmt.Fprintf(p.w, "        - %s\n", d)
 	}
 	if res.Fix != "" && !res.Good() {
-		fmt.Fprintf(w, "        fix: %s\n", res.Fix)
+		from, known := p.overlay[res.Module]
+		switch {
+		case !engine.FixIsCommand(res.Fix):
+			fmt.Fprintf(p.w, "        do: %s\n", res.Fix)
+		case known && res.FixFromHook:
+			// The text is from a repository that is not rigz: it is named, and it gets
+			// no colors that would make it look like a command that rigz vouches for.
+			fmt.Fprintf(p.w, "        run (from the overlay %s):\n          %s\n", termtext.Line(from), res.Fix)
+		default:
+			fmt.Fprintf(p.w, "        %s\n          %s\n", p.style.Bold("run:"), p.style.Command(res.Fix))
+		}
+	}
+	if more != "" {
+		fmt.Fprintf(p.w, "        %s\n", p.style.Dim("details: "+more))
 	}
 }
 
@@ -265,14 +305,15 @@ func indent(log string) string {
 
 // summary prints what a run of setup or update did: every result that is not
 // a plain ok, then the counts.
-func summary(w io.Writer, title string, results []engine.Result, took time.Duration) {
+func summary(p resultPrinter, title string, results []engine.Result, took time.Duration) {
+	w := p.w
 	secs := int(took.Seconds())
 	fmt.Fprintf(w, "\n==> Summary (%dm%02ds)\n", secs/60, secs%60)
 	counts := map[engine.Status]int{}
 	for _, res := range results {
 		counts[res.Status]++
 		if res.Status != engine.OK || len(res.Details) > 0 {
-			printResult(w, res, true)
+			p.result(res, true, "")
 		}
 	}
 	var parts []string
@@ -430,8 +471,16 @@ func runDoctor(args []string, e env) int {
 		if f.json || f.quiet && res.Good() {
 			continue
 		}
-		printResult(r.out, res, false)
-		if res.Log != "" && (f.verbose || !res.Good()) {
+		// What a check printed is the evidence of a failure. For a step that waits
+		// for a person or a restart, the message and the fix say it all, and the
+		// output would bury them: it is one command away.
+		show := res.Log != "" && (f.verbose || res.Status == engine.Failed)
+		more := ""
+		if res.Log != "" && !show && !res.Good() {
+			more = "rigz doctor -v " + m.ID
+		}
+		r.print.result(res, false, more)
+		if show {
 			fmt.Fprint(r.out, indent(res.Log))
 		}
 	}
@@ -440,7 +489,7 @@ func runDoctor(args []string, e env) int {
 	}
 	for _, m := range r.s.modules {
 		if !m.Enabled && !m.OtherSystem && (len(f.words) == 0) {
-			fmt.Fprintf(r.out, "  ⏸️   %-16s disabled: %s\n", m.ID, m.Reason)
+			fmt.Fprintf(r.out, "  ⏸️   %-16s disabled: %s\n", m.ID, termtext.Line(m.Reason))
 		}
 	}
 	code = engine.Exit(r.results)
@@ -469,7 +518,7 @@ func runDoctor(args []string, e env) int {
 		fmt.Fprintf(r.out, "\n%d modules checked: %s.\n", checks, strings.Join(parts, ", "))
 	}
 	if code != exit.OK && !f.fix {
-		fmt.Fprint(r.out, "Repair what rigz can repair: rigz doctor --fix\n")
+		fmt.Fprintf(r.out, "Repair what rigz can repair: %s\n", r.print.style.Command("rigz doctor --fix"))
 	}
 	return code
 }

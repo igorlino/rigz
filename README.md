@@ -11,7 +11,8 @@ $ rigz doctor
   ✅  tool-git         git signs and connects through the 1Password agent
   ✅  tool-node        nvm and Node.js LTS are there
   ❌  tool-zoxide      failed: zoxide or its shell hook is missing
-        fix: rigz setup tool-zoxide
+        run:
+          rigz setup tool-zoxide
 
 3 modules checked: 1 failed, 2 ok.
 Repair what rigz can repair: rigz doctor --fix

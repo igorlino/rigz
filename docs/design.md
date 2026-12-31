@@ -278,6 +278,11 @@ Today these are hard-coded lines in three long scripts, with flags that differ p
   What a hook prints is a log and is never read as a result.
   Without a report, the exit code decides: `0` is `ok`, `3` is `needs-person`, `5` is `needs-restart`, and any other code is `failed`.
   The run engine prints the result for people and as JSON.
+  The engine cleans what a hook reported before either: a control character, an escape sequence or a character that reorders text becomes `�`, and each text is one row, because a hook of an overlay is not code of `rigz`.
+  A fix is one command line that a person can copy; `rigz` prints it on a row of its own, below `run:`.
+  A fix with a comma and a space outside quotes is a sentence, and `rigz` prints it as advice, after `do:`.
+  The fix that a hook of an overlay wrote names the overlay and has no color.
+  The output of a check is shown for a failure and with `-v`; for a step that waits for a person or a restart, `rigz doctor` names the command that shows it.
 - **Time limit.**
   A `check` hook has a limit of 30 seconds, so that one hook that hangs cannot block `rigz doctor`.
   The other hooks have no limit, because an install can take long.

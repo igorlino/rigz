@@ -21,6 +21,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- `rigz doctor`, `rigz setup` and `rigz update` print the command that repairs a result on a row of its own, below `run:`, where they printed `fix: <command>` on one row.
+  A person can select the row and copy the command alone; on a terminal its flags and placeholders have a color.
+  A fix that is a sentence is printed after `do:`, and the fix of a hook of an overlay names the overlay.
+  The key in the JSON is `fix`, as before.
+- `rigz doctor` no longer prints the output of a check below a step that waits for a person or a restart: the message and the command say what to do, and the line `details: rigz doctor -v <module>` names the command that shows the output.
+  The output of a failed check is printed as before.
+- `rigz` has its first Go dependency, `github.com/igorlino/termtext`, a module without dependencies of its own that cleans text for a terminal.
+- The color of `rigz apps list` follows the output alone: a terminal as standard output, `NO_COLOR` not set and `TERM` not `dumb`.
+  Standard input no longer decides.
+- The fix of three hooks is a command now, where it was a sentence: the shim of `ai-launchers` that was not written, `rigz` that is not on `PATH`, and the TLS check of `sec-audit`.
 - On a Linux with a desktop and without a Windows host, `rigz doctor` no longer counts the Windows apps of the catalog as missing.
 - The app `mdhero` on Linux is MDHero 0.2.13; it was 0.2.10.
 - An external skill that is not installed is a fault: `rigz ai skills -i` and `rigz ai skills -c` end with `1`, so `rigz setup` and `rigz doctor` report the same.
@@ -30,6 +40,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `rigz overlay list` no longer stops with a panic when a commit in the list of overlays is shorter than 12 characters.
 - `just pin-raise <name> <version>` refuses a release that is younger than 3 days, as it did only without a version.
 - On WSL2, the external skills install with the `npx` of Linux.
   An `npx` of a Node.js for Windows, which WSL finds through the `PATH` of Windows, installed them into the home folder of Windows; it is never started now.
@@ -37,6 +48,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   An edit that fails prints one line and no traceback.
 - On WSL2, `rigz doctor` sees the VS Code and the 1Password CLI that `rigz setup` installed in the same session, where the `PATH` is older than the install.
   The hooks of `tool-vscode` find an install for one Windows user, and the `op` shim starts `op.exe` from the folder of its package when it is not on `PATH`.
+
+### Security
+
+- Text that `rigz` did not write is cleaned before it reaches the terminal: what a hook reports and prints in a check, the lines of the screen that approves an overlay, the subjects of its commits, the reason that a module is left out, the names and descriptions of groups, commands and apps, and every message on standard error.
+  A control character, an escape sequence or a character that reorders text is printed as `�`.
+- The command that is to run as root is shown with each argument in quotes when it needs them, so that an argument with a space is one argument on the screen too.
 
 ## 0.1.4 - 2026-12-31
 

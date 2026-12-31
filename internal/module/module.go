@@ -16,6 +16,7 @@ import (
 	"github.com/igorlino/rigz/internal/datalist"
 	"github.com/igorlino/rigz/internal/platform"
 	"github.com/igorlino/rigz/internal/registry"
+	"github.com/igorlino/termtext"
 )
 
 // The hooks, in the order in which a module can meet them.
@@ -275,6 +276,11 @@ func Load(roots []registry.Root, system string, skipped []string, faults map[str
 	}
 	for _, m := range rejected {
 		out = append(out, *m)
+	}
+	// A reason can quote a manifest or name a file of an overlay, and it is
+	// printed and put into the JSON as one row.
+	for i := range out {
+		out[i].Reason = termtext.Line(out[i].Reason)
 	}
 	return out, nil
 }

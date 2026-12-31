@@ -9,10 +9,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/igorlino/rigz/internal/engine"
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/module"
 	"github.com/igorlino/rigz/internal/platform"
 	"github.com/igorlino/rigz/internal/registry"
+	"github.com/igorlino/termtext"
 )
 
 // hookRoot builds a root whose modules have real hooks, and returns the
@@ -106,7 +108,7 @@ func TestSetupOrderAndFailure(t *testing.T) {
 	if got.code != exit.Failed || trace(t, vars) != want {
 		t.Fatalf("code %d, ran %q, want %q", got.code, trace(t, vars), want)
 	}
-	for _, text := range []string{"no network", "mid (install)", "failed: exited 1", "fix: rigz setup mid", "top (install)", "mid failed, and this module requires it", "1 skipped, 1 failed"} {
+	for _, text := range []string{"no network", "mid (install)", "failed: exited 1", "        run:\n          rigz setup mid\n", "top (install)", "mid failed, and this module requires it", "1 skipped, 1 failed"} {
 		if !strings.Contains(got.stdout, text) {
 			t.Errorf("stdout lacks %q:\n%s", text, got.stdout)
 		}
@@ -170,8 +172,9 @@ func TestUpdateAndDryRun(t *testing.T) {
 	}
 }
 
-// doctor keeps the output of a check and shows it for a failure; the exit code
-// follows the worst result.
+// doctor keeps the output of a check and shows it for a failure. For a step
+// that waits for a person or a restart it names the command that shows it.
+// The exit code follows the worst result.
 func TestDoctor(t *testing.T) {
 	dir, vars := hookRoot(t, nil)
 	put(t, dir, "modules/base/hooks/check.sh", "echo base-log")
@@ -180,13 +183,16 @@ func TestDoctor(t *testing.T) {
 	if got.code != exit.NeedsRestart {
 		t.Fatalf("code %d\n%s%s", got.code, got.stdout, got.stderr)
 	}
-	for _, text := range []string{"✅  base", "mid", "needs-restart", "mid-log", "2 modules checked: 1 needs-restart, 1 ok."} {
+	for _, text := range []string{"✅  base", "mid", "needs-restart", "        details: rigz doctor -v mid\n", "2 modules checked: 1 needs-restart, 1 ok."} {
 		if !strings.Contains(got.stdout, text) {
 			t.Errorf("stdout lacks %q:\n%s", text, got.stdout)
 		}
 	}
-	if strings.Contains(got.stdout, "base-log") || strings.Contains(got.stdout, "wsl") {
-		t.Errorf("stdout shows the log of a good check, or a module of the other system:\n%s", got.stdout)
+	if strings.Contains(got.stdout, "base-log") || strings.Contains(got.stdout, "mid-log") || strings.Contains(got.stdout, "wsl") {
+		t.Errorf("stdout shows the log of a check that did not fail, or a module of the other system:\n%s", got.stdout)
+	}
+	if got = invoke(vars, nil, "doctor", "-v", "mid"); !strings.Contains(got.stdout, "      mid-log\n") || strings.Contains(got.stdout, "details:") {
+		t.Errorf("-v mid:\n%s", got.stdout)
 	}
 	if got = invoke(vars, nil, "doctor", "-v", "base"); !strings.Contains(got.stdout, "base-log") || strings.Contains(got.stdout, "mid") {
 		t.Errorf("-v base:\n%s", got.stdout)
@@ -201,7 +207,7 @@ func TestDoctor(t *testing.T) {
 	put(t, dir, "modules/mid/hooks/configure.sh", tracing(vars, "touch '"+state+"'"))
 	put(t, dir, "modules/base/hooks/configure.sh", tracing(vars, ""))
 	got = invoke(vars, nil, "doctor")
-	if got.code != exit.Failed || !strings.Contains(got.stdout, "fix: rigz doctor --fix mid") || !strings.Contains(got.stdout, "rigz doctor --fix\n") {
+	if got.code != exit.Failed || !strings.Contains(got.stdout, "        run:\n          rigz doctor --fix mid\n      not-set-up\n") || !strings.Contains(got.stdout, "rigz doctor --fix\n") {
 		t.Errorf("a failed check: code %d\n%s", got.code, got.stdout)
 	}
 	got = invoke(vars, nil, "doctor", "--fix")
@@ -370,7 +376,7 @@ func TestStep(t *testing.T) {
 		t.Errorf("no ticket, no terminal: code %d, ran %v", got.code, attached)
 	}
 	terminal = true
-	if got = run(with(approved)); got.code != exit.OK || strings.Join(attached[0], "|") != "sudo|--|apt-get|install|-y|a b" || !strings.Contains(got.stderr, "base runs as root: apt-get install -y a b") {
+	if got = run(with(approved)); got.code != exit.OK || strings.Join(attached[0], "|") != "sudo|--|apt-get|install|-y|a b" || !strings.Contains(got.stderr, "base runs as root: apt-get install -y 'a b'") {
 		t.Errorf("no ticket, a terminal: code %d, ran %v, stderr %q", got.code, attached, got.stderr)
 	}
 	// The modules of a checkout need a yes before they run as root.
@@ -504,5 +510,67 @@ func TestRepositoryModules(t *testing.T) {
 		if !slices.Contains(module.Hooks, name) || !strings.HasSuffix(file, ".sh") {
 			t.Errorf("%s does not have the name of a hook", file)
 		}
+	}
+}
+
+// What a hook reports is cleaned before it is printed and before it goes into
+// the JSON, and a fix that is a sentence is shown as advice, not as a command.
+func TestReportOfAHookIsCleaned(t *testing.T) {
+	dir, vars := hookRoot(t, nil)
+	report := `{"schema":1,"status":"needs-person","message":"sign\u001b[2J in\nnow","fix":"move the file, then: rigz setup mid","details":["one\u009btwo"]}`
+	put(t, dir, "modules/mid/hooks/check.sh", "printf '%s' '"+report+"' > \"$RIGZ_RESULT\"; printf 'log\\033[2Jline\\033[32mgreen\\n'; exit 3")
+	got := invoke(vars, nil, "doctor", "-v", "mid")
+	for _, text := range []string{"needs-person: sign�[2J in now\n", "        - one�two\n", "        do: move the file, then: rigz setup mid\n", "      logline\x1b[32mgreen\x1b[0m\n"} {
+		if !strings.Contains(got.stdout, text) {
+			t.Errorf("stdout lacks %q:\n%q", text, got.stdout)
+		}
+	}
+	if strings.Contains(got.stdout, "\x1b[2J") || strings.Contains(got.stdout, "run:") {
+		t.Errorf("an escape sequence of the hook, or a sentence as a command:\n%q", got.stdout)
+	}
+	got = invoke(vars, nil, "doctor", "-j", "mid")
+	if !strings.Contains(got.stdout, `"message": "sign�[2J in now"`) || !strings.Contains(got.stdout, `"one�two"`) {
+		t.Errorf("the JSON is not cleaned:\n%s", got.stdout)
+	}
+}
+
+func TestResultPrinter(t *testing.T) {
+	person := engine.Result{Module: "mid", Hook: "check", Status: engine.NeedsPerson, Message: "no key", Fix: "rigz tool git -k <name>", FixFromHook: true}
+	var b strings.Builder
+	resultPrinter{w: &b, style: termtext.NewStyle(true)}.result(person, false, "rigz doctor -v mid")
+	want := "  ⚠️   mid              needs-person: no key\n" +
+		"        \x1b[1mrun:\x1b[22m\n          rigz tool git \x1b[36m-k\x1b[39m \x1b[4;33m<name>\x1b[24;39m\n" +
+		"        \x1b[2mdetails: rigz doctor -v mid\x1b[22m\n"
+	if b.String() != want {
+		t.Errorf("with color:\n got %q\nwant %q", b.String(), want)
+	}
+
+	// The fix of a hook of an overlay names the overlay and has no color; the
+	// fix that rigz wrote for that module is a command of rigz.
+	p := resultPrinter{style: termtext.NewStyle(true), overlay: map[string]string{"mid": "acme"}}
+	b.Reset()
+	p.w = &b
+	p.result(person, false, "")
+	if got := b.String(); !strings.Contains(got, "        run (from the overlay acme):\n          rigz tool git -k <name>\n") {
+		t.Errorf("a fix of an overlay:\n%q", got)
+	}
+	b.Reset()
+	person.FixFromHook = false
+	p.result(person, false, "")
+	if got := b.String(); !strings.Contains(got, "\x1b[1mrun:\x1b[22m\n") {
+		t.Errorf("a fix of rigz for a module of an overlay:\n%q", got)
+	}
+	b.Reset()
+	person.Status = engine.OK
+	p.result(person, false, "")
+	if got := b.String(); strings.Contains(got, "run") {
+		t.Errorf("a good result shows a fix:\n%q", got)
+	}
+}
+
+func TestShownCommand(t *testing.T) {
+	got := shownCommand([]string{"tee", "/etc/a file", "it's", "a\nb\x1b[2J", "--x=~"})
+	if want := `tee '/etc/a file' 'it'\''s' "a\nb\x1b[2J" '--x=~'`; got != want {
+		t.Errorf("got %s\nwant %s", got, want)
 	}
 }

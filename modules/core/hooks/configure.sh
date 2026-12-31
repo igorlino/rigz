@@ -21,7 +21,7 @@ if command -v brew &>/dev/null; then
 fi
 if ! command -v rigz &>/dev/null; then
     echo "  ⚠️  rigz is not on PATH: the block and the shims do nothing until it is"
-    hook_exit failed "the startup block is written, and rigz is not on PATH" "brew trust --formula igorlino/tap/rigz && brew install igorlino/tap/rigz, or put the folder of the binary on PATH"
+    hook_exit failed "the startup block is written, and rigz is not on PATH: install it, or put the folder of the binary on PATH" "brew trust --formula igorlino/tap/rigz && brew install igorlino/tap/rigz"
 fi
 # The command name of each overlay that asks for one: a shim of justz on files of rigz. A name
 # that cannot be given is told and does not stop the setup: the commands work as "rigz ...".
