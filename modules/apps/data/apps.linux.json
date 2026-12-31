@@ -127,17 +127,17 @@
     "bundle": "mdhero",
     "category": "productivity",
     "recommended": false,
-    "description": "Cross-platform Markdown viewer and editor (WSL2 Linux .deb via WSLg; pinned to v0.2.10, needs libwebkit2gtk-4.1)",
+    "description": "Cross-platform Markdown viewer and editor (WSL2 Linux .deb via WSLg; pinned to v0.2.13, needs libwebkit2gtk-4.1)",
     "download": {
-      "version": "0.2.10",
+      "version": "0.2.13",
       "arch": [
         "amd64"
       ],
       "files": {
         "linux/amd64": {
-          "url": "https://github.com/vaibhav-kakde-in/mdhero/releases/download/v0.2.10/MDHero_0.2.10_amd64.deb",
-          "sha256": "f081fa3c1d242d6dab7e3785dfa8b2c0ef24ece7e42d7cf4fe7e75a320423084",
-          "size": 8417774
+          "url": "https://github.com/vaibhav-kakde-in/mdhero/releases/download/v0.2.13/MDHero_0.2.13_amd64.deb",
+          "sha256": "1af1e76c41b7001c25125376f497e5c68517cbc51425c12aabd2e37c2cda9c05",
+          "size": 8602938
         }
       }
     }
