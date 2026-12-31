@@ -32,7 +32,7 @@ It installs what Homebrew needs, Homebrew, the command-line tools that `rigz` ne
 Check the file before you run it:
 
 ```sh
-v=0.1.4
+v=0.2.0
 curl -fsSLO "https://github.com/igorlino/rigz/releases/download/v$v/bootstrap.sh"
 curl -fsSLO "https://github.com/igorlino/rigz/releases/download/v$v/rigz-$v-checksums.txt"
 shasum -a 256 -c --ignore-missing "rigz-$v-checksums.txt"   # on Linux: sha256sum -c --ignore-missing
@@ -83,7 +83,7 @@ A release has one archive for each system: `darwin-arm64`, `darwin-amd64`, `linu
 The archive holds the binary, and the binary holds every module.
 
 ```sh
-v=0.1.4
+v=0.2.0
 t=darwin-arm64
 curl -fsSLO "https://github.com/igorlino/rigz/releases/download/v$v/rigz-$v-$t.tar.gz"
 curl -fsSLO "https://github.com/igorlino/rigz/releases/download/v$v/rigz-$v-checksums.txt"
