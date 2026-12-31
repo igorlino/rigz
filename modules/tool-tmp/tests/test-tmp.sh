@@ -133,5 +133,26 @@ if ! grep -nE '^[^#]*(^|[;&|(]|\$\()[[:space:]]*(sudo|rm|systemctl)[[:space:]]' 
     ok "11. script never executes sudo, rm, or systemctl"
 else bad "11. forbidden commands" "$(grep -nE '(sudo|rm|systemctl) ' "$ROOT/modules/tool-tmp/tmp.sh")"; fi
 
+# 12. the check hook: a full drive of the Windows host waits for a person, and is no fault. No hook
+# of the module can free the space, so a fault here would be one that rigz setup cannot repair.
+hook() { # hook <facts> -> sets out, rc
+    printf '%s\n' "$1" > "$tmp/facts.txt"
+    rc=0
+    out="$(env FACTS_FILE="$tmp/facts.txt" RIGZ_TMP_FACTS_CMD="$tmp/facts.sh" TMP_ROOT_DIR="$tmp/fake-tmp" \
+        TMP_WIN_DRIVE="$tmp/fake-win" FSTAB_PATH="$tmp/fstab" TMPDIR= \
+        bash "$ROOT/tests/shell/run-hook.sh" check tool-tmp 2>&1)" || rc=$?
+}
+hook "$T ext4 $((1007 * GIB)) $((31 * GIB)) $((926 * GIB)) 4
+$root
+$W 9p $((150 * GIB)) $((142 * GIB)) $((8 * GIB)) 95"
+full="$out"
+hook "$T ext4 $((1007 * GIB)) $((31 * GIB)) $((926 * GIB)) 4
+$root
+$win"
+if [[ "$full" == *"host drive FULL"*"needs-person: a temporary folder or its drive is full"*"(fix: rigz tool tmp -a)"* \
+    && "$full" != *"failed:"* && "$rc" -eq 0 && "$out" == *"ok: the temporary folders are in order"* ]]; then
+    ok "12. the check hook: a full host drive waits for a person, and folders in order are ok"
+else bad "12. the check hook" "rc=$rc full: $full | ok: $out"; fi
+
 printf "\n%d passed, %d failed\n" "$passed" "$failed"
 (( failed == 0 ))

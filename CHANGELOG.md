@@ -40,6 +40,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `rigz doctor` reported a full temporary folder or a full drive as a fault of the module `tool-tmp`, which no run of `rigz setup` can repair.
+  It is a step that waits for a person now, with `rigz tool tmp -a` as the command that names what takes the space.
 - `rigz migrate -j` printed what its steps and `justz` say on standard output, before the JSON; that text goes to standard error now.
 - `rigz overlay list` no longer stops with a panic when a commit in the list of overlays is shorter than 12 characters.
 - `just pin-raise <name> <version>` refuses a release that is younger than 3 days, as it did only without a version.
