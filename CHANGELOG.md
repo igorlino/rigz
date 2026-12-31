@@ -3,6 +3,12 @@
 Notable changes to `rigz`.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Changed
+
+- The app `mdhero` on Linux is MDHero 0.2.13; it was 0.2.10.
+
 ## 0.1.4 - 2026-12-31
 
 ### Added
