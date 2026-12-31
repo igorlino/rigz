@@ -7,7 +7,7 @@
   function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
   function color(line) {
     var l = esc(line);
-    l = l.replace(/^(\s*)(fix:)/, '$1<span class="p">$2</span>')
+    l = l.replace(/^(\s*)(run:)$/, '$1<span class="p">$2</span>')
          .replace(/(failed)/, '<span class="e">$1</span>')
          .replace(/^(==&gt;.*|==>.*|Repair what .*)$/, '<span class="dim">$1</span>')
          .replace(/^(\d+ modules checked: \d+ ok\.)$/, '<span class="p">$1</span>');

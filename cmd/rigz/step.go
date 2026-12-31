@@ -2,11 +2,13 @@ package main
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/module"
+	"github.com/igorlino/termtext"
 )
 
 // The sudo ticket of a run is renewed every minute, and for two hours at most:
@@ -115,7 +117,7 @@ func runStep(args []string, e env) int {
 		return exit.Usage
 	}
 	command := args[2:]
-	shown := strings.Join(command, " ")
+	shown := shownCommand(command)
 	// A command as root: every file of every overlay is compared first.
 	s, code := openWith(e, true)
 	if s == nil {
@@ -162,4 +164,21 @@ func runStep(args []string, e env) int {
 		return exit.Failed
 	}
 	return code
+}
+
+// shownCommand is the command as a person reads it before it runs as root:
+// each argument as a shell would need it, so that an argument with a space is
+// one argument on the screen too. An argument that cannot be shown as it is,
+// with a line end or a control character, is shown in the quotes of Go, with
+// each such character written out.
+func shownCommand(command []string) string {
+	shown := make([]string, len(command))
+	for i, arg := range command {
+		if termtext.IsClean(arg) {
+			shown[i] = termtext.Quote(arg)
+		} else {
+			shown[i] = strconv.QuoteToASCII(arg)
+		}
+	}
+	return strings.Join(shown, " ")
 }

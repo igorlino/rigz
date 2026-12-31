@@ -15,6 +15,7 @@ import (
 	"github.com/igorlino/rigz/internal/module"
 	"github.com/igorlino/rigz/internal/overlay"
 	"github.com/igorlino/rigz/internal/registry"
+	"github.com/igorlino/termtext"
 )
 
 const overlayUsage = `Usage:
@@ -247,7 +248,9 @@ func printSummary(e env, sum overlay.Summary) {
 		}
 		fmt.Fprintf(e.stdout, "  %s:\n", part.Title)
 		for _, line := range part.Lines {
-			fmt.Fprintf(e.stdout, "    %s\n", line)
+			// A person approves what this screen shows. A name in the overlay must
+			// not be able to hide a row, or to draw one that is not there.
+			fmt.Fprintf(e.stdout, "    %s\n", termtext.Line(line))
 		}
 	}
 }
@@ -351,7 +354,7 @@ func overlayAdd(e env, s *session, f overlayFlags) int {
 		fmt.Fprintf(e.stderr, "rigz: %v\n", err)
 		return exit.Failed
 	}
-	fmt.Fprintf(e.stdout, "The overlay %s, from %s", name, origin)
+	fmt.Fprintf(e.stdout, "The overlay %s, from %s", name, termtext.Line(origin))
 	if entry.Commit != "" {
 		fmt.Fprintf(e.stdout, " at commit %s", entry.Commit)
 	}
@@ -360,7 +363,7 @@ func overlayAdd(e env, s *session, f overlayFlags) int {
 	if faults := loadFaults(s, name, dir); len(faults) > 0 {
 		fmt.Fprint(e.stdout, "  rigz would leave these modules out:\n")
 		for _, line := range faults {
-			fmt.Fprintf(e.stdout, "    %s\n", line)
+			fmt.Fprintf(e.stdout, "    %s\n", termtext.Line(line))
 		}
 	}
 	if f.dev {
@@ -449,9 +452,10 @@ func overlayList(e env, s *session, asJSON bool) int {
 		}
 		from := r.Origin
 		if r.Commit != "" {
-			from += " @ " + r.Commit[:12]
+			// The list of overlays is a file that a person can edit: a commit can be short.
+			from += " @ " + r.Commit[:min(12, len(r.Commit))]
 		}
-		fmt.Fprintf(e.stdout, "%-16s %s\n  %s\n  modules: %s\n", r.Name, state, from, strings.Join(r.Modules, " "))
+		fmt.Fprintf(e.stdout, "%-16s %s\n  %s\n  modules: %s\n", r.Name, termtext.Line(state), termtext.Line(from), termtext.Line(strings.Join(r.Modules, " ")))
 	}
 	return exit.OK
 }
@@ -507,23 +511,24 @@ func overlayUpdate(e env, s *session, name string) int {
 		fmt.Fprintf(e.stdout, "  commit %s -> %s\n", entry.Commit, commit)
 		if log, err := git(e, "-C", dir, "log", "--oneline", "--no-decorate", "-n", "20", entry.Commit+".."+commit); err == nil && log != "" {
 			for _, line := range strings.Split(log, "\n") {
-				fmt.Fprintf(e.stdout, "    %s\n", line)
+				// The subject of a commit is text of whoever wrote the commit.
+				fmt.Fprintf(e.stdout, "    %s\n", termtext.Line(line))
 			}
 		}
 	}
 	for _, part := range changed(entry.Approved, sum) {
-		fmt.Fprintf(e.stdout, "  %s\n", part)
+		fmt.Fprintf(e.stdout, "  %s\n", termtext.Line(part))
 	}
 	if faults := loadFaults(s, name, dir); len(faults) > 0 {
 		fmt.Fprint(e.stdout, "  rigz would leave these modules out:\n")
 		for _, line := range faults {
-			fmt.Fprintf(e.stdout, "    %s\n", line)
+			fmt.Fprintf(e.stdout, "    %s\n", termtext.Line(line))
 		}
 	}
 	if added := sum.New(entry.Approved); len(added) > 0 {
 		fmt.Fprint(e.stdout, "It brings what you have not approved:\n")
 		for _, line := range added {
-			fmt.Fprintf(e.stdout, "    %s\n", line)
+			fmt.Fprintf(e.stdout, "    %s\n", termtext.Line(line))
 		}
 		if code := approve(e, "Approve the new content of "+name+"?"); code != exit.OK {
 			return code

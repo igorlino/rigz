@@ -8,5 +8,5 @@ source "$RIGZ_LIB/engine.sh"
 # The other audits read a repository and run on request (rigz sec audit).
 echo "==> Checking TLS trust (eMudhra CA compromise)..."
 hook_run "TLS verification is on, and the compromised roots are not trusted" \
-    "a TLS bypass is set, or a compromised root is still trusted" "rigz sec distrust, then: rigz sec audit -t" \
+    "a TLS bypass is set, or a compromised root is still trusted" "rigz sec distrust && rigz sec audit -t" \
     "$BASH" "$RIGZ_MODULE_DIR/audit.sh" -t

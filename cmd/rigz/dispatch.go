@@ -14,6 +14,7 @@ import (
 	"github.com/igorlino/rigz/internal/module"
 	"github.com/igorlino/rigz/internal/platform"
 	"github.com/igorlino/rigz/internal/registry"
+	"github.com/igorlino/termtext"
 )
 
 // errNoRoot means that RIGZ_ROOT is not set and this binary holds no module.
@@ -114,7 +115,7 @@ func printHelp(e env) int {
 	printCommands(e, reg.Groups[registry.CoreGroup], system)
 	fmt.Fprint(e.stdout, "\nGroups:\n")
 	for _, name := range reg.GroupNames() {
-		fmt.Fprintf(e.stdout, "  %-10s %s\n", name, reg.Groups[name].Title)
+		fmt.Fprintf(e.stdout, "  %-10s %s\n", termtext.Line(name), termtext.Line(reg.Groups[name].Title))
 	}
 	return exit.OK
 }
@@ -123,7 +124,8 @@ func printHelp(e env) int {
 func printCommands(e env, group registry.Group, system string) {
 	for _, name := range group.CommandNames() {
 		if entry, ok := group.Commands[name].On(system); ok {
-			fmt.Fprintf(e.stdout, "  %-12s %s\n", name, entry.Desc)
+			// A group, a command and its texts can be those of an overlay.
+			fmt.Fprintf(e.stdout, "  %-12s %s\n", termtext.Line(name), termtext.Line(entry.Desc))
 		}
 	}
 }
@@ -161,7 +163,7 @@ func dispatch(args []string, e env) int {
 				return exit.OK
 			}
 		}
-		fmt.Fprintf(e.stdout, "%s\n%s\n\nUsage:\n  rigz %s <command> [flags]\n\nCommands:\n", group.Title, group.Desc, args[0])
+		fmt.Fprintf(e.stdout, "%s\n%s\n\nUsage:\n  rigz %s <command> [flags]\n\nCommands:\n", termtext.Line(group.Title), termtext.Text(group.Desc), termtext.Line(args[0]))
 		printCommands(e, group, system)
 		return exit.OK
 	}

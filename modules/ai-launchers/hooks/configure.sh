@@ -43,6 +43,6 @@ echo "==> Configuring Claude Code defaults..."
 "$BASH" "$RIGZ_MODULE_DIR/claude-settings.sh"
 
 if [[ "$shim_failed" -eq 1 ]]; then
-    hook_exit failed "a shim was not written: a file of that name is not from rigz" "move or delete the file that is named above, then: rigz setup ai-launchers"
+    hook_exit failed "a shim was not written: a file of that name is not from rigz. Move or delete the file that is named above, then run setup again" "rigz setup ai-launchers"
 fi
 hook_exit ok "the fifteen shims and the Claude Code defaults are set"

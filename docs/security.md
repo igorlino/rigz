@@ -84,6 +84,19 @@ An overlay is code of another repository that runs with your rights.
 - `rigz module list` marks each extension point in use and the overlay that uses it.
 - `rigz doctor` lists every disabled module with the reason.
 
+## Text on the terminal
+
+A name, a path, a description or a message that `rigz` did not write can hold escape sequences, and a terminal acts on them.
+`rigz` cleans such text before it prints it, with the module `github.com/igorlino/termtext`, its one Go dependency.
+
+- What a hook reports, and the output of a check that `rigz` keeps, is cleaned by the engine; the colors of the output stay.
+- The screen on which a person approves an overlay shows each line as one row, so a name in the overlay cannot hide a row or draw one.
+- A command that is to run as root is shown with each argument as a shell needs it, and an argument with a control character is shown with that character written out.
+- Every message of `rigz` on standard error is cleaned on its way out.
+- What a hook prints while it runs in `rigz setup` and `rigz update` goes to the terminal as it is: an installer needs the terminal for its progress and its questions.
+  A hook is code that the person chose to run, with an overlay only after an approval.
+- JSON holds the texts of a result cleaned, and every other value as it is: do not print the JSON of an overlay on a terminal without a tool that escapes it.
+
 ## Shell code
 
 - The shell code of a module is a static file, and `rigz shell init` prints one guarded `source` line for each.

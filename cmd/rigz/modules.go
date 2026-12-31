@@ -15,6 +15,7 @@ import (
 	"github.com/igorlino/rigz/internal/module"
 	"github.com/igorlino/rigz/internal/overlay"
 	"github.com/igorlino/rigz/internal/registry"
+	"github.com/igorlino/termtext"
 )
 
 const moduleUsage = `Usage:
@@ -164,7 +165,7 @@ func moduleList(e env, s *session, asJSON bool) int {
 		if len(m.Provides) > 0 {
 			state += "  [stands in for " + strings.Join(m.Provides, ", ") + "]"
 		}
-		fmt.Fprintf(e.stdout, "%-16s %-34s %s\n", m.ID, hooks, state)
+		fmt.Fprintf(e.stdout, "%-16s %-34s %s\n", termtext.Line(m.ID), hooks, termtext.Line(state))
 	}
 	return exit.OK
 }
@@ -241,7 +242,7 @@ func moduleRemove(e env, s *session, m module.Module, yes, dryRun bool) int {
 		stop()
 		if !res.Good() || dryRun {
 			if res.Status == engine.Skipped {
-				printResult(r.out, res, true)
+				r.print.result(res, true, "")
 			}
 			return engine.Exit(r.results)
 		}

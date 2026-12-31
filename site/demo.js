@@ -2,7 +2,7 @@
 window.RIGZ_DEMOS = [
   {
     "cmd": "rigz doctor",
-    "out": "  ✅  tool-git         git signs and connects through the 1Password agent\n  ✅  tool-node        nvm and Node.js LTS are there\n  ❌  tool-zoxide      failed: zoxide or its shell hook is missing\n        fix: rigz setup tool-zoxide\n\n3 modules checked: 1 failed, 2 ok.\nRepair what rigz can repair: rigz doctor --fix"
+    "out": "  ✅  tool-git         git signs and connects through the 1Password agent\n  ✅  tool-node        nvm and Node.js LTS are there\n  ❌  tool-zoxide      failed: zoxide or its shell hook is missing\n        run:\n          rigz setup tool-zoxide\n\n3 modules checked: 1 failed, 2 ok.\nRepair what rigz can repair: rigz doctor --fix"
   },
   {
     "cmd": "rigz doctor --fix",

@@ -15,6 +15,7 @@ import (
 	"github.com/igorlino/rigz/internal/exit"
 	"github.com/igorlino/rigz/internal/module"
 	"github.com/igorlino/rigz/internal/overlay"
+	"github.com/igorlino/termtext"
 )
 
 // The apps group is run by the binary: it reads the catalog, checks it and
@@ -464,21 +465,18 @@ func (r *appsRun) list(f appsFlags) int {
 		r.printJSON(r.report(list, f.filter, states, retired))
 		return exit.OK
 	}
-	bold, green, yellow, reset := "", "", "", ""
-	if r.e.isTerminal() && r.e.getenv("NO_COLOR") == "" {
-		bold, green, yellow, reset = "\033[1m", "\033[32m", "\033[33m", "\033[0m"
-	}
 	out := r.e.stdout
-	fmt.Fprintf(out, "%s%-17s | %-13s | %-8s | %-30s | %-11s | %s%s\n", bold, "NAME", "CATEGORY", "TIER", "SOURCE", "STATUS", "DESCRIPTION", reset)
+	style := r.e.style(out)
+	fmt.Fprintln(out, style.Bold(fmt.Sprintf("%-17s | %-13s | %-8s | %-30s | %-11s | %s", "NAME", "CATEGORY", "TIER", "SOURCE", "STATUS", "DESCRIPTION")))
 	fmt.Fprintln(out, "------------------+---------------+----------+--------------------------------+-------------+------------------------------------------------")
 	for _, a := range list {
-		word, colour := "missing", yellow
+		word, look := "missing", termtext.Yellow
 		if states[a.Key].path != "" {
-			word, colour = "installed", green
+			word, look = "installed", termtext.Green
 		}
-		// The colour codes take no room, so the word is padded by hand.
-		state := colour + word + reset + strings.Repeat(" ", 11-len(word))
-		fmt.Fprintf(out, "%-17s | %-13s | %-8s | %-30s | %s | %s\n", a.Key, a.Category, a.Tier(), a.Source+":"+a.Package, state, a.Description)
+		// The color codes take no room, so the word is padded before it gets its color.
+		state := style.Paint(look, word) + strings.Repeat(" ", 11-len(word))
+		fmt.Fprintf(out, "%-17s | %-13s | %-8s | %-30s | %s | %s\n", a.Key, termtext.Line(a.Category), a.Tier(), a.Source+":"+a.Package, state, termtext.Line(a.Description))
 	}
 	return exit.OK
 }
@@ -492,7 +490,7 @@ func (r *appsRun) retiredLines(retired map[string]string) int {
 			continue
 		}
 		found++
-		fmt.Fprintf(r.e.stderr, "  ⚠️   %-17s %-26s retired (%s) — replaced by %s; run: rigz apps uninstall -r\n", t.Key, t.Bundle, t.Reason, t.ReplacedBy)
+		fmt.Fprintf(r.e.stderr, "  ⚠️   %-17s %-26s retired (%s) — replaced by %s; run: rigz apps uninstall -r\n", t.Key, termtext.Line(t.Bundle), termtext.Line(t.Reason), termtext.Line(t.ReplacedBy))
 	}
 	return found
 }
@@ -541,7 +539,7 @@ func (r *appsRun) check(f appsFlags) int {
 				mark = "❌"
 				problems++
 			}
-			fmt.Fprintf(out, "  %s  %-17s %-26s (%s, %s)%s\n", mark, a.Key, a.Bundle, a.Category, a.Tier(), note)
+			fmt.Fprintf(out, "  %s  %-17s %-26s (%s, %s)%s\n", mark, a.Key, a.Bundle, termtext.Line(a.Category), a.Tier(), termtext.Line(note))
 		case f.filter.Required(a):
 			fmt.Fprintf(out, "  ❌  %-17s %-26s missing (%s) — run: rigz apps install -k %s\n", a.Key, a.Bundle, a.Tier(), a.Key)
 			problems++
