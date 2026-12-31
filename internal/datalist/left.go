@@ -69,7 +69,7 @@ func Entries(spec Spec, data []byte) (map[string]json.RawMessage, error) {
 		}
 		for _, entry := range list {
 			fields, _ := entry.(map[string]any)
-			if key, ok := fields[spec.Key].(string); ok && key != "" {
+			if key, _ := entryKey(spec, fields); key != "" {
 				entries[key] = raw(entry)
 			}
 		}

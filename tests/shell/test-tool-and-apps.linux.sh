@@ -97,13 +97,14 @@ else
 fi
 
 # 8. Verify modules/ai-skills/skills.sh installs and validates all 2 bundled skills in an isolated HOME.
-# RIGZ_SETUP_SKIP_INSTALLS=1 skips the external skills, so check reports biometric-1password missing.
+# RIGZ_SETUP_SKIP_INSTALLS=1 skips the external skills, and no whole repository of the list is asked
+# what it has, so the check reports that no skill of igorlino/agent-skills is installed.
 tmp_home="$(mktemp -d)"
 trap 'rm -rf "$tmp_home" "$rigz_dir"' EXIT
 skills_install_out="$(HOME="$tmp_home" RIGZ_SETUP_SKIP_INSTALLS=1 bash "$ROOT/modules/ai-skills/skills.sh" --install 2>&1)"
 skills_check_out="$(HOME="$tmp_home" bash "$ROOT/modules/ai-skills/skills.sh" --check 2>&1)"
-if [[ "$skills_install_out" == *"Installed 2 skill(s) into ~/.agents/skills"* && "$skills_install_out" == *"biometric-1password"*"skipped (RIGZ_SETUP_SKIP_INSTALLS=1)"* \
-    && "$skills_check_out" == *"biometric-1password: external skill from"*"is not installed"* && -f "$tmp_home/.agents/skills/rigz-cli/SKILL.md" \
+if [[ "$skills_install_out" == *"Installed 2 skill(s) into ~/.agents/skills"* && "$skills_install_out" == *"igorlino/agent-skills"*"not asked for new skills (RIGZ_SETUP_SKIP_INSTALLS=1)"* \
+    && "$skills_check_out" == *"igorlino/agent-skills: no skill of the repository is installed"* && -f "$tmp_home/.agents/skills/rigz-cli/SKILL.md" \
     && -L "$tmp_home/.claude/skills" && -f "$tmp_home/.claude/skills/rigz-cli/SKILL.md" && ! -e "$tmp_home/.codex/skills/rigz-cli" && ! -e "$tmp_home/.agents/skills/justfile-authoring" \
     && ! -e "$tmp_home/.agy/skills" && ! -e "$tmp_home/.agents/skills/feature-sync" && ! -e "$tmp_home/.agents/skills/biometric-1password" ]]; then
     ok "8. modules/ai-skills/skills.sh installs and verifies all 2 bundled skills in ~/.agents/skills, linked for Claude Code, with no Codex copy, and skips external skills on request"
@@ -112,7 +113,9 @@ else
 fi
 
 # 8b. External skills install with the skills CLI into ~/.agents/skills only, with no prompt, and
-# list, check, scope (-n) and uninstall cover them. A fake npx stands in for the network.
+# list, check, scope (-n) and uninstall cover them. A fake npx stands in for the network. The list
+# names igorlino/agent-skills as a whole repository: asked what it has (--list), the fake names one
+# skill, as the skills CLI prints it, and a skill that is known needs no second question.
 ext_home="$(mktemp -d)"; ext_bin="$(mktemp -d)"
 cat > "$ext_bin/npx" <<'FAKE'
 #!/usr/bin/env bash
@@ -120,6 +123,10 @@ printf '%s\n' "$*" >> "$HOME/npx.log"
 [[ -t 0 ]] && echo "stdin-is-a-terminal" >> "$HOME/npx.log"
 [[ "${FAKE_NPX_FAIL:-0}" == 1 ]] && { echo "network unreachable" >&2; exit 1; }
 if [[ "$2" == skills && "$3" == remove ]]; then rm -rf "$HOME/.agents/skills/$4"; exit 0; fi
+if [[ " $* " == *" --list "* ]]; then
+    [[ "$4" == igorlino/agent-skills ]] && printf '◇  Available Skills\n│\n│    biometric-1password\n│\n│      Use when a secret is needed\n'
+    exit 0
+fi
 name=""; prev=""
 for a in "$@"; do [[ "$prev" == --skill ]] && name="$a"; prev="$a"; done
 mkdir -p "$HOME/.agents/skills/$name"
@@ -127,6 +134,7 @@ printf -- '---\nname: %s\nmetadata:\n  version: "9.9.9"\n---\n' "$name" > "$HOME
 FAKE
 chmod +x "$ext_bin/npx"
 ext_install="$(HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" --install 2>&1)"
+ext_asked="$(grep -c -- '--list$' "$ext_home/npx.log" || true)"
 ext_check="$(HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" --check 2>&1)"
 ext_list="$(HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" --list -s biometric-1password 2>&1)"
 : > "$ext_home/npx.log"
@@ -137,7 +145,8 @@ ext_unknown_rc=0; HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-
 : > "$ext_home/npx.log"
 HOME="$ext_home" PATH="$ext_bin:$PATH" bash "$ROOT/modules/ai-skills/skills.sh" -u -s biometric-1password >/dev/null 2>&1
 ext_un_log="$(cat "$ext_home/npx.log")"
-if [[ "$ext_install" == *"biometric-1password"*"v9.9.9"*"<- igorlino/agent-skills"* \
+if [[ "$ext_install" == *"biometric-1password"*"v9.9.9"*"<- igorlino/agent-skills"* && "$ext_asked" -ge 1 \
+    && "$ext_install" == *"igorlino/gik: the skills CLI did not list the skills"* \
     && "$ext_one_log" == "-y skills add igorlino/agent-skills --skill biometric-1password -g -y -a universal" \
     && "$ext_one" != *"Installed 1 skill"* && "$ext_check" == *"biometric-1password"*"(external, from igorlino/agent-skills"* \
     && "$ext_list" == *"External skills"*"biometric-1password"*"9.9.9"*"ok"* && "$ext_list" != *"Bundled workstation skills"*"rigz-cli"* \

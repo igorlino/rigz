@@ -144,7 +144,7 @@ The apps and the extensions of one person are never those of another, so an over
 | VS Code extensions | `tool-vscode` | `vscode-extensions.<system>.json` | `key` |
 | Chrome extensions | `tool-chrome` | `chrome-extensions.json` | `key` |
 | MCP bundles | `ai-mcp` | `mcp.json` | The name of the bundle |
-| External skills | `ai-skills` | `external-skills.json` | `name` |
+| External skills | `ai-skills` | `external-skills.json` | `name`, or without one `repo` |
 | Brewfile | `apps` | `Brewfile.<system>` | None: lines |
 
 ```json
@@ -159,6 +159,7 @@ The apps and the extensions of one person are never those of another, so an over
 - An entry with the key of an entry of the list takes its place, whole; any other entry is added.
   An entry has the fields that the list of `rigz` has, and those that its scripts read must be there: `id`, `category` and `description` for an extension, `repo` for a skill.
 - A key is one name of letters, digits and `@ . _ + -`: no `/`, no `..`, no space.
+  The repository of an entry for a whole repository is the one key with `/` in it; see "External skills: one skill, or a whole repository".
   A text of an extension or a skill does not start with `-`, and no text has a tab or a line end.
 - `skip` names keys of the list.
   A key that the list does not have is named in a line and changes nothing else: a later version of `rigz` can drop an entry that you left out.
@@ -190,6 +191,44 @@ The apps and the extensions of one person are never those of another, so an over
 - Only a module of `rigz` owns a list: `lists` in the manifest of your module is a fault.
 - `rigz module check` reads these files, and `rigz overlay add` names each list that an overlay changes.
   A list that an overlay did not change before needs a new approval.
+
+### External skills: one skill, or a whole repository
+
+An entry with a `name` is one skill of its repository.
+An entry without a `name` stands for every skill of its repository, so a skill that is new there installs with the next `rigz setup` or `rigz update`, and your file does not change.
+
+| You want | Entry |
+| --- | --- |
+| Every skill of a repository | `{ "repo": "owner/skills" }` |
+| Every skill but some | `{ "repo": "owner/skills", "except": ["one", "two"] }` |
+| Some skills only | `{ "name": "one", "repo": "owner/skills" }`, one entry for each |
+| Every skill, and one only when a person asks for it by name | `{ "repo": "owner/skills" }` and `{ "name": "one", "repo": "owner/skills", "optional": true }` |
+
+```json
+{
+  "entries": [
+    { "repo": "my-team/agent-skills", "except": ["not-for-me"] },
+    { "name": "one-skill", "repo": "someone/many-skills" }
+  ],
+  "skip": ["a-skill-of-rigz", "owner/a-whole-repository-of-rigz"]
+}
+```
+
+- The key of an entry for a whole repository is its `repo`, written as `owner/name`.
+  An entry of yours with the `repo` of such an entry of `rigz` takes its place, whole: its `except` is yours, and does not add to the one of `rigz`.
+  `skip` takes a repository as it takes a name.
+- An entry with a `name` decides about its skill, also when an entry for its repository is there.
+  `except` in an entry with a `name`, or `optional` in one without, is a fault that `rigz ai skills -c` names.
+- To take one skill out of a repository that `rigz` installs whole, repeat the entry of the repository with your `except`.
+  To keep only some, put the repository in `skip` and add an entry for each skill.
+- `rigz ai skills -i` asks the repository what it has, with `npx skills add <repo> --list`, and records the answer.
+  A skill that its author hides from that list installs only through an entry with its name.
+  When the repository does not answer, the skills that are installed from it are still updated, and a new one waits for the next run.
+- A whole repository is trust in its author: what they add later installs without a look from you.
+  Use it for a repository of your own or of your team, and name the skills of any other.
+- A skill of a whole repository has left when the repository no longer has it, when `except` names it, or when the entry is gone; `rigz ai skills -p` removes it after the question.
+  That counts for every skill that is installed from the repository, also for one that you installed from it by hand: give it an entry with its name to keep it.
+- Of two whole repositories with a skill of the same name the first in the list installs it, and `rigz ai skills -l` names both.
 
 ### VS Code extensions: allowed for good, or for a time
 

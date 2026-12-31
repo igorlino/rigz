@@ -44,6 +44,11 @@ type Spec struct {
 	// Key is the field of an entry that names it; empty when the entries are
 	// the members of an object, which their names then name.
 	Key string `json:"key,omitempty"`
+	// KeyOr is the field that names an entry without the field Key: an entry
+	// of the external skills without a name stands for a whole repository,
+	// and its repository names it. Such a key is a path of two or more names
+	// with "/" between them, so it is never the key of an entry with Key.
+	KeyOr string `json:"keyOr,omitempty"`
 	// Text is true for a list of lines, such as a Brewfile.
 	Text bool `json:"text,omitempty"`
 	// Required are the fields that every entry of an overlay must have, as a
@@ -88,6 +93,29 @@ var keyPattern = regexp.MustCompile(`^[A-Za-z0-9@][A-Za-z0-9@._+-]*$`)
 
 func validKey(key string) bool {
 	return keyPattern.MatchString(key) && !strings.Contains(key, "..")
+}
+
+// pathKeyPattern is what a key from the field KeyOr may be: names as those
+// of keyPattern, with "/" between them. It has one "/" at least, so a key of
+// this kind and a key of the field Key are never the same text.
+var pathKeyPattern = regexp.MustCompile(`^[A-Za-z0-9@][A-Za-z0-9@._+-]*(/[A-Za-z0-9@][A-Za-z0-9@._+-]*)+$`)
+
+func validPathKey(key string) bool {
+	return pathKeyPattern.MatchString(key) && !strings.Contains(key, "..")
+}
+
+// entryKey is the key of an entry of a list: its field Key, or without it
+// its field KeyOr. path is true for a key from KeyOr.
+func entryKey(spec Spec, obj map[string]any) (key string, path bool) {
+	if key, ok := obj[spec.Key].(string); ok && key != "" {
+		return key, false
+	}
+	if spec.KeyOr != "" {
+		if key, ok := obj[spec.KeyOr].(string); ok && key != "" {
+			return key, true
+		}
+	}
+	return "", false
 }
 
 // checkEntry says what is wrong with an entry of an overlay, beyond its key.
@@ -206,8 +234,11 @@ func parseExtra(spec Spec, x Extra) (keys []string, entries map[string]json.RawM
 		return nil, nil, nil, fmt.Errorf("it has %q twice", name)
 	}
 	entries = map[string]json.RawMessage{}
-	add := func(key string, raw json.RawMessage) error {
-		if !validKey(key) {
+	add := func(key string, path bool, raw json.RawMessage) error {
+		if path && !validPathKey(key) {
+			return fmt.Errorf("the %q %q of an entry without %q must be names with \"/\" between them", spec.KeyOr, key, spec.Key)
+		}
+		if !path && !validKey(key) {
 			return fmt.Errorf("the key %q has a sign that a key must not have", key)
 		}
 		if err := checkEntry(spec, key, raw); err != nil {
@@ -236,7 +267,7 @@ func parseExtra(spec Spec, x Extra) (keys []string, entries map[string]json.RawM
 		}
 		sort.Strings(names)
 		for _, name := range names {
-			if err := add(name, obj[name]); err != nil {
+			if err := add(name, false, obj[name]); err != nil {
 				return nil, nil, nil, err
 			}
 		}
@@ -246,17 +277,17 @@ func parseExtra(spec Spec, x Extra) (keys []string, entries map[string]json.RawM
 			return nil, nil, nil, fmt.Errorf(`"entries" must be a list: %w`, err)
 		}
 		for i, raw := range list {
-			key, err := keyOf(raw, spec.Key)
+			key, path, err := keyOf(raw, spec)
 			if err != nil {
 				return nil, nil, nil, fmt.Errorf("entry %d: %w", i+1, err)
 			}
-			if err := add(key, raw); err != nil {
+			if err := add(key, path, raw); err != nil {
 				return nil, nil, nil, err
 			}
 		}
 	}
 	for _, key := range doc.Skip {
-		if !validKey(key) {
+		if !validKey(key) && (spec.KeyOr == "" || !validPathKey(key)) {
 			return nil, nil, nil, fmt.Errorf("the key %q in \"skip\" has a sign that a key must not have", key)
 		}
 		if _, both := entries[key]; both {
@@ -266,16 +297,25 @@ func parseExtra(spec Spec, x Extra) (keys []string, entries map[string]json.RawM
 	return keys, entries, doc.Skip, nil
 }
 
-func keyOf(raw json.RawMessage, field string) (string, error) {
-	var obj map[string]json.RawMessage
+func keyOf(raw json.RawMessage, spec Spec) (key string, path bool, err error) {
+	var obj map[string]any
 	if err := json.Unmarshal(raw, &obj); err != nil {
-		return "", fmt.Errorf("it is not an object")
+		return "", false, fmt.Errorf("it is not an object")
 	}
-	var key string
-	if err := json.Unmarshal(obj[field], &key); err != nil || key == "" {
-		return "", fmt.Errorf("it has no %q", field)
+	// A key that is there and is not a text is a fault, also when the other
+	// field could name the entry.
+	if v, has := obj[spec.Key]; has {
+		if text, ok := v.(string); !ok || text == "" {
+			return "", false, fmt.Errorf("it has no %q", spec.Key)
+		}
 	}
-	return key, nil
+	if key, path = entryKey(spec, obj); key == "" {
+		if spec.KeyOr != "" {
+			return "", false, fmt.Errorf("it has no %q and no %q", spec.Key, spec.KeyOr)
+		}
+		return "", false, fmt.Errorf("it has no %q", spec.Key)
+	}
+	return key, path, nil
 }
 
 // Check lists what is wrong with the file of an overlay module, without the
@@ -432,8 +472,10 @@ func apply(spec Spec, node any, x Extra, keys []string, entries map[string]json.
 	}
 	index := func(items []any, key string) int {
 		for i, item := range items {
-			if obj, ok := item.(map[string]any); ok && obj[spec.Key] == key {
-				return i
+			if obj, ok := item.(map[string]any); ok {
+				if have, _ := entryKey(spec, obj); have == key {
+					return i
+				}
 			}
 		}
 		return -1

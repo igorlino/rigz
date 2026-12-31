@@ -169,6 +169,51 @@ func TestKeysThatAreNotOneNameAreRefused(t *testing.T) {
 	}
 }
 
+// An entry without the key is named by the second field: an entry of the
+// external skills without a name stands for a whole repository.
+func TestAnEntryWithoutTheKeyIsNamedByTheSecondField(t *testing.T) {
+	spec := Spec{File: "s.json", At: "skills", Key: "name", KeyOr: "repo", Required: []string{"repo"}}
+	base := `{"skills":[{"repo":"o/all"},{"name":"one","repo":"o/all","optional":true},{"repo":"o/gone"},{"name":"two","repo":"o/two"}]}`
+	out, notes, err := Merge(spec, []byte(base), []Extra{extra("one",
+		`{"entries":[{"repo":"o/all","except":["x"]},{"repo":"mine/skills"},{"name":"three","repo":"o/all"}],"skip":["o/gone","two"]}`)}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"skills":[{"except":["x"],"repo":"o/all"},{"name":"one","optional":true,"repo":"o/all"},{"repo":"mine/skills"},{"name":"three","repo":"o/all"}]}`
+	if got := strings.Join(strings.Fields(string(out)), ""); got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+	if len(notes) != 0 {
+		t.Errorf("notes: %q", notes)
+	}
+	keys, err := Keys(spec, out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(keys, " "); got != "mine/skills o/all one three" {
+		t.Errorf("keys: %s", got)
+	}
+	for name, body := range map[string]string{
+		"a repository that is one name":   `{"entries":[{"repo":"alone"}]}`,
+		"a repository above its folder":   `{"entries":[{"repo":"o/../x"}]}`,
+		"a repository that is an address": `{"entries":[{"repo":"https://github.com/o/r"}]}`,
+		"a repository twice":              `{"entries":[{"repo":"o/r"},{"repo":"o/r"}]}`,
+		"a name that is not a text":       `{"entries":[{"name":7,"repo":"o/r"}]}`,
+		"an empty name":                   `{"entries":[{"name":"","repo":"o/r"}]}`,
+		"a name with a folder":            `{"entries":[{"name":"a/b","repo":"o/r"}]}`,
+		"no name and no repository":       `{"entries":[{"for":"nothing"}]}`,
+		"a repository in both parts":      `{"entries":[{"repo":"o/r"}],"skip":["o/r"]}`,
+	} {
+		if problems := Check(spec, extra("one", body)); len(problems) == 0 {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+	// Without the second field a key is one name, in "skip" too.
+	if problems := Check(Spec{File: "l.json", Key: "name"}, extra("one", `{"skip":["o/r"]}`)); len(problems) == 0 {
+		t.Error("a key with a folder was accepted in the skip of a list with one key field")
+	}
+}
+
 // What a script of the owner reads from an entry is checked before any use.
 func TestEntriesOfAnOverlayAreChecked(t *testing.T) {
 	spec := Spec{File: "list.json", Key: "key", Required: []string{"id", "category"}}

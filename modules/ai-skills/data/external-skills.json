@@ -1,40 +1,9 @@
 {
-  "$comment": "Skills that live in other repositories, each with one source. `rigz ai skills -i` (and so `rigz setup` and `rigz update`) installs them into ~/.agents/skills with the skills CLI: npx skills add <repo> --skill <name> -g -y -a universal. They are not copied into skills/, so they cannot drift from their source. An entry with \"optional\": true belongs to an opt-in bundle: it is installed only by name (rigz ai skills -i -s <name>) or through its bundle (rigz ai mcp -i), and then kept up to date like the others. An entry with \"telemetry\": false is installed with DISABLE_TELEMETRY=1, so the skills CLI reports nothing about it.",
+  "$comment": "Skills that live in other repositories, each with one source. `rigz ai skills -i` (and so `rigz setup` and `rigz update`) installs them into ~/.agents/skills with the skills CLI: npx skills add <repo> --skill <name> -g -y -a universal. They are not copied into skills/, so they cannot drift from their source. An entry with a \"name\" is one skill. An entry without a name stands for every skill of its repository, as `npx skills add <repo> --list` names them at the install, so a skill that is new in the repository needs no change here; \"except\" of such an entry lists the skills of the repository to leave out. An entry with a name decides about its skill, also when an entry for its whole repository is there. An entry with \"optional\": true belongs to an opt-in bundle: it is installed only by name (rigz ai skills -i -s <name>) or through its bundle (rigz ai mcp -i), and then kept up to date like the others. An entry with \"telemetry\": false is installed with DISABLE_TELEMETRY=1, so the skills CLI reports nothing about it.",
   "skills": [
     {
-      "name": "biometric-1password",
       "repo": "igorlino/agent-skills",
-      "for": "Reading 1Password secrets from an agent shell through the desktop app"
-    },
-    {
-      "name": "skill-assistant",
-      "repo": "igorlino/agent-skills",
-      "for": "Deciding on, surveying, writing, testing, auditing, fixing and retiring agent skills"
-    },
-    {
-      "name": "upstream-release-assistant",
-      "repo": "igorlino/agent-skills",
-      "for": "Noticing, testing and judging new releases of the tools a repository depends on"
-    },
-    {
-      "name": "sandbox-assistant",
-      "repo": "igorlino/agent-skills",
-      "for": "Choosing and proving isolation for a coding agent or an untrusted program"
-    },
-    {
-      "name": "prompt-cookbook-assistant",
-      "repo": "igorlino/agent-skills",
-      "for": "Writing, testing and reviewing the page of example prompts for a repository's skills and commands"
-    },
-    {
-      "name": "readme-banner-authoring",
-      "repo": "igorlino/agent-skills",
-      "for": "Designing and reviewing an SVG banner for a README"
-    },
-    {
-      "name": "rumdl",
-      "repo": "igorlino/agent-skills",
-      "for": "Adopting, tuning and reviewing the rumdl Markdown linter in a repository"
+      "for": "Every skill of the catalog: the judgment that the help of a tool does not give, such as 1Password from an agent shell, sandboxes for agents, new releases of the tools of a repository, README banners, rumdl, and the skills themselves"
     },
     {
       "name": "camoufox-assistant",
@@ -44,9 +13,12 @@
       "for": "Reading a page that blocks a plain fetch through the Camoufox MCP server; installed with the camoufox bundle (rigz ai mcp -i camoufox)"
     },
     {
-      "name": "gik-cli",
       "repo": "igorlino/gik",
       "for": "Resolving repo roots (gik -n), listing known repos (gik -l -j) and opening a repo in a git client with gik"
+    },
+    {
+      "repo": "igorlino/justz",
+      "for": "Running the justz CLI, and writing a justfile whose recipes people and agents can find"
     }
   ]
 }

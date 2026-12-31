@@ -26,6 +26,11 @@ EXTERNAL_SKILLS_FILE="${RIGZ_EXTERNAL_SKILLS_FILE:-$(rigz_list "$ROOT/modules/ai
 AGENTS_ROOT="$HOME/.agents/skills"
 CLAUDE_ROOT="$HOME/.claude/skills"
 CODEX_ROOT="$HOME/.codex/skills"
+# The lock file of the skills CLI: the repository that each installed skill came from.
+SKILL_LOCK_FILE="${AGENTS_ROOT%/skills}/.skill-lock.json"
+# What each repository had at the last install, for the entries of the list that stand for a
+# whole repository: {"<repo>": ["<skill>", ...]}. It is beside the lock file, and rigz writes it.
+REPO_SKILLS_FILE="${AGENTS_ROOT%/skills}/.rigz-skill-repos.json"
 # Legacy targets no agent reads (Antigravity CLI loads ~/.agents/skills); cleaned on install/uninstall
 LEGACY_ROOTS=(
     "$HOME/.gemini/skills"
@@ -42,11 +47,14 @@ a skill of ~/.agents/skills is removed, since Codex would load it twice (its own
 
 Options:
   -l, --list          List bundled and external skills and their global install status (default)
-  -i, --install       Install/sync bundled skills and the external ones of modules/ai-skills/data/external-skills.json into ~/.agents/skills, link ~/.claude/skills, and sync the sbx skill store
+  -i, --install       Install/sync bundled skills and the external ones of modules/ai-skills/data/external-skills.json into ~/.agents/skills, link ~/.claude/skills, and sync the sbx skill store.
+                      An entry of the list without a name stands for every skill of its repository:
+                      the repository is asked what it has, so a new skill of it installs here
   -c, --check         Validate SKILL.md structure, line counts, global drift, the ~/.claude/skills link, and Codex duplicates
   -u, --uninstall     Remove bundled and external skills from global agent directories
   -p, --prune         Remove the external skills that left the list (of rigz or of an overlay) and are
-                      still installed, after a question
+                      still installed, after a question. A skill of a whole repository has left when
+                      the repository no longer has it, or when "except" of its entry names it
   -y, --yes           With -p: remove without the question
   -a, --add <repo>    Install a community skill globally via npx skills add
   -s, --skill <skill> Scope install, check, or uninstall to a single skill name (bundled or external)
@@ -57,6 +65,9 @@ camoufox-assistant), install only by name (-s) or through their bundle (rigz ai 
 installed they are checked and updated like the others.
 External skills (modules/ai-skills/data/external-skills.json) live in other repositories and are installed with
 `npx skills add <repo> --skill <name> -g -y -a universal`, so they need Node.js and the network.
+An entry with a name is one skill. An entry without a name is every skill of its repository,
+as `npx skills add <repo> --list` names them, but those in "except" of the entry. An entry with
+a name comes first: it gives its skill the fields of its own, such as "optional".
   --help, -h          Show this help message
 EOF
 }
@@ -189,26 +200,177 @@ skill_src() {
     return 1
 }
 
+# json_file <file> prints the file when it holds a JSON object, and /dev/null when it does not:
+# a file that rigz did not write, or that is broken, must not stop the list from being read.
+json_file() {
+    if [[ -f "$1" ]] && jq -e 'type == "object"' "$1" >/dev/null 2>&1; then
+        printf '%s\n' "$1"
+    else
+        printf '/dev/null\n'
+    fi
+}
+
+# The jq functions that the readers of the list share. A name from a repository or from the lock
+# file becomes a folder of ~/.agents/skills, so only one plain name counts.
+# shellcheck disable=SC2016  # jq code, not shell
+JQ_SKILL_DEFS='
+    def plain: type == "string" and test("^[A-Za-z0-9@][A-Za-z0-9@._+-]*$") and (contains("..") | not);
+    def low: ascii_downcase | sub("\\.git$"; "");
+    def whole: select((.name // "") == "" and ((.repo // "") | type == "string" and . != ""));
+    def except_of: .except | if type == "array" then map(select(type == "string")) else [] end;
+'
+
 # external_skills [name] prints "<name><TAB><repo>" for each skill of modules/ai-skills/data/external-skills.json,
 # or only for <name>.
 # An entry with "optional": true belongs to an opt-in bundle: without a name it is printed only
 # once it is installed, so a default install or check leaves it alone until then. Pass "all" as
 # the second argument to print it anyway (the list does).
+#
+# An entry without a name stands for every skill of its repository but those in its "except".
+# What the repository has comes from the last install (REPO_SKILLS_FILE); before the first one it
+# is what is installed from the repository, as the lock file of the skills CLI says. The entries
+# with a name are printed first, and a skill that has one is not printed again: its own entry
+# decides about it. Of two whole repositories with a skill of the same name the first has it, and
+# a bundled skill of that name is left to rigz.
 external_skills() {
     [[ -f "$EXTERNAL_SKILLS_FILE" ]] || return 0
-    local name repo optional
-    while IFS=$'\t' read -r name repo optional; do
+    local name repo optional kind
+    # shellcheck disable=SC2016  # jq code, not shell
+    while IFS=$'\t' read -r name repo optional kind; do
         [[ -n "$name" ]] || continue
         if [[ "$optional" == true && -z "${1:-}" && "${2:-}" != all && ! -f "$AGENTS_ROOT/$name/SKILL.md" ]]; then
             continue
         fi
+        if [[ "$kind" != name ]]; then
+            skill_src "$name" >/dev/null && continue
+            [[ "$kind" == lock && ! -f "$AGENTS_ROOT/$name/SKILL.md" ]] && continue
+        fi
         printf '%s\t%s\n' "$name" "$repo"
-    done < <(jq -r --arg f "${1:-}" '.skills[]? | select($f == "" or .name == $f) | "\(.name)\t\(.repo)\t\(.optional // false)"' "$EXTERNAL_SKILLS_FILE")
+    done < <(jq -r --arg f "${1:-}" --slurpfile cache "$(json_file "$REPO_SKILLS_FILE")" --slurpfile lock "$(json_file "$SKILL_LOCK_FILE")" "$JQ_SKILL_DEFS"'
+        ($cache[0] // {}) as $c
+        | ($lock[0].skills // {} | if type == "object" then . else {} end) as $l
+        | [.skills[]? | select((.name // "") != "")] as $named
+        | ($named[] | [.name, .repo, ((.optional // false) | tostring), "name"]),
+          (reduce (.skills[]? | whole) as $e ({seen: ($named | map(.name)), out: []};
+              $e.repo as $r
+              | ($e | except_of) as $x
+              | (if ($c[$r] | type) == "array" then {kind: "repo", has: $c[$r]}
+                 else {kind: "lock", has: [$l | to_entries[] | select(((.value.source? // "") | tostring | low) == ($r | low)) | .key]} end) as $h
+              | reduce ($h.has[] | select(plain)) as $n (.;
+                  if any($x[]; . == $n) or any(.seen[]; . == $n) then .
+                  else .seen += [$n] | .out += [[$n, $r, "false", $h.kind]] end))
+           | .out[])
+        | select($f == "" or .[0] == $f) | @tsv' "$EXTERNAL_SKILLS_FILE" 2>/dev/null || true)
 }
 
-# external_telemetry_off <name>: true when the entry sets "telemetry": false.
+# repo_entries prints the repository of each entry that stands for a whole repository.
+repo_entries() {
+    [[ -f "$EXTERNAL_SKILLS_FILE" ]] || return 0
+    jq -r "$JQ_SKILL_DEFS"'.skills[]? | whole | .repo' "$EXTERNAL_SKILLS_FILE" 2>/dev/null || true
+}
+
+# external_telemetry_off <name> [repo]: true when the entry sets "telemetry": false. The entry of
+# a skill is the one with its name, or without one the entry of its whole repository.
 external_telemetry_off() {
-    [[ "$(jq -r --arg n "$1" '.skills[]? | select(.name == $n) | if .telemetry == false then "off" else "on" end' "$EXTERNAL_SKILLS_FILE")" == off ]]
+    [[ "$(jq -r --arg n "$1" --arg r "${2:-}" "$JQ_SKILL_DEFS"'
+        ([.skills[]? | select(.name == $n)][0] // [.skills[]? | whole | select(.repo == $r)][0] // {})
+        | if .telemetry == false then "off" else "on" end' "$EXTERNAL_SKILLS_FILE" 2>/dev/null)" == off ]]
+}
+
+# ensure_npx: true when npx is there. On a new machine the Node.js of nvm was installed a moment
+# ago, by the hook of tool-node, and this process does not have it on PATH yet.
+ensure_npx() {
+    if ! command -v npx &>/dev/null; then
+        # shellcheck source=lib/common.sh
+        source "$RIGZ_LIB/common.sh"
+        ensure_brew_in_path
+    fi
+    command -v npx &>/dev/null
+}
+
+# list_repo <repo> prints the names of the skills that a repository has now, one per line, as the
+# skills CLI lists them: a skill that its author hides from the list (metadata.internal) is not in
+# it, and installs only through an entry with its name. The CLI has no other output than the one
+# for people, in which a name is a line of its own after four spaces. Returns 1 when the CLI fails.
+list_repo() {
+    local repo="$1" log rc=0 quiet=()
+    log="$(mktemp)"
+    external_telemetry_off "" "$repo" && quiet=(env DISABLE_TELEMETRY=1)
+    # stdin is /dev/null: the skills CLI must never wait for an answer during setup.
+    ${quiet[@]+"${quiet[@]}"} npx -y skills add "$repo" --list >"$log" 2>&1 </dev/null || rc=$?
+    if [[ "$rc" -eq 0 ]]; then
+        LC_ALL=C sed $'s/\x1b\\[[0-9;?]*[A-Za-z]//g' "$log" | LC_ALL=C tr -d '\r' \
+            | LC_ALL=C sed -n -E 's/^[^ A-Za-z0-9]+ {4}([A-Za-z0-9@][A-Za-z0-9@._+-]*)[[:space:]]*$/\1/p' \
+            | { grep -v -F '..' || true; }
+    fi
+    rm -f "$log"
+    return "$rc"
+}
+
+# refresh_repo_lists asks each whole repository of the list what it has, and records the answer
+# in REPO_SKILLS_FILE. A repository that does not answer keeps its last answer, with a line that
+# says so: the skills that are installed from it are still updated, and a new one waits.
+refresh_repo_lists() {
+    [[ "${RIGZ_SETUP_SKIP_INSTALLS:-0}" != "1" ]] || return 0
+    [[ -n "$(repo_entries)" ]] || return 0
+    ensure_npx || return 0
+    local repo names old json='{}'
+    old="$(json_file "$REPO_SKILLS_FILE")"
+    while IFS= read -r repo; do
+        [[ -n "$repo" ]] || continue
+        names="$(list_repo "$repo")" || names=""
+        if [[ -n "$names" ]]; then
+            json="$(jq -c --arg r "$repo" --arg n "$names" '.[$r] = ($n | split("\n") | map(select(. != "")))' <<<"$json")"
+        else
+            echo "  ⚠️   $repo: the skills CLI did not list the skills of the repository; a new skill of it is not installed this time"
+            json="$(jq -c --arg r "$repo" --slurpfile old "$old" 'if ($old[0][$r]? | type) == "array" then .[$r] = $old[0][$r] else . end' <<<"$json")"
+        fi
+    done < <(repo_entries)
+    mkdir -p "${REPO_SKILLS_FILE%/*}"
+    printf '%s\n' "$json" > "$REPO_SKILLS_FILE.new" && mv "$REPO_SKILLS_FILE.new" "$REPO_SKILLS_FILE"
+}
+
+# installed_of_repo <repo> prints the installed skills that came from a repository, as the skills
+# CLI recorded it in its lock file.
+installed_of_repo() {
+    local name
+    while IFS= read -r name; do
+        [[ -n "$name" && -f "$AGENTS_ROOT/$name/SKILL.md" ]] && printf '%s\n' "$name"
+    done < <(jq -r --arg r "$1" "$JQ_SKILL_DEFS"'
+        (.skills // {}) | to_entries[] | select(((.value.source? // "") | tostring | low) == ($r | low)) | .key | select(plain)' \
+        "$(json_file "$SKILL_LOCK_FILE")" 2>/dev/null || true)
+    return 0
+}
+
+# list_faults prints "<error|warning><TAB><text>" for each fault of the entries of the list that
+# the merge of an overlay does not see: it knows a key and the fields that must be there, not
+# what a whole repository means.
+list_faults() {
+    [[ -f "$EXTERNAL_SKILLS_FILE" ]] || return 0
+    local repo
+    jq -r --slurpfile cache "$(json_file "$REPO_SKILLS_FILE")" "$JQ_SKILL_DEFS"'
+        ($cache[0] // {}) as $c
+        | (.skills[]? | select((.name // "") != "" and has("except"))
+            | "error\t\(.name): \"except\" is for an entry without a name, which stands for a whole repository"),
+          (.skills[]? | whole
+            | (select(has("except") and ((.except | type) != "array" or any(.except[]; type != "string")))
+                | "error\t\(.repo): \"except\" must be a list of the names of skills"),
+              (select(.optional == true)
+                | "error\t\(.repo): \"optional\" is for an entry with a name; add one for the skill that is to wait"),
+              (. as $e | select(($c[$e.repo] | type) == "array") | ($e | except_of)[]
+                | select(. as $n | any($c[$e.repo][]; . == $n) | not)
+                | "warning\t\($e.repo): \"except\" names \(.), which the repository does not have")),
+          ([.skills[]? | whole | . as $e | (($c[$e.repo] | if type == "array" then . else [] end) - ($e | except_of))[] | {n: ., r: $e.repo}]
+            | group_by(.n)[] | select(length > 1)
+            | "warning\t\(.[0].n): \(map(.r) | join(" and ")) both have it, and the first of them in the list installs it")
+    ' "$EXTERNAL_SKILLS_FILE" 2>/dev/null || true
+    while IFS= read -r repo; do
+        [[ -n "$repo" ]] || continue
+        jq -e --arg r "$repo" '(.[$r] | type) == "array"' "$(json_file "$REPO_SKILLS_FILE")" >/dev/null 2>&1 && continue
+        [[ -n "$(installed_of_repo "$repo")" ]] && continue
+        printf 'warning\t%s: no skill of the repository is installed (run: rigz ai skills -i)\n' "$repo"
+    done < <(repo_entries)
+    return 0
 }
 
 is_external() {
@@ -223,20 +385,13 @@ install_external() {
         printf "  ⏭️   %-22s skipped (RIGZ_SETUP_SKIP_INSTALLS=1); from %s\n" "$name" "$repo"
         return 0
     fi
-    # On a new machine the Node.js of nvm was installed a moment ago, by the hook of tool-node,
-    # and this process does not have it on PATH yet.
-    if ! command -v npx &>/dev/null; then
-        # shellcheck source=lib/common.sh
-        source "$RIGZ_LIB/common.sh"
-        ensure_brew_in_path
-    fi
-    if ! command -v npx &>/dev/null; then
+    if ! ensure_npx; then
         printf "  ⚠️   %-22s not installed: npx is missing (install Node.js, then run: rigz ai skills -i -s %s)\n" "$name" "$name"
         return 1
     fi
     log="$(mktemp)"
     # "telemetry": false in the entry: the skills CLI then sends no install report and no audit request.
-    external_telemetry_off "$name" && quiet=(env DISABLE_TELEMETRY=1)
+    external_telemetry_off "$name" "$repo" && quiet=(env DISABLE_TELEMETRY=1)
     # stdin is /dev/null: the skills CLI must never wait for an answer during setup.
     # ${quiet[@]+...}: bash 3.2 treats an empty array as unset under set -u.
     if ${quiet[@]+"${quiet[@]}"} npx -y skills add "$repo" --skill "$name" -g -y -a universal >"$log" 2>&1 </dev/null \
@@ -252,14 +407,14 @@ install_external() {
     return 1
 }
 
-# uninstall_external <name> removes one external skill with the skills CLI, which installed it:
+# uninstall_external <name> [repo] removes one external skill with the skills CLI, which installed it:
 # `skills remove` also drops its entry from ~/.agents/.skill-lock.json, so the CLI no longer lists
 # or updates it. The copies are then deleted directly too, which is all that happens without npx
 # (or with RIGZ_SETUP_SKIP_INSTALLS=1).
 uninstall_external() {
     local name="$1" root quiet=()
     if [[ "${RIGZ_SETUP_SKIP_INSTALLS:-0}" != "1" ]] && command -v npx &>/dev/null; then
-        external_telemetry_off "$name" && quiet=(env DISABLE_TELEMETRY=1)
+        external_telemetry_off "$name" "${2:-}" && quiet=(env DISABLE_TELEMETRY=1)
         # stdin is /dev/null: the skills CLI must never wait for an answer.
         ${quiet[@]+"${quiet[@]}"} npx -y skills remove "$name" -g -y >/dev/null 2>&1 </dev/null \
             || printf "  ⚠️   %-22s the skills CLI could not remove it; deleting the copies only\n" "$name"
@@ -272,9 +427,8 @@ uninstall_external() {
 # installed_from <name>: the repository that the installed copy of a skill came from, in small
 # letters, as the skills CLI recorded it in its lock file; nothing when it recorded none.
 installed_from() {
-    local lock="${AGENTS_ROOT%/skills}/.skill-lock.json"
-    [[ -f "$lock" ]] || return 0
-    jq -r --arg n "$1" '.skills[$n].source // empty | ascii_downcase | sub("\\.git$"; "")' "$lock" 2>/dev/null || true
+    [[ -f "$SKILL_LOCK_FILE" ]] || return 0
+    jq -r --arg n "$1" '.skills[$n].source // empty | ascii_downcase | sub("\\.git$"; "")' "$SKILL_LOCK_FILE" 2>/dev/null || true
 }
 
 # left_skills [kept] lists the external skills that left the list and are still installed, one
@@ -283,20 +437,48 @@ installed_from() {
 # A skill counts only when its installed copy came from the repository that the list named. A
 # person can install another skill of the same name with npx skills add, and that one is theirs:
 # with "kept" the function lists those instead, and the copies whose origin nobody recorded.
+#
+# A skill of a whole repository has left when it is installed from the repository and no entry
+# stands for it any more: the entry of the repository left the list, the repository no longer
+# has the skill, or "except" of the entry names it.
 left_skills() {
-    local want="${1:-}" name repo from
-    while IFS=$'\t' read -r name repo; do
-        [[ -n "$name" && -f "$AGENTS_ROOT/$name/SKILL.md" ]] || continue
-        is_external "$name" && continue
-        skill_src "$name" >/dev/null && continue
-        from="$(installed_from "$name")"
-        repo="$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')"
-        if [[ -n "$from" && "$from" == "$repo" ]]; then
-            [[ "$want" == kept ]] || printf '%s\n' "$name"
-        elif [[ "$want" == kept ]]; then
-            printf '%s\n' "$name"
+    local want="${1:-}" name repo from skill
+    {
+        while IFS=$'\t' read -r name repo; do
+            [[ -n "$name" ]] || continue
+            if [[ "$name" == */* ]]; then
+                # The key of an entry for a whole repository is the repository.
+                [[ "$want" == kept ]] && continue
+                while IFS= read -r skill; do
+                    is_external "$skill" && continue
+                    skill_src "$skill" >/dev/null && continue
+                    printf '%s\n' "$skill"
+                done < <(installed_of_repo "$repo")
+                continue
+            fi
+            [[ -f "$AGENTS_ROOT/$name/SKILL.md" ]] || continue
+            is_external "$name" && continue
+            skill_src "$name" >/dev/null && continue
+            from="$(installed_from "$name")"
+            repo="$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')"
+            if [[ -n "$from" && "$from" == "$repo" ]]; then
+                [[ "$want" == kept ]] || printf '%s\n' "$name"
+            elif [[ "$want" == kept ]]; then
+                printf '%s\n' "$name"
+            fi
+        done < <(rigz_list_left "$EXTERNAL_SKILLS_FILE" repo)
+        if [[ "$want" != kept ]]; then
+            while IFS= read -r repo; do
+                [[ -n "$repo" ]] || continue
+                while IFS= read -r skill; do
+                    is_external "$skill" && continue
+                    skill_src "$skill" >/dev/null && continue
+                    printf '%s\n' "$skill"
+                done < <(installed_of_repo "$repo")
+            done < <(repo_entries)
         fi
-    done < <(rigz_list_left "$EXTERNAL_SKILLS_FILE" repo)
+        true
+    } | awk '!seen[$0]++'
 }
 
 # discover_skills <filter> <mode> lists bundled skill names. Repo-scoped skills are never listed.
@@ -417,6 +599,15 @@ if [[ "${#actions[@]}" -eq 0 ]]; then
     actions=("list")
 fi
 
+# An install asks each whole repository what it has now, before anything reads the list: a skill
+# that is new in a repository is then known. With -s only a name that nothing knows yet needs the
+# answer of a repository: it can be a skill that is new there.
+if [[ " ${actions[*]} " == *" install "* ]]; then
+    if [[ -z "$skill_filter" ]] || { ! skill_src "$skill_filter" >/dev/null && ! is_external "$skill_filter"; }; then
+        refresh_repo_lists
+    fi
+fi
+
 # An unknown -s name fails here: inside the actions it is read through a process substitution,
 # whose exit status is lost.
 if [[ -n "$skill_filter" && "${actions[*]}" != add && "${actions[*]}" != prune ]] && ! skill_src "$skill_filter" >/dev/null && ! is_external "$skill_filter"; then
@@ -466,6 +657,19 @@ case "$action" in
                 printf "  %-22s %-9s %-10s %s\n" "$name" "${tver:--}" "$state" "$repo"
             done < <(external_skills "$skill_filter" all)
         fi
+        if [[ -z "$skill_filter" && -n "$(repo_entries)" ]]; then
+            echo "==> Whole repositories: every skill of each, but those in \"except\":"
+            while IFS= read -r repo; do
+                [[ -n "$repo" ]] || continue
+                count="$(external_skills "" all | awk -F'\t' -v r="$repo" '$2 == r' | wc -l | tr -d ' ')"
+                except="$(jq -r --arg r "$repo" "$JQ_SKILL_DEFS"'[.skills[]? | whole | select(.repo == $r)][0] | except_of | join(" ")' "$EXTERNAL_SKILLS_FILE" 2>/dev/null || true)"
+                printf "  %-32s %s skill(s)%s\n" "$repo" "$count" "$([[ -n "$except" ]] && echo "   except: $except")"
+            done < <(repo_entries)
+            while IFS=$'\t' read -r level text; do
+                [[ -n "$text" ]] || continue
+                if [[ "$level" == error ]]; then echo "  ❌  $text"; else echo "  ⚠️   $text"; fi
+            done < <(list_faults)
+        fi
         ;;
 
     install)
@@ -509,6 +713,12 @@ case "$action" in
                 install_external "$name" "$repo" || ext_failed=$((ext_failed + 1))
             done < <(external_skills "$skill_filter")
             [[ "$ext_failed" -eq 0 ]] || echo "  ⚠️   $ext_failed external skill(s) not installed; the bundled skills are in place"
+        fi
+        if [[ -z "$skill_filter" && "${RIGZ_SETUP_SKIP_INSTALLS:-0}" == "1" ]]; then
+            while IFS= read -r repo; do
+                [[ -n "$repo" ]] || continue
+                printf "  ⏭️   %-22s not asked for new skills (RIGZ_SETUP_SKIP_INSTALLS=1)\n" "$repo"
+            done < <(repo_entries)
         fi
         remove_codex_duplicates
         sync_sbx_skill_store
@@ -574,6 +784,19 @@ case "$action" in
                 warnings=$((warnings + 1))
             fi
         done < <(external_skills "$skill_filter")
+
+        if [[ -z "$skill_filter" ]]; then
+            while IFS=$'\t' read -r level text; do
+                [[ -n "$text" ]] || continue
+                if [[ "$level" == error ]]; then
+                    echo "  ❌  $text"
+                    errors=$((errors + 1))
+                else
+                    echo "  ⚠️  $text"
+                    warnings=$((warnings + 1))
+                fi
+            done < <(list_faults)
+        fi
 
         link_state="$(claude_link_state)"
         case "$link_state" in
@@ -648,7 +871,7 @@ case "$action" in
         done < <(discover_skills "$skill_filter" uninstall)
         while IFS=$'\t' read -r name repo; do
             [[ -n "$name" ]] || continue
-            uninstall_external "$name"
+            uninstall_external "$name" "$repo"
             printf "  🗑️   Removed %s (external, from %s) from ~/.agents/skills\n" "$name" "$repo"
         done < <(external_skills "$skill_filter")
         ;;

@@ -21,7 +21,7 @@ An overlay changes a list with a file of the same name in `data/` of one of its 
 | VS Code extensions | `tool-vscode` | `vscode-extensions.<system>.json` | `key` | `rigz tool vscode -l` |
 | Chrome extensions | `tool-chrome` | `chrome-extensions.json` | `key` | `rigz tool chrome -l` |
 | MCP bundles | `ai-mcp` | `mcp.json` | The name of the bundle | `rigz ai mcp -l` |
-| External skills | `ai-skills` | `external-skills.json` | `name` | `rigz ai skills -l` |
+| External skills | `ai-skills` | `external-skills.json` | `name`, or without one `repo` | `rigz ai skills -l` |
 
 `<system>` is `macos` or `linux`.
 `rigz apps bundle -p` prints the path of the Brewfile that `brew` reads; read that file for the lines.
@@ -51,6 +51,12 @@ A data module needs no script:
   Do not invent a field, and after the change look for your entry in the output of the list command.
   A `category` is one that the list command already shows; a new word is a fault of some lists.
 - A key is one name of letters, digits and `@ . _ + -`.
+- An entry of the skills with a `name` is one skill.
+  One without a `name` stands for every skill of its `repo` (`owner/name`, which is then its key), so a new skill of the repository needs no change; `"except": ["one", "two"]` leaves skills of it out.
+  Choose the whole repository only for one of the person or of their team: what its author adds later installs unseen.
+  Name the skills of any other repository one by one.
+  An entry with the `repo` of an entry of `rigz` takes its place, so its `except` is not added to the one of `rigz`.
+  `except` in an entry with a `name` is a fault that only `rigz ai skills -c` reports; `rigz module check` does not.
 - For the apps the file is `{"apps": [...], "skip": [...]}`.
 - For the MCP bundles `entries` is an object, with the name of each bundle as its member.
 - A Brewfile of an overlay holds plain lines only, such as `brew "name"` or `cask "name"`.

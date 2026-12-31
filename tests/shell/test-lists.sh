@@ -35,7 +35,9 @@ vs="vscode-extensions.$system.json"
 first_vs="$(jq -r '.[0].key' "$ROOT/modules/tool-vscode/data/$vs")"
 second_vs="$(jq -r '.[1].key' "$ROOT/modules/tool-vscode/data/$vs")"
 first_chrome="$(jq -r '.[0].key' "$ROOT/modules/tool-chrome/data/chrome-extensions.json")"
-first_skill="$(jq -r '.skills[0].name' "$ROOT/modules/ai-skills/data/external-skills.json")"
+# The key of an entry of the skills is its name, or without one its repository: the entry then
+# stands for the whole repository. This one is a repository that no other entry names.
+first_skill="$(jq -r '([.skills[] | select(.name | not) | .repo] - [.skills[] | select(.name) | .repo])[0]' "$ROOT/modules/ai-skills/data/external-skills.json")"
 first_bundle="$(jq -r '.bundles | keys[0]' "$ROOT/modules/ai-mcp/data/mcp.json")"
 
 jq -n --arg skip "$first_vs" --arg over "$second_vs" '{skip: [$skip], entries: [
@@ -46,7 +48,7 @@ jq -n --arg over "$second_vs" '{skip: [$over], entries: [
     {key: "two-ext", id: "two.ext", category: "lang", description: "An extension of the second overlay"}]}' > "$two/$vs"
 jq -n --arg skip "$first_chrome" '{skip: [$skip], entries: [{key: "one-chrome", id: "abcdefghijklmnopabcdefghijklmnop",
     category: "dev", recommended: false, description: "An extension of the first overlay"}]}' > "$one/chrome-extensions.json"
-jq -n '{entries: [{name: "one-skill", repo: "example/skills"}]}' > "$one/external-skills.json"
+jq -n '{entries: [{name: "one-skill", repo: "example/skills"}, {repo: "example/whole", except: ["not-this"]}]}' > "$one/external-skills.json"
 jq -n --arg skip "$first_skill" '{skip: [$skip]}' > "$two/external-skills.json"
 jq -n --arg b "$first_bundle" --slurpfile m "$ROOT/modules/ai-mcp/data/mcp.json" \
     '{entries: {"one-bundle": ($m[0].bundles[$b] + {description: "A bundle of the first overlay"})}}' > "$one/mcp.json"
@@ -97,10 +99,10 @@ fi
 "$RIGZ" ai skills -h >/dev/null 2>&1 || true
 "$RIGZ" ai mcp -h >/dev/null 2>&1 || true
 chrome_keys="$(jq -r 'map(.key) | join(" ")' "$lists/tool-chrome/chrome-extensions.json" 2>/dev/null || true)"
-skill_names="$(jq -r '.skills | map(.name) | join(" ")' "$lists/ai-skills/external-skills.json" 2>/dev/null || true)"
+skill_names="$(jq -r '.skills | map(.name // .repo) | join(" ")' "$lists/ai-skills/external-skills.json" 2>/dev/null || true)"
 bundles="$(jq -r '.bundles | keys | join(" ")' "$lists/ai-mcp/mcp.json" 2>/dev/null || true)"
 if [[ " $chrome_keys " == *" one-chrome "* && " $chrome_keys " != *" $first_chrome "* \
-    && " $skill_names " == *" one-skill "* && " $skill_names " != *" $first_skill "* \
+    && " $skill_names " == *" one-skill "* && " $skill_names " == *" example/whole "* && "$first_skill" == */* && " $skill_names " != *" $first_skill "* \
     && " $bundles " == *" one-bundle "* && " $bundles " == *" $first_bundle "* \
     && "$(jq -r '.addMcp | type' "$lists/ai-mcp/mcp.json")" == object ]]; then
     ok "3. Chrome extensions, external skills and MCP bundles take the entries of the overlays, and the rest of each file stays"
@@ -109,7 +111,7 @@ else
 fi
 out="$("$RIGZ" ai skills -l 2>/dev/null)" || true
 mcp_out="$("$RIGZ" ai mcp 2>/dev/null)" || true
-if [[ "$out" == *"one-skill"* && "$out" != *"$first_skill"* && "$mcp_out" == *"one-bundle"* ]]; then
+if [[ "$out" == *"one-skill"* && "$out" == *"example/whole"*"except: not-this"* && "$out" != *"$first_skill"* && "$mcp_out" == *"one-bundle"* ]]; then
     ok "4. rigz ai skills -l and rigz ai mcp read the changed lists"
 else
     bad "4. skills and mcp read the lists" "skills: ${out:0:300} | mcp: ${mcp_out:0:300}"

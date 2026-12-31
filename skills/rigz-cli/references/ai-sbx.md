@@ -50,8 +50,9 @@ rigz ai rtk -s                          # version, telemetry, gain metrics
 rigz ai caveman -i -s                   # install Caveman rules for all agents and check status
 rigz ai skills -i -c                    # sync and validate bundled and external skills (~/.agents, the ~/.claude link, Codex duplicates, sbx store)
 rigz ai skills -i -s biometric-1password # install one external skill (modules/ai-skills/data/external-skills.json) with npx skills add
+rigz ai skills -l                         # also names the whole repositories of the list: every skill of each installs, new ones too
 rigz ai skills -c -s rigz-cli             # validate one skill
-rigz ai skills -p                         # remove the external skills that left the list, after a question (exit 3 without a terminal)
+rigz ai skills -p                         # remove the external skills that left the list or their repository, after a question (exit 3 without a terminal)
 rigz ai skills -p -y                      # the same without the question (ask the user first)
 rigz ai mcp -p                            # uninstall the MCP bundles that left the list, after a question (exit 3 without a terminal)
 rigz ai skills -a <repo>                # add a community skill via npx skills add
