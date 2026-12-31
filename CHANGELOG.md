@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `rigz ai <agent> -s devcontainer` and the shims `dc-claude`, `dc-codex`, `dc-copilot` and `dc-agy` start the agent inside the dev container of the project, with the dev container CLI.
+  The launcher passes no variable of the host, checks the sign-in before the session, and starts the sign-in that works without a browser on the host side.
+  A lock for each project stops two launches from creating two containers.
+  The tier is a toolchain and no boundary: the launcher says so at each start and names the `sbx-*` shim.
+- A second dev container Feature, `ghcr.io/igorlino/rigz/rigz-agents`, at version 0.1.0: it keeps the sign-in and the settings of each agent in a volume of the container, so a rebuild keeps them.
 - `rigz module check --strict` fails when a part of the check is left out because `zsh`, bash 5, `jq` or `shellcheck` is missing.
   Without the flag, the check names the part and goes on, as before; it now also names the lints when no bash 5 is found, which it left out without a line.
 - The README, the website and `docs/overlays.md` say what an overlay gets from `rigz` and `justz`, with the real output of a small overlay that has a command name of its own.
