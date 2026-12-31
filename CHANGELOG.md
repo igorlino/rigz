@@ -21,6 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- `rigz setup` takes the two compromised eMudhra roots out of the trust of the system on Linux and WSL2, as `rigz sec distrust` does, and keeps the original bundle beside it.
+  A new Ubuntu still trusts them, so `rigz doctor` reported a fault after a first run that no step of setup could end.
+  `rigz sec distrust -r` puts the bundle back; on macOS the distrust stays a command that a person runs.
 - `rigz doctor`, `rigz setup` and `rigz update` print the command that repairs a result on a row of its own, below `run:`, where they printed `fix: <command>` on one row.
   A person can select the row and copy the command alone; on a terminal its flags and placeholders have a color.
   A fix that is a sentence is printed after `do:`, and the fix of a hook of an overlay names the overlay.
