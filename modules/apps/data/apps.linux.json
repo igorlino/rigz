@@ -127,7 +127,7 @@
     "bundle": "mdhero",
     "category": "productivity",
     "recommended": false,
-    "description": "Cross-platform Markdown viewer and editor (WSL2 Linux .deb via WSLg; pinned to v0.2.13, needs libwebkit2gtk-4.1)",
+    "description": "Cross-platform Markdown viewer and editor (WSL2 Linux .deb via WSLg; pinned, needs libwebkit2gtk-4.1)",
     "download": {
       "version": "0.2.13",
       "arch": [
@@ -264,6 +264,10 @@
     },
     "download": {
       "version": "2026.25",
+      "hold": {
+        "version": "v2026.26",
+        "reason": "the first release after the repository moved to another owner on GitHub, and no commit in it is by the maintainer before; the rule of the same publisher (docs/security.md) is not met. Judge the next release."
+      },
       "arch": [
         "amd64"
       ],

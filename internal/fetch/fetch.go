@@ -47,6 +47,16 @@ type Download struct {
 	Arch []string `json:"arch,omitempty"`
 	// Files maps "<system>/<architecture>", or "any", to a file.
 	Files map[string]File `json:"files"`
+	// Hold names a newer version that a person judged and did not take. Nothing
+	// that installs reads it: scripts/module-pins.py lists the pin as held, not
+	// as behind, until a version newer than that one comes.
+	Hold *Hold `json:"hold,omitempty"`
+}
+
+// Hold is a version of a download that is not taken, and why.
+type Hold struct {
+	Version string `json:"version"`
+	Reason  string `json:"reason"`
 }
 
 // Set is the content of a downloads.json.
@@ -148,6 +158,9 @@ func (d Download) Problems(id string) []string {
 	}
 	if len(d.Files) == 0 {
 		bad("no file")
+	}
+	if d.Hold != nil && (strings.TrimSpace(d.Hold.Version) == "" || strings.TrimSpace(d.Hold.Reason) == "") {
+		bad("a hold needs the version that is not taken, and a reason")
 	}
 	keys := make([]string, 0, len(d.Files))
 	for key := range d.Files {

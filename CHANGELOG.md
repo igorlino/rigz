@@ -5,9 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Added
+
+- A pinned download can have a `hold`: a newer version that was judged and is not taken, with the reason.
+  `just pins-stale` lists such a pin as held and does not fail for it, until a version newer than that one comes.
+  The app `sourcegit` on Linux has one: 2026.26 is the first release after its repository moved to another owner.
+- `just pin-raise` prints what a program can check before it writes a pin of a source on GitHub: the age, the publisher against the one of the pinned release, the name that the repository has now, and each hash against the digest that GitHub keeps for the file.
+  A difference is refused; `--force` takes a new publisher, a moved repository or a hold all the same, and no flag takes a hash that differs.
+- The `pins` workflow runs `just pins-stale` each night and keeps one issue for the pins that are behind.
+  It adds no check to a pull request.
+- `bootstrap.sh` takes the places of Homebrew from `RIGZ_BREW_PLACES` when it names folders, as the scripts of `rigz` do.
+
 ### Changed
 
 - The app `mdhero` on Linux is MDHero 0.2.13; it was 0.2.10.
+- `just pins-stale` names a repository that has another name now and a release with another publisher, says why a source could not be read, and does not offer the release that GitHub marks as the latest to a pin at a later one.
+
+### Fixed
+
+- `just pin-raise <name> <version>` refuses a release that is younger than 3 days, as it did only without a version.
 
 ## 0.1.4 - 2026-12-31
 

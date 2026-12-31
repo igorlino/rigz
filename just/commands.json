@@ -110,7 +110,7 @@
           ]
         },
         "pin-raise": {
-          "desc": "Raise one pinned download of a module: new version, addresses, sha256 and sizes, in every file that holds the pin",
+          "desc": "Raise one pinned download of a module, after the checks a program can make: new version, addresses, sha256 and sizes, in every file that holds the pin",
           "detail": "It downloads each file of the pin into a temporary folder and writes the new version, addresses, hashes and sizes: into the file of the pin, and into every other file that holds the old address or hash, such as a bootstrap script. No downloaded file is run.\n\nThe hash proves that every machine gets the file that was downloaded here, not that the file is good: judge the release first (\"Upstream updates\" in docs/security.md). Afterwards read `git diff` and run `just ci`.",
           "args": [
             {
@@ -152,7 +152,7 @@
           ]
         },
         "pins-stale": {
-          "desc": "List the pinned downloads of the modules whose source has a newer one; run it before a release",
+          "desc": "List the pinned downloads of the modules whose source has a newer one, and the ones held with a reason; run it before a release",
           "detail": "It reads each `modules/*/data/downloads.json` and the `download` of each app, and asks GitHub for the newest release, or the newest commit of the file, with its age and its publisher. It changes nothing and downloads no file. A download from another host is listed as by hand.\n\nRenovate does not raise these pins: the version, the address and the hash change together. Judge a release before you raise its pin (\"Upstream updates\" in docs/security.md), then run `just pin-raise <name>`.",
           "exits": {
             "0": "Every pin that can be checked is the newest",

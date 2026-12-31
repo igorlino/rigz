@@ -1,0 +1,33 @@
+name: pins
+
+# The downloads that a module pins with a sha256 have no updater: a new version of one is
+# noticed here, each night, and is one issue. A person decides (docs/security.md, "Upstream
+# updates"). No check of a pull request comes from this workflow.
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: pins
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The one issue that lists the pins that are behind.
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: List the pins, and keep the issue in step
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/pins-issue.sh
