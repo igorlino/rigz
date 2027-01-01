@@ -18,7 +18,24 @@ permissions:
   contents: read
 
 jobs:
+  # Nothing is published from a commit on which a job of ci was red, skipped or still running.
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # read the runs of ci
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: One run of ci passed every job on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release-gate.sh "$GITHUB_SHA"
+
   publish:
+    needs: gate
     runs-on: ubuntu-latest
     permissions:
       contents: read

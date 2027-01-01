@@ -795,7 +795,9 @@ The rules behind it:
 
 - A job is left out only when the change cannot break it: `scripts/ci-changes.sh` reads the changed files, and a test holds its rules.
   Documents are the Markdown files and `docs/`.
-  A nightly run and a run by hand run every job; run one by hand before a tag.
+  A nightly run and a run by hand run every job.
+- A release needs one run of `ci` on its commit in which every job passed, and a job that was left out counts as missing: `scripts/release-gate.sh` asks GitHub before `release` and `feature` publish.
+  When the push of that commit left jobs out, run `ci` by hand on it before the tag (`gh workflow run ci.yml`).
 - A push to main is never ended by the next one, so every commit that changes code gets its jobs.
 - The shell tests run several at a time (`scripts/sh-tests.sh`); each has its own temporary folders.
 - A module that declares two systems must pass on both.
