@@ -288,6 +288,7 @@ Today these are hard-coded lines in three long scripts, with flags that differ p
   A hook marks a command inside a message or a detail: `declined (run: {{run: rigz update apps}})`.
   `rigz` takes the mark off, in the JSON too, and gives the command its color, except in the text of an overlay.
   Text without the mark gets no color: `rigz` does not guess what is a command.
+  `hook_say` prints a line of the log with the same marks and the same looks.
   A marked command has no `}}` in it, because the mark ends there.
   The output of a check is shown for a failure and with `-v`; for a step that waits for a person or a restart, `rigz doctor` names the command that shows it.
 - **Time limit.**

@@ -95,17 +95,13 @@ run_tee() {
     return "$rc"
 }
 
-# run_tee for a step that marks its commands (advice_command): the file keeps the marks.
+# run_tee for a step that marks its commands (advice_command): the file keeps the marks, and the
+# person sees each line when it comes, with the commands in their color.
 run_tee_marked() {
-    local file="$1" rc=0 on="" off=""
+    local file="$1" rc=0 line
     shift
-    if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != dumb ]]; then
-        on=$'\033[32m' off=$'\033[39m'
-    fi
-    # LC_ALL=C: the sed of macOS fails on a byte that is no UTF-8, and the step would count as failed.
-    # -u: each line shows when it comes, also in a file or a pipe.
     { RIGZ_MARK_COMMANDS=1 "$@" 2>&1 | tee "$file" \
-        | LC_ALL=C sed -u -E "s/\{\{run: (([^}]|\}[^}])*\}?)\}\}/$on\\1$off/g"; } && rc=0 || rc=$?
+        | while IFS= read -r line || [[ -n "$line" ]]; do hook_say "$line"; done; } && rc=0 || rc=$?
     return "$rc"
 }
 
@@ -144,7 +140,7 @@ run_compact() {
         printf '%s\n' "$out"
     fi
     if [[ "$rc" -eq 0 ]]; then
-        printf "  ✅  %s: %d ok%s (details: %s)\n" "$label" "$passed" "${issues:+, see the lines above}" "$details"
+        hook_say "  ✅  $label: $passed ok${issues:+, see the lines above} (details: {{run: $details}})"
     fi
     return "$rc"
 }

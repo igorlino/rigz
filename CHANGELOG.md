@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The lines that `rigz update` prints while it runs color their commands as the summary does, with flags in cyan.
 - In a command that `rigz` tells you to run, `&&` has no color and a setting before the command, such as `RIGZ_APPS_AUTOCLOSE=1`, is magenta.
   Both were green like the command, so two commands on one row looked like one.
 

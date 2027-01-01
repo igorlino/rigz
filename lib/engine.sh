@@ -20,6 +20,64 @@ hook_plain() {
     printf '%s' "$s"
 }
 
+# _rigz_color_on: succeeds when what this shell prints reaches a terminal that wants color.
+_rigz_color_on() { [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != dumb ]]; }
+
+# _rigz_color_command <command>: set _rigz_colored to the command in the looks that rigz gives it in
+# the summary (rigzStyle in cmd/rigz/main.go): green, a flag cyan, a setting before it magenta, a
+# <placeholder> yellow and underlined, and an operator plain.
+_rigz_color_command() {
+    local word look off name sep="" start=1 words
+    _rigz_colored=""
+    # Words inside quotes are no flags: such a command is green as a whole.
+    if [[ "$1" == *[\'\"]* ]]; then
+        _rigz_colored=$'\033[32m'"$1"$'\033[39m'
+        return 0
+    fi
+    IFS=' ' read -r -a words <<<"$1"
+    for word in ${words[@]+"${words[@]}"}; do
+        look=32 off=39 name="$word"
+        if [[ "$word" == '&&' || "$word" == '||' || "$word" == '|' || "$word" == ';' ]]; then
+            look="" start=1
+        elif [[ "$start" -eq 1 && "$word" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then
+            look=35
+        else
+            start=0
+            if [[ "$word" =~ ^--?[A-Za-z] ]]; then look=36 name="${word%%=*}"; fi
+            if [[ "$word" == '<'*'>' ]]; then look="4;33" off="24;39"; fi
+        fi
+        _rigz_colored+="$sep"
+        if [[ -z "$look" ]]; then
+            _rigz_colored+="$word"
+        else
+            _rigz_colored+=$'\033['"${look}m$name"$'\033['"${off}m"
+            [[ "$name" == "$word" ]] || _rigz_colored+=$'\033[32m'"${word#"$name"}"$'\033[39m'
+        fi
+        sep=" "
+    done
+}
+
+# hook_say <text>: print a line for the person who watches, with each marked command in its color on
+# a terminal and as plain text elsewhere.
+hook_say() {
+    local rest="$1" out="" cmd _rigz_colored
+    if ! _rigz_color_on; then
+        printf '%s\n' "$(hook_plain "$1")"
+        return 0
+    fi
+    while [[ "$rest" == *'{{run: '*'}}'* ]]; do
+        out+="${rest%%'{{run: '*}"
+        rest="${rest#*'{{run: '}"
+        cmd="${rest%%'}}'*}"
+        rest="${rest#*'}}'}"
+        # A command that ends with a brace: {{run: echo ${X}}}.
+        if [[ "$rest" == '}'* ]]; then cmd+='}' rest="${rest#'}'}"; fi
+        _rigz_color_command "$cmd"
+        out+="$_rigz_colored"
+    done
+    printf '%s\n' "$out$rest"
+}
+
 # hook_note <text>: add one line to the summary of the run.
 hook_note() { _rigz_hook_details+=("$1"); }
 

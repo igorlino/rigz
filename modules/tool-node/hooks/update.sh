@@ -39,7 +39,7 @@ if "$BASH" "$RIGZ_MODULE_DIR/node.sh" --lts; then
         fi
     fi
 else
-    echo "  ⚠️  nvm not configured yet (run: rigz setup tool-node)."
+    hook_say "  ⚠️  nvm not configured yet (run: {{run: rigz setup tool-node}})."
     note_failure "Node.js LTS (nvm)" "rigz setup tool-node"
 fi
 report_hook_result "Node.js LTS and the global npm packages are up to date"

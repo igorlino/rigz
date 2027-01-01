@@ -13,6 +13,6 @@ if ! command -v sbx &>/dev/null; then
     hook_exit ok "the sbx CLI is not installed"
 fi
 report_section "rigz update sbx"
-echo "  → Checking pinned Docker Sandbox tool versions (rigz sbx build -u -n)..."
+hook_say "  → Checking pinned Docker Sandbox tool versions ({{run: rigz sbx build -u -n}})..."
 try_step_notes "sbx kit pins" "$BASH" "$RIGZ_MODULE_DIR/build.sh" --update-pins --dry-run
 report_hook_result "the pins of the sandbox kit are current"

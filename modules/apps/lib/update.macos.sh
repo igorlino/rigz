@@ -64,7 +64,7 @@ mas_upgrade_with_preview() {
     printf "  Total: up to %s MB, about %s min download at %s Mbit/s (plus install time).\n" "$((total / 1048576))" "$mins" "$mbps"
     if ! elevation_ready; then
         # mas 7 upgrades through sudo, and nobody typed the password at the start of the run.
-        echo "  ⏭️   Skipping Mac App Store updates: mas needs sudo. Run in a terminal: rigz update apps"
+        hook_say "  ⏭️   Skipping Mac App Store updates: mas needs sudo. Run in a terminal: {{run: rigz update apps}}"
         note_skipped "Mac App Store (mas): sudo needs a password and nobody typed it (run in a terminal: {{run: rigz update apps}})"
         return 0
     fi
@@ -72,7 +72,7 @@ mas_upgrade_with_preview() {
         local answer=""
         read -r -p "  Update Mac App Store apps now? [Y/n] " answer || true
         if [[ "$answer" =~ ^[Nn] ]]; then
-            echo "  Skipping Mac App Store updates (run 'rigz update apps' later)."
+            hook_say "  Skipping Mac App Store updates (run later: {{run: rigz update apps}})."
             note_skipped "Mac App Store: declined (run: {{run: rigz update apps}})"
             return 0
         fi
@@ -188,7 +188,7 @@ upgrade_casks() {
         fi
     fi
     if [[ -n "$left" ]]; then
-        printf "  ⚠️  Left out while running: %s. Quit them, then run: rigz update apps (or let rigz quit them: RIGZ_APPS_AUTOCLOSE=1 rigz update apps)\n" "$left"
+        hook_say "  ⚠️  Left out while running: $left. Quit them, then run: {{run: rigz update apps}} (or let rigz quit them: {{run: RIGZ_APPS_AUTOCLOSE=1 rigz update apps}})"
         note_action "casks left out while running: $left (quit them, then run: {{run: rigz update apps}}; or let rigz quit them: {{run: RIGZ_APPS_AUTOCLOSE=1 rigz update apps}})"
     fi
     if [[ -n "$hosts" ]]; then

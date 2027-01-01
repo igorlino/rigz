@@ -33,7 +33,7 @@ elif command -v claude &>/dev/null; then
     try_step "claude update" claude update
     platform_is_linux && { ensure_claude_native_binary || true; }
 else
-    echo "  ℹ️  Claude Code CLI not installed, skipping (run: rigz setup ai-launchers)."
+    hook_say "  ℹ️  Claude Code CLI not installed, skipping (run: {{run: rigz setup ai-launchers}})."
 fi
 
 # Antigravity CLI ships as the Homebrew cask 'antigravity-cli' (there is no npm package).
@@ -43,7 +43,7 @@ elif command -v agy &>/dev/null; then
     echo "  → Updating Google Antigravity CLI (agy update)..."
     try_step "agy update" agy update
 else
-    echo "  ℹ️  Antigravity CLI not installed, skipping (run: rigz setup ai-launchers)."
+    hook_say "  ℹ️  Antigravity CLI not installed, skipping (run: {{run: rigz setup ai-launchers}})."
 fi
 
 if command -v brew &>/dev/null && brew list --cask copilot-cli &>/dev/null; then
@@ -52,7 +52,7 @@ elif command -v copilot &>/dev/null; then
     echo "  → Updating GitHub Copilot CLI (copilot update)..."
     try_step "copilot update" copilot update
 else
-    echo "  ℹ️  GitHub Copilot CLI not installed, skipping (run: rigz setup ai-launchers)."
+    hook_say "  ℹ️  GitHub Copilot CLI not installed, skipping (run: {{run: rigz setup ai-launchers}})."
 fi
 
 if command -v brew &>/dev/null && brew list --cask codex &>/dev/null; then
@@ -65,7 +65,7 @@ elif command -v npm &>/dev/null && command -v codex &>/dev/null; then
         try_step "npm install -g @openai/codex" npm install -g @openai/codex@latest
     fi
 else
-    echo "  ℹ️  OpenAI Codex CLI not installed, skipping (run: rigz setup ai-launchers)."
+    hook_say "  ℹ️  OpenAI Codex CLI not installed, skipping (run: {{run: rigz setup ai-launchers}})."
 fi
 if command -v npm &>/dev/null && command -v gemini &>/dev/null; then
     echo "  → Removing retired Google Gemini CLI (@google/gemini-cli)..."

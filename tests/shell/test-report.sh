@@ -171,5 +171,24 @@ else
     bad "10. odd output" "$out / $details"
 fi
 
+# 11. On a terminal a live line has the looks of the summary: the same codes as rigzStyle gives.
+out="$(with_libs '
+    _rigz_color_on() { return 0; }
+    bump() { RIGZ_MARK_COMMANDS=1; echo "B (bump: {{run: RIGZ_A=1 rigz x -u --to=<n> <name> && rigz y}})"; }
+    try_step_notes "pins" bump
+    hook_say "no command; {{run: echo \${X}}}, {{run: op read \"a -b\"}}"' | sed $'s/\033\\[/^/g')"
+want='B (bump: ^35mRIGZ_A=1^39m ^32mrigz^39m ^32mx^39m ^36m-u^39m ^36m--to^39m^32m=<n>^39m ^4;33m<name>^24;39m && ^32mrigz^39m ^32my^39m)
+no command; ^32mecho^39m ^32m${X}^39m, ^32mop read "a -b"^39m
+rc=0'
+if [[ "$out" == "$want" ]]; then
+    ok "11. a live line colors a command as the summary does, and nothing else"
+else
+    bad "11. live colors" "$out"
+fi
+
+# 12. An update names a command of rigz through hook_say, or the line has no color.
+plain_lines="$(cd "$ROOT" && grep -nE '(echo|printf) .*rigz (update|setup|sec|ai|sbx|apps|tool) ?' modules/*/hooks/update.sh modules/apps/lib/update.*.sh lib/winget.sh || true)"
+if [[ -z "$plain_lines" ]]; then ok "12. every line of an update that names a command of rigz goes through hook_say"; else bad "12. lines without hook_say" "$plain_lines"; fi
+
 printf "report unit tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

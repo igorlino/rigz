@@ -137,7 +137,7 @@ plan_winget_upgrades() {
         return 0
     fi
     if [[ -n "$skipped" ]]; then
-        printf "  ⚠️  Left out while running: %s. Close them, then run: rigz update apps (or let rigz close them: RIGZ_APPS_AUTOCLOSE=1 rigz update apps)\n" "$skipped"
+        hook_say "  ⚠️  Left out while running: $skipped. Close them, then run: {{run: rigz update apps}} (or let rigz close them: {{run: RIGZ_APPS_AUTOCLOSE=1 rigz update apps}})"
         note_action "winget left out running apps: $skipped (close them, then run: {{run: rigz update apps}}; or let rigz close them: {{run: RIGZ_APPS_AUTOCLOSE=1 rigz update apps}})"
     fi
     if [[ -n "$hosts" ]]; then
@@ -427,7 +427,7 @@ winget_upgrade_with_preview() {
             local answer=""
             read -r -p "  Update Windows host apps via winget.exe now? [Y/n] " answer || true
             if [[ "$answer" =~ ^[Nn] ]]; then
-                echo "  Skipping Windows host updates (run 'rigz update apps' later)."
+                hook_say "  Skipping Windows host updates (run later: {{run: rigz update apps}})."
                 return 0
             fi
         fi

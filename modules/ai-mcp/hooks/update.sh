@@ -13,7 +13,7 @@ if ! command -v npm &>/dev/null; then
     hook_exit ok "npm is not installed, so no MCP bundle is"
 fi
 report_section "rigz update ai-mcp"
-echo "  → Checking optional MCP bundles (rigz ai mcp -U -n, then -s)..."
+hook_say "  → Checking optional MCP bundles ({{run: rigz ai mcp -U -n}}, then -s)..."
 try_step_notes "mcp bundle pins" "$BASH" "$RIGZ_MODULE_DIR/mcp.sh" --update-pins --dry-run
 try_step "mcp bundle sync" "$BASH" "$RIGZ_MODULE_DIR/mcp.sh" --sync
 report_hook_result "the MCP bundles are at their pins"

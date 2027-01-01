@@ -58,7 +58,7 @@ if ! command -v apt-get &>/dev/null; then
 elif elevation_ready; then
     update_apt
 else
-    echo "  ℹ️  apt needs a sudo password and nobody typed it: skipping apt (run in a terminal: rigz update tool-wsl)."
+    hook_say "  ℹ️  apt needs a sudo password and nobody typed it: skipping apt (run in a terminal: {{run: rigz update tool-wsl}})."
     note_skipped "apt: sudo needs a password and nobody typed it (run in a terminal: {{run: rigz update tool-wsl}})"
 fi
 "$BASH" "$RIGZ_MODULE_DIR/wsl.sh" --check || true
