@@ -136,10 +136,12 @@ func (e env) style(w io.Writer) termtext.Style {
 
 // rigzStyle colors the words of a command too, where the palette of termtext
 // colors only its flags: a command without a flag, such as "rigz update apps",
-// would look like the text around it.
+// would look like the text around it. An operator such as && stays plain, so
+// that it separates two commands.
 func rigzStyle(color bool) termtext.Style {
 	palette := termtext.DefaultPalette()
 	palette.Command = termtext.Green
+	palette.Assignment = termtext.Magenta
 	return termtext.NewStyle(color).WithPalette(palette)
 }
 

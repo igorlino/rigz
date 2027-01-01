@@ -3,6 +3,13 @@
 Notable changes to `rigz`.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Changed
+
+- In a command that `rigz` tells you to run, `&&` has no color and a setting before the command, such as `RIGZ_APPS_AUTOCLOSE=1`, is magenta.
+  Both were green like the command, so two commands on one row looked like one.
+
 ## 0.3.0 - 2027-01-01
 
 ### Added

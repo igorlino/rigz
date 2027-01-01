@@ -538,8 +538,8 @@ func TestResultPrinter(t *testing.T) {
 	var b strings.Builder
 	resultPrinter{w: &b, style: rigzStyle(true)}.result(person, false, "rigz doctor -v mid")
 	want := "  ⚠️   mid              needs-person: no key\n" +
-		"        \x1b[1mrun:\x1b[22m\n          \x1b[32mrigz tool git \x1b[39m\x1b[36m-k\x1b[39m\x1b[32m \x1b[39m\x1b[4;33m<name>\x1b[24;39m\n" +
-		"        \x1b[2mdetails:\x1b[22m \x1b[32mrigz doctor \x1b[39m\x1b[36m-v\x1b[39m\x1b[32m mid\x1b[39m\n"
+		"        \x1b[1mrun:\x1b[22m\n          \x1b[32mrigz tool git\x1b[39m \x1b[36m-k\x1b[39m \x1b[4;33m<name>\x1b[24;39m\n" +
+		"        \x1b[2mdetails:\x1b[22m \x1b[32mrigz doctor\x1b[39m \x1b[36m-v\x1b[39m \x1b[32mmid\x1b[39m\n"
 	if b.String() != want {
 		t.Errorf("with color:\n got %q\nwant %q", b.String(), want)
 	}
@@ -567,6 +567,18 @@ func TestResultPrinter(t *testing.T) {
 	}
 }
 
+// Two commands on one row are two, and a setting before a command is not its name.
+func TestRigzStyle(t *testing.T) {
+	for in, want := range map[string]string{
+		"brew update && brew upgrade x": "\x1b[32mbrew update\x1b[39m && \x1b[32mbrew upgrade x\x1b[39m",
+		"RIGZ_A=1 rigz update apps":     "\x1b[35mRIGZ_A=1\x1b[39m \x1b[32mrigz update apps\x1b[39m",
+	} {
+		if got := rigzStyle(true).Command(in); got != want {
+			t.Errorf("%s:\n got %q\nwant %q", in, got, want)
+		}
+	}
+}
+
 // A command that a hook marks has the colors of a command, and nothing else
 // has: no guess from the words. The text of an overlay stays plain, and no
 // output shows the mark.
@@ -591,7 +603,7 @@ func TestMarkedCommands(t *testing.T) {
 		Marked: engine.Marked{Message: "off: {{run: op signin}}", Details: []string{"a {{run: rigz x -u}}", "b"}},
 	}
 	for overlay, want := range map[string]string{
-		"":     "failed: off: \x1b[32mop signin\x1b[39m\n        - a \x1b[32mrigz x \x1b[39m\x1b[36m-u\x1b[39m\n        - b\n",
+		"":     "failed: off: \x1b[32mop signin\x1b[39m\n        - a \x1b[32mrigz x\x1b[39m \x1b[36m-u\x1b[39m\n        - b\n",
 		"acme": "failed: off: op signin\n        - a rigz x -u\n        - b\n",
 	} {
 		var b strings.Builder
