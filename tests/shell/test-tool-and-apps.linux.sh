@@ -598,9 +598,12 @@ fi
 exit 0
 EOF
     chmod +x "$stub_bin/gsudo.exe"
+    # The colors of the commands are taken out: the cases read the words, whatever TERM is
+    # (test-report.sh holds the colors).
     run_tty_update() {
         printf 'y\n' | HOME="$tmp_home" PATH="$stub_bin:$PATH" WINGET_BIN="$stub_bin/winget.exe" GSUDO_BIN="$stub_bin/gsudo.exe" \
-            USER_APPLICATIONS_DIR="$tmp_home/no-apps" "$@" script -qec "bash '$HOOK' update apps" /dev/null 2>&1 | tr -d '\r' || true
+            USER_APPLICATIONS_DIR="$tmp_home/no-apps" "$@" script -qec "bash '$HOOK' update apps" /dev/null 2>&1 | tr -d '\r' \
+            | LC_ALL=C sed $'s/\033\\[[0-9;]*m//g' || true
     }
     deny_out="$(run_tty_update env GSUDO_DENY=1)"
     allow_out="$(run_tty_update env)"
