@@ -113,7 +113,7 @@
         },
         "update": {
           "desc": "Update the machine: run the update hook of every module",
-          "detail": "Packages and apps (apps), Node.js (tool-node), the agent CLIs (ai-launchers), skills, MCP bundles, VS Code extensions, Oh My Zsh, and the software of the system (tool-macos, tool-wsl). RIGZ_APPS_AUTOCLOSE=1 quits running apps that have an upgrade pending and reopens them after it; RIGZ_APPS_REOPEN=0 leaves them closed.",
+          "detail": "Packages and apps (apps), Node.js (tool-node), the agent CLIs (ai-launchers), skills, MCP bundles, VS Code extensions, Oh My Zsh, and the software of the system (tool-macos, tool-wsl). RIGZ_APPS_AUTOCLOSE=1 quits running apps that have an upgrade pending and reopens them after it; RIGZ_APPS_REOPEN=0 leaves them closed. A hint at the end names a newer rigz; RIGZ_UPDATE_CHECK=0 turns it off.",
           "args": [
             {
               "name": "[module or group ...]",

@@ -104,7 +104,9 @@ type document struct {
 	Results []engine.Result `json:"results"`
 	// Disabled lists the modules that did not take part, with the reason.
 	Disabled []disabledModule `json:"disabled,omitempty"`
-	Exit     int              `json:"exit"`
+	// Rigz is the version of rigz itself, and a newer one; absent when nobody looked.
+	Rigz *newerRigz `json:"rigz,omitempty"`
+	Exit int        `json:"exit"`
 }
 
 type disabledModule struct {
@@ -127,6 +129,8 @@ type hookRun struct {
 	// print writes a result to out.
 	print resultPrinter
 	start time.Time
+	// newer is set when the run looked for a newer rigz.
+	newer *newerRigz
 }
 
 // newRun prepares a run. On an error it prints the reason and returns the exit code.
@@ -223,7 +227,7 @@ func (r *hookRun) live(m module.Module, hook string) engine.Result {
 func (r *hookRun) finish(title string) int {
 	code := engine.Exit(r.results)
 	if r.f.json {
-		doc := document{Schema: engine.Schema, Command: r.command, Results: r.results, Exit: code}
+		doc := document{Schema: engine.Schema, Command: r.command, Results: r.results, Rigz: r.newer, Exit: code}
 		if doc.Results == nil {
 			doc.Results = []engine.Result{}
 		}
@@ -239,6 +243,7 @@ func (r *hookRun) finish(title string) int {
 		return code
 	}
 	summary(r.print, title, r.results, r.e.now().Sub(r.start))
+	r.print.newer(r.newer, code == exit.Failed, "rigz "+r.command)
 	return code
 }
 
@@ -393,6 +398,7 @@ func runUpdate(args []string, e env) int {
 	if r == nil {
 		return code
 	}
+	install := findInstall(e)
 	stop, code := r.sudo(picked, module.Update)
 	if code != exit.OK {
 		return code
@@ -405,6 +411,14 @@ func runUpdate(args []string, e env) int {
 	}
 	if !f.dryRun {
 		namesAfterUpdate(e, r.s)
+	}
+	if !f.quiet || f.json {
+		// A dry run changes nothing, also not what Homebrew knows.
+		refresh := !f.dryRun && !homebrewIsFresh(r.results)
+		if refresh && install.kind == installHomebrew {
+			fmt.Fprintln(r.out, "==> Looking for a newer rigz...")
+		}
+		r.newer = install.newer(e, refresh, true)
 	}
 	return r.finish("Update")
 }
@@ -484,6 +498,10 @@ func runDoctor(args []string, e env) int {
 			fmt.Fprint(r.out, indent(res.Log))
 		}
 	}
+	if !f.quiet || f.json {
+		// doctor reads what is on the machine: it asks no network for a version.
+		r.newer = findInstall(e).newer(e, false, false)
+	}
 	if f.json {
 		return r.finish("Doctor")
 	}
@@ -519,6 +537,9 @@ func runDoctor(args []string, e env) int {
 	}
 	if code != exit.OK && !f.fix {
 		fmt.Fprintf(r.out, "Repair what rigz can repair: %s\n", r.print.style.Command("rigz doctor --fix"))
+	}
+	if r.newer != nil && r.newer.Error == "" {
+		r.print.newer(r.newer, code == exit.Failed, "rigz doctor")
 	}
 	return code
 }

@@ -80,6 +80,7 @@ rigz update -n           # what update would do
 ```
 
 - Start a diagnosis with `rigz doctor -j`. Run the fix that a result names; do not invent one.
+- When `rigz.outdated` is true in that JSON, a failure may be fixed in the newer `rigz` already. Tell the user and offer `rigz.fix` before you look for the cause; it changes the machine, so ask first.
 - `rigz doctor --fix`, `rigz setup` and `rigz update` change the machine: installs, the startup file, the shims. Run them only when the user asked for that change, and name what will happen first (`-n`).
 - A word after the command limits the run to a module or a group. Prefer the smallest scope that answers the question.
 - Never run `rigz` with `sudo`. It asks for the password itself, for the one command that needs it.

@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Added
+
+- `rigz update` and `rigz doctor` end with a hint when a newer `rigz` exists: the two versions and how to update, for an install with Homebrew.
+  For the binary of a release and in a dev container, `rigz update` gives the hint.
+  It changes no exit code, `-j` has it in the field `rigz`, and `RIGZ_UPDATE_CHECK=0` turns it off.
+
 ### Changed
 
 - A hook that stops before it reports a result names where: `failed: stopped at hooks/update.sh:34 (exit 1): brew_before="$(brew_versions)"`, where the summary said `failed: exited 1`.

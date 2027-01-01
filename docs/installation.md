@@ -128,6 +128,12 @@ A dev container gets a new `rigz` when it is built again: the Feature installs t
 
 With Homebrew, `rigz update` upgrades `rigz` too, because its module `apps` upgrades every formula; the run that does it ends under the old version.
 The binary of a release is not upgraded by `rigz update`.
+
+`rigz update` and `rigz doctor` end with a hint when a newer `rigz` exists, with the command or the page to get it.
+The hint changes no exit code.
+`rigz doctor` reads what Homebrew fetched last, so it can be behind, and it gives no hint for the binary of a release.
+`RIGZ_UPDATE_CHECK=0` turns the hint off; with `-q` and in CI there is none.
+
 Remove what the modules installed before you remove `rigz`: without the binary, nothing knows what they changed.
 
 ## From a checkout

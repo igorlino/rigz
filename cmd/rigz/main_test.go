@@ -93,6 +93,9 @@ var (
 // testClient is the HTTP client of "rigz pkg"; a test sets it and resets it.
 var testClient fetch.Client
 
+// testSelf is the path of the binary; a test sets it and resets it.
+var testSelf = "/fake/rigz"
+
 // attachedAnswer and captureAnswer stand in for a program that rigz starts and
 // waits for; a test sets them and resets them.
 var (
@@ -117,7 +120,7 @@ func invoke(vars map[string]string, bashErr error, args ...string) call {
 			return "/home/u"
 		},
 		stdin:      strings.NewReader(answers),
-		self:       "/fake/rigz",
+		self:       testSelf,
 		isTerminal: func() bool { return terminal },
 		euid:       func() int { return euid },
 		runAttached: func(argv, environ []string) (int, error) {

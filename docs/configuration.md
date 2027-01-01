@@ -63,6 +63,7 @@ Every variable that `rigz` reads starts with `RIGZ_`.
 | `RIGZ_SHELL_SKIP` | Module ids whose shell code `rigz shell init` leaves out, for a shell that must start when a module is broken |
 | `RIGZ_APPS_AUTOCLOSE=1` | `rigz update` quits a running app that has an upgrade pending, and opens it again after it |
 | `RIGZ_APPS_REOPEN=0` | With `RIGZ_APPS_AUTOCLOSE=1`: leave the apps closed |
+| `RIGZ_UPDATE_CHECK=0` | `rigz update` and `rigz doctor` do not look for a newer `rigz` |
 | `NO_COLOR` | No colour in the output |
 
 A variable of one command is in the help of that command.
