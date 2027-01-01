@@ -171,6 +171,7 @@ When in doubt, choose the microVM.
 
 - Workflows have read permissions by default and do not use `pull_request_target`.
 - A workflow that publishes takes its permissions in its job: `release` writes the release and its attestations, `feature` writes the package of the dev container Feature.
+- The release is built without a cache, so a file that an earlier run left cannot get into it.
 - The CLI that publishes the Feature is one version, used only when its `sha256` is the pinned one.
 - No workflow of a pull request uses a secret.
 - The `secrets` job runs gitleaks on every commit of the history: on each pull request, each push to `main`, and each night.
