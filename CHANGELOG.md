@@ -3,6 +3,13 @@
 Notable changes to `rigz`.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+
+- `rigz update` no longer ends the modules `apps` and `ai-launchers` with `exited 1` before their first step when Homebrew cannot list one package, such as a cask whose folder has no version left.
+  Nothing was upgraded then, `rigz` itself included, and the output did not say why.
+
 ## 0.2.0 - 2026-12-31
 
 ### Added

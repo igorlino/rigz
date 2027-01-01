@@ -126,7 +126,8 @@ A dev container gets a new `rigz` when it is built again: the Feature installs t
 | Update what the modules installed | `rigz update` |
 | Remove what the modules installed and configured | `rigz setup --uninstall` |
 
-`rigz update` does not upgrade `rigz` itself.
+With Homebrew, `rigz update` upgrades `rigz` too, because its module `apps` upgrades every formula; the run that does it ends under the old version.
+The binary of a release is not upgraded by `rigz update`.
 Remove what the modules installed before you remove `rigz`: without the binary, nothing knows what they changed.
 
 ## From a checkout

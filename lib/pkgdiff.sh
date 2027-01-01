@@ -6,9 +6,11 @@
 # Portable: it runs on macOS too (stock macOS bash 3.2, BSD awk and sort).
 
 # Prints "<name> <version>" for every Homebrew formula and cask, the newest version when several are kept.
+# brew lists the rest and exits 1 when one package is broken (e.g. a cask folder without a version).
+# The list is only for the summary, so that must not end a hook that runs with set -e and pipefail.
 brew_versions() {
     command -v brew &>/dev/null || return 0
-    { brew list --formula --versions; brew list --cask --versions; } 2>/dev/null | awk '{ print $1, $NF }' | sort -u
+    { brew list --formula --versions || true; brew list --cask --versions || true; } 2>/dev/null | awk '{ print $1, $NF }' | sort -u
 }
 
 # Records each Homebrew package whose version differs between snapshots $1 and $2.
@@ -49,9 +51,9 @@ note_npm_changes() {
 # `brew upgrade --cask` often upgraded it already, and "Updating..." alone says nothing.
 upgrade_agent_cask() {
     local label="$1" cask="$2" before after
-    before="$(brew list --cask --versions "$cask" 2>/dev/null | awk '{ print $NF }')"
+    before="$({ brew list --cask --versions "$cask" 2>/dev/null || true; } | awk '{ print $NF }')"
     try_step "brew upgrade --cask $cask" run_quiet brew upgrade --cask --no-ask --quiet "$cask"
-    after="$(brew list --cask --versions "$cask" 2>/dev/null | awk '{ print $NF }')"
+    after="$({ brew list --cask --versions "$cask" 2>/dev/null || true; } | awk '{ print $NF }')"
     if [[ -n "$before" && "$before" != "$after" ]]; then
         printf "  ⬆️   %-26s %s -> %s\n" "$label" "$before" "$after"
     else

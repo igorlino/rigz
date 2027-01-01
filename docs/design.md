@@ -848,7 +848,7 @@ What differs from the design:
 | An old `TZ_*` variable | Read on every run, with a warning | A startup file that still exports one must not change what a command does without a word |
 | Judgment about one command | In the references of the skill for most commands, not in `detail` | The drift test guards the references |
 | Scenarios of the skill | Graded on the commands of a run; nothing in CI runs an agent | CI has no model key |
-| `rigz update` and the binary | It does not upgrade `rigz` | Homebrew does |
+| `rigz update` and the binary | It does not upgrade `rigz` first and does not start itself again | The module `apps` upgrades every formula of Homebrew, `rigz` included, and the new version runs from the next command |
 
 Not built:
 

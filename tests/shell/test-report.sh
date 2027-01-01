@@ -112,5 +112,26 @@ else
     bad "6. pkgdiff" "$out"
 fi
 
+# 7. A package that brew cannot list makes it exit 1: the snapshot keeps the others, and the caller goes on.
+cat >"$stub_bin/brew" <<'STUB'
+#!/bin/sh
+case "$*" in
+    "list --formula --versions") echo "jq 1.7 1.8" ;;
+    "list --cask --versions") echo "good-app 2.0"; echo "Error: Cask 'broken' is not installed." >&2; exit 1 ;;
+    "list --cask --versions broken") exit 1 ;;
+esac
+STUB
+chmod +x "$stub_bin/brew"
+out="$(PATH="$stub_bin:$PATH" with_libs '
+    snapshot="$(brew_versions)"
+    printf "%s\n" "$snapshot"
+    upgrade_agent_cask "Broken" broken
+    echo "went on"')"
+if [[ "$out" == "good-app 2.0"$'\n'"jq 1.8"$'\n'*"went on"$'\n'"rc=0" ]]; then
+    ok "7. a package that brew cannot list does not end the run, and the others are in the snapshot"
+else
+    bad "7. broken package" "$out"
+fi
+
 printf "report unit tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]
