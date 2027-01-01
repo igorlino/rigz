@@ -11,6 +11,8 @@ source "$RIGZ_LIB/platform.sh"
 ROOT="$RIGZ_ROOT"
 # shellcheck source=lib/lists.sh
 source "$RIGZ_LIB/lists.sh"
+# shellcheck source=lib/common.sh
+source "$RIGZ_LIB/common.sh"
 # MANIFEST_OWN is the file of this module: an upgrade of the pins (-U) reads and writes it, and
 # never the copy with the bundles of an overlay.
 MANIFEST_OWN="${RIGZ_MCP_MANIFEST:-$ROOT/modules/ai-mcp/data/mcp.json}"
@@ -778,7 +780,7 @@ bump_entry() {
         # rigz update copies this line into its summary.
         local name="$label"
         [[ "$pkg" == "$label" ]] || name="$label ($pkg)"
-        printf "  ⬆️   %-12s %s -> %s available (review and bump: rigz ai mcp -U)\n" "$name" "$cur" "$latest"
+        printf "  ⬆️   %-12s %s -> %s available (review and bump: %s)\n" "$name" "$cur" "$latest" "$(advice_command "rigz ai mcp -U")"
         return 0
     fi
     printf "==> %s: %s %s -> %s\n" "$label" "$pkg" "$cur" "$latest"
@@ -887,7 +889,7 @@ bump_image() {
         return 1
     fi
     if [[ "$dry_run" -eq 1 ]]; then
-        printf "  ⬆️   %-12s container image for %s is available (%s); bump with: rigz ai mcp -U\n" "$b" "$ver" "${new:0:19}..."
+        printf "  ⬆️   %-12s container image for %s is available (%s); bump with: %s\n" "$b" "$ver" "${new:0:19}..." "$(advice_command "rigz ai mcp -U")"
         return 0
     fi
     tmp="$(mktemp)"

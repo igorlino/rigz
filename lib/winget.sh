@@ -138,11 +138,11 @@ plan_winget_upgrades() {
     fi
     if [[ -n "$skipped" ]]; then
         printf "  ⚠️  Left out while running: %s. Close them, then run: rigz update apps (or let rigz close them: RIGZ_APPS_AUTOCLOSE=1 rigz update apps)\n" "$skipped"
-        note_action "winget left out running apps: $skipped (close them, then run: rigz update apps; or let rigz close them: RIGZ_APPS_AUTOCLOSE=1 rigz update apps)"
+        note_action "winget left out running apps: $skipped (close them, then run: {{run: rigz update apps}}; or let rigz close them: {{run: RIGZ_APPS_AUTOCLOSE=1 rigz update apps}})"
     fi
     if [[ -n "$hosts" ]]; then
         printf "  ⚠️  Left out, since this shell may run inside it: %s\n" "$hosts"
-        note_action "winget left out $hosts: this shell may run inside it (close it, then press Win+R and run: conhost.exe cmd /k winget upgrade --id <package id>)"
+        note_action "winget left out $hosts: this shell may run inside it (close it, then press Win+R and run: {{run: conhost.exe cmd /k winget upgrade --id <package id>}})"
     fi
     while IFS= read -r id; do
         [[ -n "$id" ]] || continue
@@ -235,7 +235,7 @@ close_winget_apps() {
             continue
         fi
         printf "  ⚠️  Could not close %s; it is left out.\n" "$key"
-        note_action "winget left out $key: $image could not be closed (close it, then run: rigz update apps)"
+        note_action "winget left out $key: $image could not be closed (close it, then run: {{run: rigz update apps}})"
         [[ ${#WINGET_UPGRADE_IDS[@]} -eq 0 ]] && continue
         kept=()
         for id in "${WINGET_UPGRADE_IDS[@]}"; do
@@ -363,11 +363,11 @@ report_winget_results() {
                 pins_read=1
             fi
             if grep -qiwF -- "$id" <<<"$pins"; then
-                note_action "winget: $id is pinned, so it was not upgraded (to upgrade it: winget.exe pin remove --id $id)"
+                note_action "winget: $id is pinned, so it was not upgraded (to upgrade it: {{run: winget.exe pin remove --id $id}})"
             elif grep -q "different install technology" "$WINGET_LOG"; then
-                note_action "winget did not try $id: its newer version probably uses a different install technology (check: winget.exe upgrade --id $id; then uninstall it and install it again)"
+                note_action "winget did not try $id: its newer version probably uses a different install technology (check: {{run: winget.exe upgrade --id $id}}; then uninstall it and install it again)"
             else
-                note_action "winget did not try $id (check: winget.exe upgrade --id $id)"
+                note_action "winget did not try $id (check: {{run: winget.exe upgrade --id $id}})"
             fi
         done <<<"$(cut -f1 <<<"$rows")"
     fi

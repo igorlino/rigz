@@ -133,5 +133,28 @@ else
     bad "7. broken package" "$out"
 fi
 
+# 8. A marked command: the person never sees the mark, and the report of the hook keeps it for rigz.
+out="$(TERM=xterm RIGZ_RESULT="$tmp_dir/marked.json" with_libs '
+    source "$1/lib/common.sh"
+    bump() { printf "  ⬆️   B 1.0 -> 2.0 (bump: %s)\n" "$(advice_command "rigz x -u")"; }
+    bump
+    try_step_notes "pins" bump
+    report_section "rigz update y"
+    note_failure "one"
+    print_group "By hand" "declined (run: {{run: rigz z}}; or: {{run: rigz w}})"
+    report_hook_result "fine"')"
+details="$(jq -r '.details | join("|")' "$tmp_dir/marked.json")"
+if [[ "$out" != *"{{"* && "$(grep -c '(bump: rigz x -u)' <<<"$out")" -eq 2 && "$out" == *"declined (run: rigz z; or: rigz w)"* \
+    && "$details" == "review: B 1.0 -> 2.0 (bump: {{run: rigz x -u}})|failed: one (re-run: {{run: rigz update y}})" ]]; then
+    ok "8. a marked command is plain for a person and keeps its mark in the report"
+else
+    bad "8. marks" "$out / $details"
+fi
+
+# 9. A note names a command of rigz with the mark, or it gets no color.
+unmarked="$(cd "$ROOT" && grep -rnE '(note_action|note_skipped|hook_note|hook_exit|hook_result) ' lib modules --include='*.sh' | grep -vE '/tests/|:[[:space:]]*#' \
+    | sed -E 's/\{\{run: [^}]*(\}[^}]+)?\}\}//g' | grep -E '(: |\()(RIGZ_[A-Z_]+=[^ ]+ )?rigz [a-z]' || true)"
+if [[ -z "$unmarked" ]]; then ok "9. every command of rigz in a note has the mark"; else bad "9. commands without {{run: ...}}" "$unmarked"; fi
+
 printf "report unit tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

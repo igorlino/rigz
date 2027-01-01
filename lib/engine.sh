@@ -6,6 +6,19 @@
 # Lines for the summary of the run, such as each package that a hook upgraded.
 _rigz_hook_details=()
 
+# A message or a note marks each command that a person can run: "declined (run: {{run: rigz apps}})".
+# rigz takes the mark off and gives the command its color; without the mark it is plain text.
+
+# hook_plain <text>: print the text without the marks.
+hook_plain() {
+    local s="$1" rest
+    while [[ "$s" == *'{{run: '*'}}'* ]]; do
+        rest="${s#*'{{run: '}"
+        s="${s%%'{{run: '*}${rest%%'}}'*}${rest#*'}}'}"
+    done
+    printf '%s' "$s"
+}
+
 # hook_note <text>: add one line to the summary of the run.
 hook_note() { _rigz_hook_details+=("$1"); }
 
@@ -37,9 +50,9 @@ hook_result() {
     esac
     if [[ -z "${RIGZ_RESULT:-}" ]]; then
         # Run by hand, without the engine: say the result.
-        printf '%s: %s%s\n' "$status" "$message" "${fix:+ (fix: $fix)}"
+        printf '%s: %s%s\n' "$status" "$(hook_plain "$message")" "${fix:+ (fix: $fix)}"
         for detail in ${_rigz_hook_details[@]+"${_rigz_hook_details[@]}"}; do
-            printf '  - %s\n' "$detail"
+            printf '  - %s\n' "$(hook_plain "$detail")"
         done
         return 0
     fi
@@ -180,7 +193,7 @@ hook_inform() {
     if [[ "$rc" -eq 0 ]]; then
         hook_exit ok "$message"
     fi
-    hook_exit ok "$message, with notes (read them: rigz doctor -v ${RIGZ_MODULE_ID:-<module>})"
+    hook_exit ok "$message, with notes (read them: {{run: rigz doctor -v ${RIGZ_MODULE_ID:-<module>}}})"
 }
 
 # _rigz_hook_died <exit code> <command>: report where a hook stopped. bash calls it through the ERR

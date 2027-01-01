@@ -15,7 +15,7 @@ fi
 # Windows host as a fault, so this hook installs the core apps: what the check calls a fault,
 # setup repairs. An optional app stays a choice (rigz apps install -k <app>).
 if ! platform_is_linux || ! platform_has_windows_host; then
-    hook_exit ok "setup installs no app on this machine; choose from the catalog with: rigz apps list"
+    hook_exit ok "setup installs no app on this machine; choose from the catalog with: {{run: rigz apps list}}"
 fi
 hook_run "the core apps of the Windows host are installed" \
     "a core app of the Windows host is not installed" "rigz apps install" \

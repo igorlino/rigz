@@ -13,7 +13,7 @@ source "$RIGZ_LIB/platform.sh"
 # On macOS the command also writes trust settings to the keychain of the system, which is more
 # than a setup does without being asked: there the hook changes nothing.
 if ! platform_is_linux; then
-    hook_exit ok "on this system the distrust is a command of its own: rigz sec distrust"
+    hook_exit ok "on this system the distrust is a command of its own: {{run: rigz sec distrust}}"
 fi
 
 distrust=("$BASH" "$RIGZ_MODULE_DIR/distrust.sh")

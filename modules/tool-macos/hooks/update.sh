@@ -17,7 +17,7 @@ if [[ -n "$sw_titles" ]]; then
     while IFS= read -r line; do
         [[ -n "$line" ]] || continue
         echo "  ⬆️   $line"
-        note_action "macOS update available: $line (install: sudo softwareupdate --install --all)"
+        note_action "macOS update available: $line (install: {{run: sudo softwareupdate --install --all}})"
     done <<<"$sw_titles"
 elif grep -qi "No new software available" <<<"$sw_list"; then
     echo "  ✅  macOS is up to date"

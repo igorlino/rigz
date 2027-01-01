@@ -149,6 +149,6 @@ if [[ "$faults" -gt 0 ]]; then
     hook_exit failed "$faults of the core checks failed" "rigz doctor --fix core"
 fi
 if [[ "$missing_utils" -gt 0 ]]; then
-    hook_exit ok "the core tools, rigz and its startup block are in place; $missing_utils optional tools are missing (rigz doctor -v core)"
+    hook_exit ok "the core tools, rigz and its startup block are in place; $missing_utils optional tools are missing ({{run: rigz doctor -v core}})"
 fi
 hook_exit ok "the core tools, rigz and its startup block are in place"

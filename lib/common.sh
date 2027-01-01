@@ -475,3 +475,9 @@ ensure_claude_native_binary() {
     fi
     ! is_claude_postinstall_stub "$claude_bin"
 }
+
+# advice_command <command>: print the command for a line that a script shows and a hook can copy into
+# its notes. It has the mark only when such a hook asks for it (try_step_notes in lib/report.sh).
+advice_command() {
+    if [[ -n "${RIGZ_MARK_COMMANDS:-}" ]]; then printf '{{run: %s}}' "$1"; else printf '%s' "$1"; fi
+}

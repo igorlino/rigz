@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - On a terminal, every command that `rigz doctor`, `rigz setup` and `rigz update` tell you to run is green, with its flags in cyan.
   Only flags and placeholders had a color, so `rigz update apps` had none.
   This includes a command inside a line of the summary, such as `(review and bump: rigz sbx build -u)`; the text of an overlay stays without color.
+  A hook marks such a command, `{{run: rigz sbx build -u}}`, and `rigz` takes the mark off; the line that `rigz update` shows while it checks the pins has the color too.
 
 ### Fixed
 

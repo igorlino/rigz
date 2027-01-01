@@ -72,6 +72,6 @@ if [[ "$faults" -gt 0 ]]; then
     hook_exit failed "$faults shims are missing, old or not written by rigz" "rigz doctor --fix ai-launchers"
 fi
 if [[ "$missing_agents" -gt 0 ]]; then
-    hook_exit ok "the fifteen shims are in place; $missing_agents of the four agent CLIs are not installed (rigz doctor -v ai-launchers)"
+    hook_exit ok "the fifteen shims are in place; $missing_agents of the four agent CLIs are not installed ({{run: rigz doctor -v ai-launchers}})"
 fi
 hook_exit ok "the fifteen shims and the four agent CLIs are in place"

@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"syscall"
 	"time"
@@ -52,8 +53,28 @@ type Result struct {
 	// Details are lines for the summary, such as each package that was upgraded.
 	Details []string `json:"details,omitempty"`
 	Seconds float64  `json:"seconds"`
+	// Marked is the message and the details with the mark around each command,
+	// for RunMarks; empty when the hook reported none.
+	Marked Marked `json:"-"`
 	// Log is what the hook printed, when the engine kept it. Its colors stay.
 	Log string `json:"-"`
+}
+
+// Marked holds the texts of a hook as it wrote them, cleaned for a terminal.
+type Marked struct {
+	Message string
+	Details []string
+}
+
+// runMark is a command in a message or a detail: {{run: rigz update apps}}.
+// The hook marks it, so that nobody has to guess where a command starts and ends.
+var runMark = regexp.MustCompile(`\{\{run: (.+?)\}\}`)
+
+// RunMarks returns the text with each marked command replaced by show(command).
+func RunMarks(text string, show func(string) string) string {
+	return runMark.ReplaceAllStringFunc(text, func(m string) string {
+		return show(runMark.FindStringSubmatch(m)[1])
+	})
 }
 
 // Good reports whether the hook left nothing to do for a person.
@@ -199,8 +220,13 @@ func (r *Runner) read(res *Result, path string, code int, rerun string) {
 	// A report is text that a hook wrote, and a hook of an overlay is not code
 	// of rigz. Each text is one row, for a person and in the JSON alike.
 	res.Message, res.Fix = termtext.Line(res.Message), termtext.Line(res.Fix)
+	plain := func(command string) string { return command }
+	res.Marked.Message = res.Message
+	res.Message = RunMarks(res.Message, plain)
 	for i, d := range res.Details {
-		res.Details[i] = termtext.Line(d)
+		d = termtext.Line(d)
+		res.Marked.Details = append(res.Marked.Details, d)
+		res.Details[i] = RunMarks(d, plain)
 	}
 }
 

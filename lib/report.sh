@@ -73,13 +73,14 @@ try_step() {
 }
 
 # Run one update step like try_step, and add each "⬆️" line it prints (a newer release that needs a
-# reviewed bump) to the summary's actions. For report-only steps that need no terminal.
+# reviewed bump) to the summary's actions. For report-only steps that need no terminal. The step marks
+# its commands through advice_command; the person who watches sees them without the mark.
 try_step_notes() {
     local label="$1" out line
     shift
     report_tmpfile
     out="$REPORT_TMPFILE"
-    try_step "$label" run_tee "$out" "$@"
+    try_step "$label" run_tee_marked "$out" "$@"
     while IFS= read -r line; do
         line="$(sed -E 's/^[[:space:]]*⬆️[[:space:]]*//; s/[[:space:]]+/ /g' <<<"$line")"
         note_action "$line"
@@ -91,6 +92,17 @@ run_tee() {
     local file="$1" rc=0
     shift
     { "$@" 2>&1 | tee "$file"; } && rc=0 || rc=$?
+    return "$rc"
+}
+
+# run_tee for a step that marks its commands (advice_command): the file keeps the marks.
+run_tee_marked() {
+    local file="$1" rc=0 on="" off=""
+    shift
+    if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != dumb ]]; then
+        on=$'\033[32m' off=$'\033[39m'
+    fi
+    { RIGZ_MARK_COMMANDS=1 "$@" 2>&1 | tee "$file" | sed -E "s/\{\{run: ([^}]*)\}\}/$on\\1$off/g"; } && rc=0 || rc=$?
     return "$rc"
 }
 
@@ -140,7 +152,7 @@ print_group() {
     shift
     [[ $# -gt 0 ]] || return 0
     printf "  %s (%d):\n" "$title" "$#"
-    for entry in "$@"; do printf "    - %s\n" "$entry"; done
+    for entry in "$@"; do printf "    - %s\n" "$(hook_plain "$entry")"; done
 }
 
 # Prints the summary of the run named $1 (e.g. "Update"): time, upgraded, needs review, skipped, and
@@ -175,7 +187,7 @@ report_hook_result() {
     for f in ${upgraded[@]+"${upgraded[@]}"}; do hook_note "upgraded: $f"; done
     for f in ${actions[@]+"${actions[@]}"}; do hook_note "review: $f"; done
     for f in ${skipped_steps[@]+"${skipped_steps[@]}"}; do hook_note "skipped: $f"; done
-    for f in ${failures[@]+"${failures[@]}"}; do hook_note "failed: ${f%%|*} (re-run: ${f#*|})"; done
+    for f in ${failures[@]+"${failures[@]}"}; do hook_note "failed: ${f%%|*} (re-run: {{run: ${f#*|}}})"; done
     if [[ ${#failures[@]} -gt 0 ]]; then
         hook_exit failed "${#failures[@]} step(s) failed" "$SECTION_HINT"
     fi

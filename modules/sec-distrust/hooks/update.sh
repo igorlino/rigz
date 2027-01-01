@@ -16,4 +16,4 @@ if RIGZ_SKIP_LIVE_TLS=1 "$BASH" "$RIGZ_MODULE_DIR/distrust.sh" --check >/dev/nul
 fi
 echo "  ⚠️  eMudhra CA distrust incomplete (a macOS update may have reset /etc/ssl/cert.pem); run: rigz sec distrust"
 hook_note "review: eMudhra CA distrust incomplete (a macOS update may have reset /etc/ssl/cert.pem)"
-hook_exit ok "the distrust is incomplete; run: rigz sec distrust"
+hook_exit ok "the distrust is incomplete; run: {{run: rigz sec distrust}}"

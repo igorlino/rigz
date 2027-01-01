@@ -284,7 +284,9 @@ Today these are hard-coded lines in three long scripts, with flags that differ p
   A fix is one command line that a person can copy; `rigz` prints it on a row of its own, below `run:`.
   A fix with a comma and a space outside quotes is a sentence, and `rigz` prints it as advice, after `do:`.
   The fix that a hook of an overlay wrote names the overlay and has no color.
-  A command in a message or a detail has the colors of a command when it follows a colon, except in the text of an overlay.
+  A hook marks a command inside a message or a detail: `declined (run: {{run: rigz update apps}})`.
+  `rigz` takes the mark off, in the JSON too, and gives the command its color, except in the text of an overlay.
+  Text without the mark gets no color: `rigz` does not guess what is a command.
   The output of a check is shown for a failure and with `-v`; for a step that waits for a person or a restart, `rigz doctor` names the command that shows it.
 - **Time limit.**
   A `check` hook has a limit of 30 seconds, so that one hook that hangs cannot block `rigz doctor`.

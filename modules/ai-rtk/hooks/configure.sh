@@ -5,7 +5,7 @@ set -euo pipefail
 source "$RIGZ_LIB/engine.sh"
 # RTK is installed on request (rigz ai rtk -i). When it is there, its hooks are set for each agent.
 if ! command -v rtk &>/dev/null; then
-    hook_exit ok "RTK is not installed (install it: rigz ai rtk -i)"
+    hook_exit ok "RTK is not installed (install it: {{run: rigz ai rtk -i}})"
 fi
 hook_run "the RTK hooks are set" \
     "the RTK hooks could not be set" "rigz ai rtk -S" \

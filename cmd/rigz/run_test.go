@@ -567,32 +567,36 @@ func TestResultPrinter(t *testing.T) {
 	}
 }
 
-// A command inside a line of the summary has the colors of a command, and the
-// text around it has none. The text of an overlay stays plain.
-func TestCommandsInText(t *testing.T) {
-	p := resultPrinter{style: rigzStyle(true), overlay: map[string]string{"theirs": "acme"}}
-	for text, want := range map[string]string{
-		"review: RTK v1.3.0 -> v1.4.0 available (review and bump: rigz sbx build -u)": "review: RTK v1.3.0 -> v1.4.0 available (review and bump: [rigz sbx build ]{-u})",
-		"failed: brew upgrade (re-run: rigz update apps)":                             "failed: brew upgrade (re-run: [rigz update apps])",
-		"left out: x (quit it, then run: rigz update apps; or: RIGZ_A=1 rigz update)": "left out: x (quit it, then run: [rigz update apps]; or: [RIGZ_A=1 rigz update])",
-		"the distrust is incomplete; run: rigz sec distrust":                          "the distrust is incomplete; run: [rigz sec distrust]",
-		"upgraded: rigz 0.1.4 -> 0.2.0":                                               "upgraded: rigz 0.1.4 -> 0.2.0",
-		"a module: with a colon":                                                      "a module: with a colon",
-	} {
-		want = strings.NewReplacer("[", "\x1b[32m", "]", "\x1b[39m", "{", "\x1b[36m", "}", "\x1b[39m").Replace(want)
-		if got := p.commandsIn(text); got != want {
-			t.Errorf("%s:\n got %q\nwant %q", text, got, want)
-		}
-		if got := (resultPrinter{}).commandsIn(text); got != text {
-			t.Errorf("without color: got %q, want %q", got, text)
-		}
+// A command that a hook marks has the colors of a command, and nothing else
+// has: no guess from the words. The text of an overlay stays plain, and no
+// output shows the mark.
+func TestMarkedCommands(t *testing.T) {
+	dir, vars := hookRoot(t, nil)
+	put(t, dir, "modules/base/hooks/update.sh", `printf '%s' '{"schema":1,"status":"ok","message":"off (install it: {{run: op signin}})","details":["review: x (bump: {{run: rigz sbx build -u}}; or: {{run: rigz x}})","skipped: apt: sudo needs a password, run: rigz y"]}' >"$RIGZ_RESULT"`)
+	plain := "off (install it: op signin)\n        - review: x (bump: rigz sbx build -u; or: rigz x)\n        - skipped: apt: sudo needs a password, run: rigz y\n"
+	if got := invoke(vars, nil, "update"); !strings.Contains(got.stdout, plain) {
+		t.Errorf("without color:\n%s", got.stdout)
 	}
-	for id, colored := range map[string]bool{"ours": true, "theirs": false} {
+	if got := invoke(vars, nil, "update", "-j"); strings.Contains(got.stdout, "{{") || !strings.Contains(got.stdout, `"review: x (bump: rigz sbx build -u; or: rigz x)"`) {
+		t.Errorf("JSON:\n%s", got.stdout)
+	}
+
+	res := engine.Result{
+		Module: "base", Status: engine.Failed, Message: "off: op signin", Details: []string{"a rigz x -u", "b"},
+		Marked: engine.Marked{Message: "off: {{run: op signin}}", Details: []string{"a {{run: rigz x -u}}", "b"}},
+	}
+	for overlay, want := range map[string]string{
+		"":     "failed: off: \x1b[32mop signin\x1b[39m\n        - a \x1b[32mrigz x \x1b[39m\x1b[36m-u\x1b[39m\n        - b\n",
+		"acme": "failed: off: op signin\n        - a rigz x -u\n        - b\n",
+	} {
 		var b strings.Builder
-		p.w = &b
-		p.result(engine.Result{Module: id, Status: engine.OK, Message: "off (install it: rigz x)", Details: []string{"review: y (bump: rigz x -u)"}}, false, "")
-		if strings.Contains(b.String(), "\x1b[") != colored {
-			t.Errorf("%s: %q", id, b.String())
+		p := resultPrinter{w: &b, style: rigzStyle(true), overlay: map[string]string{}}
+		if overlay != "" {
+			p.overlay["base"] = overlay
+		}
+		p.result(res, false, "")
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("overlay %q:\n got %q\nwant %q", overlay, b.String(), want)
 		}
 	}
 }

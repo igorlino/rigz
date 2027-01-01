@@ -65,7 +65,7 @@ mas_upgrade_with_preview() {
     if ! elevation_ready; then
         # mas 7 upgrades through sudo, and nobody typed the password at the start of the run.
         echo "  ⏭️   Skipping Mac App Store updates: mas needs sudo. Run in a terminal: rigz update apps"
-        note_skipped "Mac App Store (mas): sudo needs a password and nobody typed it (run in a terminal: rigz update apps)"
+        note_skipped "Mac App Store (mas): sudo needs a password and nobody typed it (run in a terminal: {{run: rigz update apps}})"
         return 0
     fi
     if [[ -t 0 && -t 1 ]]; then
@@ -73,7 +73,7 @@ mas_upgrade_with_preview() {
         read -r -p "  Update Mac App Store apps now? [Y/n] " answer || true
         if [[ "$answer" =~ ^[Nn] ]]; then
             echo "  Skipping Mac App Store updates (run 'rigz update apps' later)."
-            note_skipped "Mac App Store: declined (run: rigz update apps)"
+            note_skipped "Mac App Store: declined (run: {{run: rigz update apps}})"
             return 0
         fi
     fi
@@ -189,18 +189,18 @@ upgrade_casks() {
     fi
     if [[ -n "$left" ]]; then
         printf "  ⚠️  Left out while running: %s. Quit them, then run: rigz update apps (or let rigz quit them: RIGZ_APPS_AUTOCLOSE=1 rigz update apps)\n" "$left"
-        note_action "casks left out while running: $left (quit them, then run: rigz update apps; or let rigz quit them: RIGZ_APPS_AUTOCLOSE=1 rigz update apps)"
+        note_action "casks left out while running: $left (quit them, then run: {{run: rigz update apps}}; or let rigz quit them: {{run: RIGZ_APPS_AUTOCLOSE=1 rigz update apps}})"
     fi
     if [[ -n "$hosts" ]]; then
         printf "  ⚠️  Left out, since this shell runs inside it: %s\n" "$hosts"
-        note_action "casks left out: $hosts, since this shell runs inside it (run from another terminal app: RIGZ_APPS_AUTOCLOSE=1 rigz update apps)"
+        note_action "casks left out: $hosts, since this shell runs inside it (run from another terminal app: {{run: RIGZ_APPS_AUTOCLOSE=1 rigz update apps}})"
     fi
     for entry in ${close[@]+"${close[@]}"}; do
         IFS=$'\t' read -r key pkg bundle <<<"$entry"
         if quit_app "$key" "$(cask_app_path "$bundle")"; then
             CASK_CLOSED+=("$key"$'\t'"$bundle")
         else
-            note_action "cask left out: $key could not be quit (quit it, then run: rigz update apps)"
+            note_action "cask left out: $key could not be quit (quit it, then run: {{run: rigz update apps}})"
             left_pkgs+="$pkg"$'\n'
         fi
     done

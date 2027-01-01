@@ -9,6 +9,8 @@ ROOT="$RIGZ_ROOT"
 # The kit of rigz, or that of the module that claims sbx.kit.
 # shellcheck source=modules/sbx/lib/kit.sh
 source "$ROOT/modules/sbx/lib/kit.sh"
+# shellcheck source=lib/common.sh
+source "$RIGZ_LIB/common.sh"
 KIT_DIR="$(sbx_kit_path)"
 IMAGE_TAG="${SBX_IMAGE_TAG:-local/ai-sandbox:latest}"
 BUILDER_NAME="${BUILDX_BUILDER:-sbx-kits}"
@@ -88,7 +90,7 @@ if [[ "$update_pins" -eq 1 ]]; then
             continue
         fi
         if [[ "$dry_run" -eq 1 ]]; then
-            printf "  ⬆️   %-16s %s -> %s available (review and bump: rigz sbx build -u)\n" "$name" "$current" "$latest"
+            printf "  ⬆️   %-16s %s -> %s available (review and bump: %s)\n" "$name" "$current" "$latest" "$(advice_command "rigz sbx build -u")"
         else
             printf "  ⬆️   %-16s %s -> %s\n" "$name" "$current" "$latest"
         fi
