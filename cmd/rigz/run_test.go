@@ -581,6 +581,11 @@ func TestMarkedCommands(t *testing.T) {
 		t.Errorf("JSON:\n%s", got.stdout)
 	}
 
+	put(t, dir, "modules/base/hooks/update.sh", `printf '%s' '{"schema":1,"status":"failed","message":"m {{run: echo ${X}}}","fix":"{{run: rigz x}}"}' >"$RIGZ_RESULT"`)
+	if got := invoke(vars, nil, "update"); strings.Contains(got.stdout, "{{") || !strings.Contains(got.stdout, "m echo ${X}\n        run:\n          rigz x\n") {
+		t.Errorf("a mark in the fix, and a brace at the end:\n%s", got.stdout)
+	}
+
 	res := engine.Result{
 		Module: "base", Status: engine.Failed, Message: "off: op signin", Details: []string{"a rigz x -u", "b"},
 		Marked: engine.Marked{Message: "off: {{run: op signin}}", Details: []string{"a {{run: rigz x -u}}", "b"}},

@@ -90,6 +90,8 @@ died 'bash -c "exit 3"'
 if [[ "$rc" -eq 3 && -z "$said" ]]; then ok "16. exit 3 of a last command still means needs-person"; else bad "16. exit 3" "rc=$rc $said"; fi
 died $'hook_result needs-person "sign in"\nfalse'
 if [[ "$said" == "needs-person|sign in" ]]; then ok "17. a result that the hook reported stays"; else bad "17. reported" "rc=$rc $said"; fi
+died 'echo a | grep b | cat'
+if [[ "$rc" -eq 1 && "$said" == "failed|stopped at hooks/update.sh:4 (exit 1): a pipeline on this line" ]]; then ok "19. a pipeline is named as one, not by a part that did not fail"; else bad "19. pipeline" "rc=$rc $said"; fi
 printf 'set -euo pipefail\nsource "$RIGZ_LIB/engine.sh"\nfalse\n' >"$tmp/mod/child.sh"
 died $'bash "$RIGZ_MODULE_DIR/child.sh" || true\nexit 1'
 if [[ "$rc" -eq 1 && -z "$said" ]]; then ok "18. a script that the hook starts reports nothing for it"; else bad "18. child" "rc=$rc $said"; fi

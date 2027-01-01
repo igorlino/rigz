@@ -59,7 +59,7 @@ Not pinned, and accepted:
 | The base image and the tools in the image of the sandbox | The image build downloads its tools by version, without a hash |
 
 `rigz update` looks for a newer `rigz`; it installs none by that check.
-With Homebrew it runs `brew update` when the module `apps` did not; the binary of a release asks `github.com` for the address of the newest release, and sends nothing about the machine.
+With Homebrew it runs `brew update` when the module `apps` failed in that run; the binary of a release asks `github.com` for the address of the newest release, and sends nothing about the machine.
 Only a plain version number from the answer is printed.
 
 The quarantine attribute of a downloaded app stays; one app of the catalog, PeaZip, has an install hook that removes it.

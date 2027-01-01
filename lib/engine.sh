@@ -7,7 +7,8 @@
 _rigz_hook_details=()
 
 # A message or a note marks each command that a person can run: "declined (run: {{run: rigz apps}})".
-# rigz takes the mark off and gives the command its color; without the mark it is plain text.
+# rigz takes the mark off and gives the command its color; without the mark it is plain text. A marked
+# command has no "}}" in it: the mark ends there.
 
 # hook_plain <text>: print the text without the marks.
 hook_plain() {
@@ -196,7 +197,7 @@ hook_inform() {
     hook_exit ok "$message, with notes (read them: {{run: rigz doctor -v ${RIGZ_MODULE_ID:-<module>}}})"
 }
 
-# _rigz_hook_died <exit code> <command>: report where a hook stopped. bash calls it through the ERR
+# _rigz_hook_died <exit code> <command> <exit codes of the pipeline>: report where a hook stopped. bash calls it through the ERR
 # trap below, right before "set -e" ends the hook.
 _rigz_hook_died() {
     local rc="$1" cmd="$2" line file
@@ -210,14 +211,16 @@ _rigz_hook_died() {
     file="${file#"${RIGZ_ROOT:-}/"}"
     # The text of the command as the script has it: no variable in it is replaced by its value.
     cmd="${cmd%%$'\n'*}"
+    # Of a pipeline bash names one part, and not always the one that failed.
+    [[ "$3" != *" "* ]] || cmd="a pipeline on this line"
     [[ "${#cmd}" -le 120 ]] || cmd="${cmd:0:117}..."
     hook_result failed "stopped at $file:$line (exit $rc): $cmd"
 }
 
 # Only for the hook itself: a script that a hook starts gets the same variables, and its failure is
 # for the hook to judge.
-if [[ -n "${RIGZ_RESULT:-}" && -n "${RIGZ_MODULE_DIR:-}" && "$0" == "$RIGZ_MODULE_DIR/hooks/${RIGZ_HOOK:-}.sh" ]]; then
+if [[ -n "${RIGZ_RESULT:-}" && -n "${RIGZ_MODULE_DIR:-}" && "${BASH_VERSINFO[0]}" -ge 5 && "$0" == "$RIGZ_MODULE_DIR/hooks/${RIGZ_HOOK:-}.sh" ]]; then
     # errtrace: without it a failure inside a function of the hook does not reach the trap.
     set -o errtrace
-    trap '_rigz_hook_died "$?" "$BASH_COMMAND"' ERR
+    trap '_rigz_hook_died "$?" "$BASH_COMMAND" "${PIPESTATUS[*]}"' ERR
 fi

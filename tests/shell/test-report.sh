@@ -156,5 +156,20 @@ unmarked="$(cd "$ROOT" && grep -rnE '(note_action|note_skipped|hook_note|hook_ex
     | sed -E 's/\{\{run: [^}]*(\}[^}]+)?\}\}//g' | grep -E '(: |\()(RIGZ_[A-Z_]+=[^ ]+ )?rigz [a-z]' || true)"
 if [[ -z "$unmarked" ]]; then ok "9. every command of rigz in a note has the mark"; else bad "9. commands without {{run: ...}}" "$unmarked"; fi
 
+# 10. The live line of a marked step: an odd byte does not fail the step, a "}" in the command keeps no
+#     mark, and a failure without a section has no empty command.
+out="$(LC_ALL=en_US.UTF-8 RIGZ_RESULT="$tmp_dir/odd.json" with_libs '
+    source "$1/lib/common.sh"
+    odd() { printf "a \377 byte\n"; advice_command "echo \${X} -a"; echo; advice_command "echo \${Y}"; echo; }
+    try_step_notes "odd" odd
+    note_failure "alone"
+    report_hook_result "fine"' | LC_ALL=C tr -d '\377')"
+details="$(jq -r '.details | join("|")' "$tmp_dir/odd.json")"
+if [[ "$out" == *"a  byte"*$'\necho ${X} -a\necho ${Y}\n'* && "$out" != *"{{"* && "$details" == "failed: alone" ]]; then
+    ok "10. a marked step survives an odd byte and a brace, and a failure without a section names no command"
+else
+    bad "10. odd output" "$out / $details"
+fi
+
 printf "report unit tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

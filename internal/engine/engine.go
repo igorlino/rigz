@@ -68,7 +68,7 @@ type Marked struct {
 
 // runMark is a command in a message or a detail: {{run: rigz update apps}}.
 // The hook marks it, so that nobody has to guess where a command starts and ends.
-var runMark = regexp.MustCompile(`\{\{run: (.+?)\}\}`)
+var runMark = regexp.MustCompile(`\{\{run: (.+?\}?)\}\}`)
 
 // RunMarks returns the text with each marked command replaced by show(command).
 func RunMarks(text string, show func(string) string) string {
@@ -221,6 +221,7 @@ func (r *Runner) read(res *Result, path string, code int, rerun string) {
 	// of rigz. Each text is one row, for a person and in the JSON alike.
 	res.Message, res.Fix = termtext.Line(res.Message), termtext.Line(res.Fix)
 	plain := func(command string) string { return command }
+	res.Fix = RunMarks(res.Fix, plain)
 	res.Marked.Message = res.Message
 	res.Message = RunMarks(res.Message, plain)
 	for i, d := range res.Details {

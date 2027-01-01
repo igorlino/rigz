@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -89,6 +90,10 @@ func TestUpdateNamesANewerRigz(t *testing.T) {
 		{name: "no network, and the old data is enough", before: old, hook: "exit 1", calls: "update info", code: exit.Failed, want: []string{advice}},
 		{name: "an answer that is no version", before: brewInfo("$(id)", "0.9.0", true, false), hook: "exit 0", calls: "info", want: []string{"Could not check"}, not: []string{"$(id)"}},
 		{name: "a dry run fetches nothing", before: old, args: []string{"-n"}, hook: "exit 0", calls: "info", want: []string{advice}},
+		{name: "another module, so nothing is fetched", before: old, args: []string{"base"}, hook: "exit 1", calls: "info", want: []string{advice}},
+		{name: "apps waits for a person, and did fetch", before: old, hook: "exit 3", calls: "info", code: exit.NeedsPerson, want: []string{advice}, not: []string{"may fix"}},
+		{name: "the run is repeated with its words", before: old, args: []string{"apps"}, after: old, hook: "exit 1", calls: "update info", code: exit.Failed, want: []string{"then run rigz update apps again"}},
+		{name: "quiet JSON", before: old, args: []string{"-q", "-j"}, hook: "exit 1", code: exit.Failed, not: []string{`"rigz"`}},
 		{name: "quiet", before: old, args: []string{"-q"}, hook: "exit 0", not: []string{"rigz 0.9.0"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -207,15 +212,34 @@ func TestUpdateAsksForTheRelease(t *testing.T) {
 	}
 }
 
-// A brew that hangs is stopped at the limit.
-func TestBrewLimit(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "brew")
-	if err := os.WriteFile(path, []byte("#!/bin/sh\nexec /bin/sleep 20\n"), 0o755); err != nil {
+// hangingBrew is a brew with a child that writes the file left after a second,
+// when nobody stops it.
+func hangingBrew(t *testing.T) (path, left string) {
+	t.Helper()
+	dir := t.TempDir()
+	path, left = filepath.Join(dir, "brew"), filepath.Join(dir, "left")
+	if err := os.WriteFile(path, []byte("#!/bin/sh\n(/bin/sleep 1; echo x >'"+left+"') &\n/bin/sleep 20\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	start := time.Now()
-	_, err := brew(env{environ: os.Environ}, path, 200*time.Millisecond, "update")
-	if err == nil || !strings.Contains(err.Error(), "stopped after") || time.Since(start) > 5*time.Second {
-		t.Errorf("err %v after %s", err, time.Since(start))
+	return path, left
+}
+
+// A brew that hangs is stopped at the limit or by Ctrl-C, with what it started.
+func TestBrewIsStopped(t *testing.T) {
+	for want, limit := range map[string]time.Duration{"stopped after": 200 * time.Millisecond, "interrupted": time.Minute} {
+		path, left := hangingBrew(t)
+		if want == "interrupted" {
+			// The signal is for this process alone, as brew has its own group.
+			time.AfterFunc(200*time.Millisecond, func() { _ = syscall.Kill(os.Getpid(), syscall.SIGINT) })
+		}
+		start := time.Now()
+		_, err := brew(env{environ: os.Environ}, path, limit, "update")
+		if err == nil || !strings.Contains(err.Error(), want) || time.Since(start) > 5*time.Second {
+			t.Errorf("%s: err %v after %s", want, err, time.Since(start))
+		}
+		time.Sleep(1200 * time.Millisecond)
+		if _, err := os.Stat(left); err == nil {
+			t.Errorf("%s: a child of brew went on", want)
+		}
 	}
 }

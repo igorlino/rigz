@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -181,15 +182,22 @@ func (n *newerRigz) askHomebrew(e env, path string) error {
 
 // brew runs Homebrew without input and returns what it printed.
 func brew(e env, path string, limit time.Duration, args ...string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), limit)
+	// brew is in a group of its own, so Ctrl-C reaches rigz alone: rigz stops brew and still prints
+	// what the hooks did.
+	asked, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	ctx, cancel := context.WithTimeout(asked, limit)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, args...)
-	cmd.Env = append(e.environ(), "HOMEBREW_NO_AUTO_UPDATE=1", "HOMEBREW_NO_ENV_HINTS=1")
+	cmd.Env = append(e.environ(), "HOMEBREW_NO_AUTO_UPDATE=1", "HOMEBREW_NO_ENV_HINTS=1", "HOMEBREW_NO_ANALYTICS_THIS_RUN=1")
 	// A group of its own, so that the limit stops git too; TERM lets git remove its lock files.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	cmd.WaitDelay = 2 * time.Second
 	out, err := cmd.Output()
+	if asked.Err() != nil {
+		return nil, errors.New("interrupted")
+	}
 	if ctx.Err() != nil {
 		return nil, fmt.Errorf("stopped after %s", limit)
 	}
@@ -242,11 +250,13 @@ func versionLess(a, b string) bool {
 	return false
 }
 
-// homebrewIsFresh reports whether a hook of this run made Homebrew fetch its formulas.
-func homebrewIsFresh(results []engine.Result) bool {
+// homebrewIsStale reports whether the module that makes Homebrew fetch its
+// formulas was in this run and broke, so that nobody knows if it fetched. A
+// run of other modules fetches nothing for a hint: the person asked for those.
+func homebrewIsStale(results []engine.Result) bool {
 	for _, res := range results {
-		if res.Module == homebrewModule && res.Good() {
-			return true
+		if res.Module == homebrewModule {
+			return res.Status == engine.Failed
 		}
 	}
 	return false
@@ -267,12 +277,12 @@ func (p resultPrinter) newer(n *newerRigz, failed bool, command string) {
 			fmt.Fprintf(p.w, "        do: %s\n", n.Fix)
 		}
 		if failed {
-			fmt.Fprintf(p.w, "        The newer rigz may fix a failure above: update it first, then run %s again.\n", command)
+			fmt.Fprintf(p.w, "        The newer rigz may fix a failure above: update it first, then run %s again.\n", p.style.Command(command))
 		}
 	case n.Installed != "":
 		fmt.Fprintf(p.w, "\n  ⬆️   rigz %s is installed, and the next command runs it (this run was %s)\n", n.Installed, n.Version)
 		if failed {
-			fmt.Fprintf(p.w, "        It may fix a failure above: run %s again.\n", command)
+			fmt.Fprintf(p.w, "        It may fix a failure above: run %s again.\n", p.style.Command(command))
 		}
 	case n.Error != "":
 		fmt.Fprintf(p.w, "\n  %s\n", p.style.Dim("Could not check for a newer rigz: "+n.Error))

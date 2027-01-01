@@ -102,7 +102,10 @@ run_tee_marked() {
     if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != dumb ]]; then
         on=$'\033[32m' off=$'\033[39m'
     fi
-    { RIGZ_MARK_COMMANDS=1 "$@" 2>&1 | tee "$file" | sed -E "s/\{\{run: ([^}]*)\}\}/$on\\1$off/g"; } && rc=0 || rc=$?
+    # LC_ALL=C: the sed of macOS fails on a byte that is no UTF-8, and the step would count as failed.
+    # -u: each line shows when it comes, also in a file or a pipe.
+    { RIGZ_MARK_COMMANDS=1 "$@" 2>&1 | tee "$file" \
+        | LC_ALL=C sed -u -E "s/\{\{run: (([^}]|\}[^}])*\}?)\}\}/$on\\1$off/g"; } && rc=0 || rc=$?
     return "$rc"
 }
 
@@ -187,7 +190,10 @@ report_hook_result() {
     for f in ${upgraded[@]+"${upgraded[@]}"}; do hook_note "upgraded: $f"; done
     for f in ${actions[@]+"${actions[@]}"}; do hook_note "review: $f"; done
     for f in ${skipped_steps[@]+"${skipped_steps[@]}"}; do hook_note "skipped: $f"; done
-    for f in ${failures[@]+"${failures[@]}"}; do hook_note "failed: ${f%%|*} (re-run: {{run: ${f#*|}}})"; done
+    for f in ${failures[@]+"${failures[@]}"}; do
+        # A failure outside a section has no command to run again.
+        if [[ -n "${f#*|}" ]]; then hook_note "failed: ${f%%|*} (re-run: {{run: ${f#*|}}})"; else hook_note "failed: ${f%%|*}"; fi
+    done
     if [[ ${#failures[@]} -gt 0 ]]; then
         hook_exit failed "${#failures[@]} step(s) failed" "$SECTION_HINT"
     fi

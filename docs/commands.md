@@ -98,6 +98,9 @@ A run of `setup`, `doctor` or `update` ends with `1` when a hook failed, else `3
 ```
 
 A `status` is one of `ok`, `changed`, `failed`, `needs-person`, `needs-restart` and `skipped`.
+A result that failed has the command that repairs it in `fix`.
+The texts of a result are cleaned for a terminal: a character that a terminal would act on is `�`.
+A command of a module has `-j` when it reports something; `rigz <group>` shows which.
 
 `rigz doctor -j` and `rigz update -j` add the field `rigz` when they looked for a newer `rigz`.
 
@@ -108,10 +111,7 @@ A `status` is one of `ok`, `changed`, `failed`, `needs-person`, `needs-restart` 
 | `outdated` | `true` when `latest` can be installed now |
 | `fix` | How to get it, when `outdated` is `true` |
 | `installed` | A newer version that is installed already; the next command runs it |
-| `error` | Why the newest version is not known |
-A result that failed has the command that repairs it in `fix`.
-The texts of a result are cleaned for a terminal: a character that a terminal would act on is `�`.
-A command of a module has `-j` when it reports something; `rigz <group>` shows which.
+| `error` | Why `rigz` could not look; `latest` can then be an older answer |
 
 ## Without a terminal
 

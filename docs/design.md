@@ -279,6 +279,7 @@ Today these are hard-coded lines in three long scripts, with flags that differ p
   Without a report, the exit code decides: `0` is `ok`, `3` is `needs-person`, `5` is `needs-restart`, and any other code is `failed`.
   A hook that `set -e` ends before it reports is `failed` with the file, the line and the command that stopped it: `lib/engine.sh` sets a trap for it, so a hook sources that file first.
   The command is the text of the script, never the value of a variable.
+  Of a pipeline only the line is named, because bash does not say which part failed.
   The run engine prints the result for people and as JSON.
   The engine cleans what a hook reported before either: a control character, an escape sequence or a character that reorders text becomes `�`, and each text is one row, because a hook of an overlay is not code of `rigz`.
   A fix is one command line that a person can copy; `rigz` prints it on a row of its own, below `run:`.
@@ -287,6 +288,7 @@ Today these are hard-coded lines in three long scripts, with flags that differ p
   A hook marks a command inside a message or a detail: `declined (run: {{run: rigz update apps}})`.
   `rigz` takes the mark off, in the JSON too, and gives the command its color, except in the text of an overlay.
   Text without the mark gets no color: `rigz` does not guess what is a command.
+  A marked command has no `}}` in it, because the mark ends there.
   The output of a check is shown for a failure and with `-v`; for a step that waits for a person or a restart, `rigz doctor` names the command that shows it.
 - **Time limit.**
   A `check` hook has a limit of 30 seconds, so that one hook that hangs cannot block `rigz doctor`.

@@ -190,6 +190,11 @@ func (r *hookRun) rerun(m module.Module) string {
 	return "rigz " + r.command + " " + m.ID
 }
 
+// again is the command of this whole run.
+func (r *hookRun) again() string {
+	return strings.Join(append([]string{"rigz", r.command}, r.f.words...), " ")
+}
+
 // live runs a hook that can change the machine. Its output goes to the terminal
 // while it runs, because an install can take long and can ask a question. A
 // module is skipped when a module it requires failed in this run.
@@ -243,7 +248,7 @@ func (r *hookRun) finish(title string) int {
 		return code
 	}
 	summary(r.print, title, r.results, r.e.now().Sub(r.start))
-	r.print.newer(r.newer, code == exit.Failed, "rigz "+r.command)
+	r.print.newer(r.newer, code == exit.Failed, r.again())
 	return code
 }
 
@@ -421,9 +426,9 @@ func runUpdate(args []string, e env) int {
 	if !f.dryRun {
 		namesAfterUpdate(e, r.s)
 	}
-	if !f.quiet || f.json {
+	if !f.quiet {
 		// A dry run changes nothing, also not what Homebrew knows.
-		refresh := !f.dryRun && !homebrewIsFresh(r.results)
+		refresh := !f.dryRun && homebrewIsStale(r.results)
 		if refresh && install.kind == installHomebrew {
 			fmt.Fprintln(r.out, "==> Looking for a newer rigz...")
 		}
@@ -507,7 +512,7 @@ func runDoctor(args []string, e env) int {
 			fmt.Fprint(r.out, indent(res.Log))
 		}
 	}
-	if !f.quiet || f.json {
+	if !f.quiet {
 		// doctor reads what is on the machine: it asks no network for a version.
 		r.newer = findInstall(e).newer(e, false, false)
 	}
@@ -548,7 +553,7 @@ func runDoctor(args []string, e env) int {
 		fmt.Fprintf(r.out, "Repair what rigz can repair: %s\n", r.print.style.Command("rigz doctor --fix"))
 	}
 	if r.newer != nil && r.newer.Error == "" {
-		r.print.newer(r.newer, code == exit.Failed, "rigz doctor")
+		r.print.newer(r.newer, code == exit.Failed, r.again())
 	}
 	return code
 }
