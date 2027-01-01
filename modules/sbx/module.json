@@ -1,6 +1,7 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "sbx",
+  "sudoHooks": [],
   "requires": [
     "ai-skills"
   ],

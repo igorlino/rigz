@@ -312,6 +312,9 @@ Today these are hard-coded lines in three long scripts, with flags that differ p
   Under `--dry-run` the engine runs only those hooks and reports each other one as "would run, no dry run".
   The engine itself elevates nothing and changes no package under `--dry-run`.
   A dry run is an estimate: a later step can depend on a change that an earlier step did not make.
+- **Root.**
+  The manifest lists in `sudoHooks` the hooks that can run a command as root, and a run asks for the password before its first hook only when it has one of them.
+  Without the key, that is every hook of a module that has a command with the tag `needs-sudo`.
 - **Twice.**
   A hook is safe to run again.
   `rigz doctor --fix` and a second `rigz setup` depend on it, and CI tests it.
@@ -500,7 +503,7 @@ source "$RIGZ_LIB/common.sh"
 - JSON has no comments.
   A note for a reader goes in a `detail` or `note` field.
 - A hook is the file `hooks/<hook>.sh`; the manifest does not list hooks.
-  It names a hook only to state a property: `dryRun` and `timeout`.
+  It names a hook only to state a property: `dryRun`, `sudoHooks` and `timeout`.
 - Script is the default for a command.
   `recipes.just` exists only when a command needs a real recipe, and `rigz` writes the `[doc]` line from the manifest.
 - An overlay changes a data list of a module with a module of its own: that module names the owner of the list in `uses` and has a file of the same name in its `data/`.

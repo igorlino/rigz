@@ -32,6 +32,7 @@ Only `id` is needed.
 | `extends` | Ids of the extension points that the module claims |
 | `provides` | Ids of modules of `rigz` that this module stands in for |
 | `cli` | In one module of the overlay: the command name that the overlay asks for |
+| `sudoHooks` | The hooks that can run a command as root; `[]` when only a command does, so that a run asks for no password. Without it, every hook of a module with a `needs-sudo` command |
 | `dryRun`, `timeout` | Properties of hooks: which keep the promise of `--dry-run`, and a time limit in seconds |
 
 - A key that the schema does not know is a fault in `rigz module check`.

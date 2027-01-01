@@ -1,6 +1,9 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "sec-distrust",
+  "sudoHooks": [
+    "configure"
+  ],
   "groups": {
     "sec": {
       "commands": {

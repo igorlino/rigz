@@ -99,6 +99,9 @@ type Module struct {
 	Timeout map[string]int `json:"timeout,omitempty"`
 	// Sudo is true when a command of the module has the tag needs-sudo.
 	Sudo bool `json:"sudo,omitempty"`
+	// SudoHooks lists the hooks that can run a command as root. Nil means that
+	// the manifest does not say, and then each hook of such a module can.
+	SudoHooks []string `json:"sudoHooks,omitempty"`
 	// Lists are the data lists of the module that an overlay can change.
 	Lists []datalist.Spec `json:"lists,omitempty"`
 	// Hooks lists the hooks that the folder holds, in the order of Hooks.
@@ -120,6 +123,7 @@ type manifest struct {
 	Extends  []string        `json:"extends"`
 	Provides []string        `json:"provides"`
 	DryRun   []string        `json:"dryRun"`
+	Sudo     []string        `json:"sudoHooks"`
 	Timeout  map[string]int  `json:"timeout"`
 	Lists    []datalist.Spec `json:"lists"`
 	Groups   map[string]struct {
@@ -309,7 +313,7 @@ func read(path string) (*Module, error) {
 	}
 	m := &Module{
 		ID: raw.ID, Dir: filepath.Dir(path), Source: registry.CoreSource,
-		OS: raw.OS, Host: raw.Host, Requires: raw.Requires, Uses: raw.Uses, DryRun: raw.DryRun, Timeout: raw.Timeout, Lists: raw.Lists,
+		OS: raw.OS, Host: raw.Host, Requires: raw.Requires, Uses: raw.Uses, DryRun: raw.DryRun, SudoHooks: raw.Sudo, Timeout: raw.Timeout, Lists: raw.Lists,
 		Extends: raw.Extends, Provides: raw.Provides,
 	}
 	for _, id := range raw.Extends {
@@ -328,6 +332,11 @@ func read(path string) (*Module, error) {
 	for _, hook := range raw.DryRun {
 		if !slices.Contains(Hooks, hook) {
 			return nil, fmt.Errorf("%s: dryRun names %q, which is not a hook", path, hook)
+		}
+	}
+	for _, hook := range raw.Sudo {
+		if !slices.Contains(Hooks, hook) {
+			return nil, fmt.Errorf("%s: sudoHooks names %q, which is not a hook", path, hook)
 		}
 	}
 	for _, g := range raw.Groups {
@@ -478,4 +487,10 @@ func Dependents(modules []Module, id string) []string {
 		}
 	}
 	return out
+}
+
+// NeedsSudo reports whether the hook can run a command as root, so that a run
+// asks for the password before it starts.
+func (m Module) NeedsSudo(hook string) bool {
+	return m.Sudo && m.Has(hook) && (m.SudoHooks == nil || slices.Contains(m.SudoHooks, hook))
 }

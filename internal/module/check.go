@@ -20,7 +20,7 @@ import (
 
 // ManifestKeys are the top-level keys of a module.json
 // (schema/module.schema.json; a test compares the two).
-var ManifestKeys = []string{"$schema", "cli", "dryRun", "extends", "groups", "host", "id", "lists", "name", "os", "provides", "requires", "tiers", "timeout", "uses"}
+var ManifestKeys = []string{"$schema", "cli", "dryRun", "extends", "groups", "host", "id", "lists", "name", "os", "provides", "requires", "sudoHooks", "tiers", "timeout", "uses"}
 
 // coreKeys are the keys that only the core module of rigz uses: they are
 // about rigz as a whole.

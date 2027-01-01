@@ -41,11 +41,8 @@ func (r *hookRun) sudo(picked []module.Module, hooks ...string) (func(), int) {
 	stop := func() {}
 	var ids []string
 	for _, m := range picked {
-		if !m.Sudo {
-			continue
-		}
 		for _, hook := range hooks {
-			if m.Has(hook) {
+			if m.NeedsSudo(hook) {
 				ids = append(ids, m.ID)
 				break
 			}

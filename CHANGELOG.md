@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Added
+
+- A manifest can name the hooks that run a command as root, in `sudoHooks`.
+
+### Fixed
+
+- `rigz update`, `rigz setup` and `rigz doctor --fix` ask for the password only when a hook of that run can need root.
+  `rigz update sbx` asked for it, because the command `rigz sbx kvm` of that module needs root.
+
 ### Changed
 
 - In a command that `rigz` tells you to run, `&&` has no color and a setting before the command, such as `RIGZ_APPS_AUTOCLOSE=1`, is magenta.

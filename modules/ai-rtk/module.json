@@ -1,6 +1,7 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "ai-rtk",
+  "sudoHooks": [],
   "groups": {
     "ai": {
       "commands": {

@@ -1,6 +1,9 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "tool-wsl",
+  "sudoHooks": [
+    "update"
+  ],
   "os": [
     "linux"
   ],

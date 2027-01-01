@@ -23,6 +23,7 @@ It can change the startup files without `rigz`.
 - The binary runs one command at a time with root, from a list of arguments and never from a shell string.
 - Only a module that has a command with the tag `needs-sudo` can ask for it.
 - In `rigz setup`, `rigz update` and an uninstall, `rigz` asks for the password once and renews the ticket each minute, for 2 hours at most.
+  It asks only when a hook of that run can need root.
   A single command asks when it needs root.
 - With `RIGZ_ROOT` set to a checkout, `rigz` asks before the first command that runs as root.
   Without a terminal it ends with `3`.

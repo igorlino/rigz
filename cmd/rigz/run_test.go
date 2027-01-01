@@ -468,6 +468,22 @@ func TestSudoUpFront(t *testing.T) {
 	if got.code != exit.Refused || attached != nil || strings.Contains(got.stdout, "approved") {
 		t.Errorf("answer no: code %d, ran %v\n%s", got.code, attached, got.stdout)
 	}
+	// The manifest can say which hooks need root: the others ask for nothing.
+	base := func(hooks string) {
+		t.Helper()
+		body := `{"id": "base", "sudoHooks": ` + hooks + `, "groups": {"tool": {"commands": {"base": {"desc": "b", "tags": ["needs-sudo"]}}}}}`
+		if err := os.WriteFile(filepath.Join(dir, "modules/base/module.json"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for hooks, asks := range map[string]bool{`[]`: false, `["configure"]`: false, `["update"]`: true} {
+		base(hooks)
+		attached, answers = nil, "y\n"
+		got = invoke(vars, nil, "update")
+		if got.code != exit.OK || (len(attached) == 1) != asks || strings.Contains(got.stderr, "as root") != asks {
+			t.Errorf("sudoHooks %s: code %d, ran %v\n%s", hooks, got.code, attached, got.stderr)
+		}
+	}
 	// A run without such a module, and a dry run, ask for nothing.
 	attached, answers = nil, ""
 	if got = invoke(vars, nil, "update", "mid"); got.code != exit.OK || attached != nil {

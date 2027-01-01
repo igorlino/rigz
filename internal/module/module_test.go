@@ -166,7 +166,7 @@ func TestHooksSudoAndLimits(t *testing.T) {
 }
 
 func TestUnknownHookNameIsAnError(t *testing.T) {
-	for _, body := range []string{`{"id": "a", "timeout": {"chek": 3}}`, `{"id": "a", "dryRun": ["upgrade"]}`} {
+	for _, body := range []string{`{"id": "a", "timeout": {"chek": 3}}`, `{"id": "a", "dryRun": ["upgrade"]}`, `{"id": "a", "sudoHooks": ["upgrade"]}`} {
 		root := tree(t, map[string]string{"a": body})
 		if _, err := Load([]registry.Root{registry.CoreRoot(root)}, "macos", nil, nil); err == nil || !strings.Contains(err.Error(), "not a hook") {
 			t.Errorf("%s: error %v", body, err)

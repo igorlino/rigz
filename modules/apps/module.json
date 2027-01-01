@@ -1,6 +1,10 @@
 {
   "$schema": "../../schema/module.schema.json",
   "id": "apps",
+  "sudoHooks": [
+    "install",
+    "update"
+  ],
   "lists": [
     {
       "file": "Brewfile.<system>",

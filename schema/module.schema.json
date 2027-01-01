@@ -59,6 +59,10 @@
       "description": "The hooks that print what they would do and change nothing when RIGZ_DRY_RUN is set. Under --dry-run only these hooks run.",
       "$ref": "#/$defs/hooks"
     },
+    "sudoHooks": {
+      "description": "The hooks that can run a command as root. rigz asks for the password before a run that has one of them. Without this key that is every hook of a module that has a command with the tag needs-sudo; an empty list means no hook.",
+      "$ref": "#/$defs/hooks"
+    },
     "timeout": {
       "description": "The time limit of a hook in seconds. A check has 30 seconds without it; the other hooks have no limit.",
       "type": "object",
