@@ -214,7 +214,9 @@ else
     printf "  ✅  %-14s reachable\n" "docker daemon"
 
     probe_ctx="$(mktemp -d)"
-    if printf 'FROM scratch\n' | docker buildx build --output type=oci,dest=/dev/null -f - "$probe_ctx" >/dev/null 2>&1; then
+    # No pipe: a docker that ends before it reads the file would make printf fail, and pipefail would
+    # then report a builder that works as broken.
+    if docker buildx build --output type=oci,dest=/dev/null -f - "$probe_ctx" <<<'FROM scratch' >/dev/null 2>&1; then
         # Capture first: awk exits at the first match, docker then fails on the closed pipe (exit 255
         # under a terminal), and pipefail with set -e ended the whole check here.
         builder_info="$(docker buildx inspect 2>/dev/null || true)"
