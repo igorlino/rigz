@@ -161,6 +161,7 @@ When in doubt, choose the microVM.
 ## Releases
 
 - A release is built by a workflow on a tag, never on a machine, with every action pinned by its commit.
+- Nothing is published from a commit without a run of `ci` in which every job passed; see "CI" in [the design](design.md).
 - Each release publishes checksums and build provenance for the binary and both bootstrap scripts: see "Verify a release" in [Installation](installation.md).
 - The install instructions name a version, and show the check before the run.
 - The Homebrew formula pins the hash of the archive.
