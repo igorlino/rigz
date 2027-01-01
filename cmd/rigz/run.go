@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -277,9 +278,14 @@ func (p resultPrinter) result(res engine.Result, withHook bool, more string) {
 	case !res.Good():
 		text = string(res.Status) + ": " + text
 	}
-	fmt.Fprintf(p.w, "  %s  %-16s %s\n", marks[res.Status], name, text)
+	inText := p.commandsIn
+	if _, known := p.overlay[res.Module]; known {
+		// As for a fix below: no color on a text that rigz does not vouch for.
+		inText = func(text string) string { return text }
+	}
+	fmt.Fprintf(p.w, "  %s  %-16s %s\n", marks[res.Status], name, inText(text))
 	for _, d := range res.Details {
-		fmt.Fprintf(p.w, "        - %s\n", d)
+		fmt.Fprintf(p.w, "        - %s\n", inText(d))
 	}
 	if res.Fix != "" && !res.Good() {
 		from, known := p.overlay[res.Module]
@@ -295,8 +301,21 @@ func (p resultPrinter) result(res engine.Result, withHook bool, more string) {
 		}
 	}
 	if more != "" {
-		fmt.Fprintf(p.w, "        %s\n", p.style.Dim("details: "+more))
+		fmt.Fprintf(p.w, "        %s\n", p.style.Dim("details:")+" "+p.style.Command(more))
 	}
+}
+
+// adviceCommand finds a command that a line of text tells a person to run: it
+// follows a colon, as in "(review and bump: rigz sbx build -u)", and ends at a
+// semicolon, a parenthesis or the end of the line. A version after the name is
+// a package that was upgraded: "upgraded: rigz 0.1.4 -> 0.2.0".
+var adviceCommand = regexp.MustCompile(`: ((?:[A-Z_]+=[^ ;()]+ )*(?:rigz|sudo|winget\.exe) [a-z][^;()]*)`)
+
+// commandsIn colors each command that the text tells a person to run.
+func (p resultPrinter) commandsIn(text string) string {
+	return adviceCommand.ReplaceAllStringFunc(text, func(m string) string {
+		return ": " + p.style.Command(strings.TrimPrefix(m, ": "))
+	})
 }
 
 // indent puts a log below the line of its module.

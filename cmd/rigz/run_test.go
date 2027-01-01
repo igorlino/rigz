@@ -14,7 +14,6 @@ import (
 	"github.com/igorlino/rigz/internal/module"
 	"github.com/igorlino/rigz/internal/platform"
 	"github.com/igorlino/rigz/internal/registry"
-	"github.com/igorlino/termtext"
 )
 
 // hookRoot builds a root whose modules have real hooks, and returns the
@@ -537,17 +536,17 @@ func TestReportOfAHookIsCleaned(t *testing.T) {
 func TestResultPrinter(t *testing.T) {
 	person := engine.Result{Module: "mid", Hook: "check", Status: engine.NeedsPerson, Message: "no key", Fix: "rigz tool git -k <name>", FixFromHook: true}
 	var b strings.Builder
-	resultPrinter{w: &b, style: termtext.NewStyle(true)}.result(person, false, "rigz doctor -v mid")
+	resultPrinter{w: &b, style: rigzStyle(true)}.result(person, false, "rigz doctor -v mid")
 	want := "  ⚠️   mid              needs-person: no key\n" +
-		"        \x1b[1mrun:\x1b[22m\n          rigz tool git \x1b[36m-k\x1b[39m \x1b[4;33m<name>\x1b[24;39m\n" +
-		"        \x1b[2mdetails: rigz doctor -v mid\x1b[22m\n"
+		"        \x1b[1mrun:\x1b[22m\n          \x1b[32mrigz tool git \x1b[39m\x1b[36m-k\x1b[39m\x1b[32m \x1b[39m\x1b[4;33m<name>\x1b[24;39m\n" +
+		"        \x1b[2mdetails:\x1b[22m \x1b[32mrigz doctor \x1b[39m\x1b[36m-v\x1b[39m\x1b[32m mid\x1b[39m\n"
 	if b.String() != want {
 		t.Errorf("with color:\n got %q\nwant %q", b.String(), want)
 	}
 
 	// The fix of a hook of an overlay names the overlay and has no color; the
 	// fix that rigz wrote for that module is a command of rigz.
-	p := resultPrinter{style: termtext.NewStyle(true), overlay: map[string]string{"mid": "acme"}}
+	p := resultPrinter{style: rigzStyle(true), overlay: map[string]string{"mid": "acme"}}
 	b.Reset()
 	p.w = &b
 	p.result(person, false, "")
@@ -565,6 +564,36 @@ func TestResultPrinter(t *testing.T) {
 	p.result(person, false, "")
 	if got := b.String(); strings.Contains(got, "run") {
 		t.Errorf("a good result shows a fix:\n%q", got)
+	}
+}
+
+// A command inside a line of the summary has the colors of a command, and the
+// text around it has none. The text of an overlay stays plain.
+func TestCommandsInText(t *testing.T) {
+	p := resultPrinter{style: rigzStyle(true), overlay: map[string]string{"theirs": "acme"}}
+	for text, want := range map[string]string{
+		"review: RTK v1.3.0 -> v1.4.0 available (review and bump: rigz sbx build -u)": "review: RTK v1.3.0 -> v1.4.0 available (review and bump: [rigz sbx build ]{-u})",
+		"failed: brew upgrade (re-run: rigz update apps)":                             "failed: brew upgrade (re-run: [rigz update apps])",
+		"left out: x (quit it, then run: rigz update apps; or: RIGZ_A=1 rigz update)": "left out: x (quit it, then run: [rigz update apps]; or: [RIGZ_A=1 rigz update])",
+		"the distrust is incomplete; run: rigz sec distrust":                          "the distrust is incomplete; run: [rigz sec distrust]",
+		"upgraded: rigz 0.1.4 -> 0.2.0":                                               "upgraded: rigz 0.1.4 -> 0.2.0",
+		"a module: with a colon":                                                      "a module: with a colon",
+	} {
+		want = strings.NewReplacer("[", "\x1b[32m", "]", "\x1b[39m", "{", "\x1b[36m", "}", "\x1b[39m").Replace(want)
+		if got := p.commandsIn(text); got != want {
+			t.Errorf("%s:\n got %q\nwant %q", text, got, want)
+		}
+		if got := (resultPrinter{}).commandsIn(text); got != text {
+			t.Errorf("without color: got %q, want %q", got, text)
+		}
+	}
+	for id, colored := range map[string]bool{"ours": true, "theirs": false} {
+		var b strings.Builder
+		p.w = &b
+		p.result(engine.Result{Module: id, Status: engine.OK, Message: "off (install it: rigz x)", Details: []string{"review: y (bump: rigz x -u)"}}, false, "")
+		if strings.Contains(b.String(), "\x1b[") != colored {
+			t.Errorf("%s: %q", id, b.String())
+		}
 	}
 }
 

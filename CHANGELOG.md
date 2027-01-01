@@ -14,6 +14,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - A hook that stops before it reports a result names where: `failed: stopped at hooks/update.sh:34 (exit 1): brew_before="$(brew_versions)"`, where the summary said `failed: exited 1`.
+- On a terminal, every command that `rigz doctor`, `rigz setup` and `rigz update` tell you to run is green, with its flags in cyan.
+  Only flags and placeholders had a color, so `rigz update apps` had none.
+  This includes a command inside a line of the summary, such as `(review and bump: rigz sbx build -u)`; the text of an overlay stays without color.
 
 ### Fixed
 

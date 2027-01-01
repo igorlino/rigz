@@ -131,7 +131,16 @@ func runCapture(argv, environ []string) ([]byte, int, error) {
 // NO_COLOR is not set. It asks about the writer that the text goes to, so the
 // text for people keeps its color when standard output holds JSON.
 func (e env) style(w io.Writer) termtext.Style {
-	return termtext.NewStyle(termtext.ColorEnabled(w) && e.getenv("NO_COLOR") == "" && e.getenv("TERM") != "dumb")
+	return rigzStyle(termtext.ColorEnabled(w) && e.getenv("NO_COLOR") == "" && e.getenv("TERM") != "dumb")
+}
+
+// rigzStyle colors the words of a command too, where the palette of termtext
+// colors only its flags: a command without a flag, such as "rigz update apps",
+// would look like the text around it.
+func rigzStyle(color bool) termtext.Style {
+	palette := termtext.DefaultPalette()
+	palette.Command = termtext.Green
+	return termtext.NewStyle(color).WithPalette(palette)
 }
 
 func isTerminal() bool {
