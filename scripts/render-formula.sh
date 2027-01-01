@@ -36,7 +36,7 @@ base="https://github.com/igorlino/rigz/releases/download/v$version/rigz-$version
 
 cat <<FORMULA
 class Rigz < Formula
-  desc "Sets up and maintains a developer machine on macOS and WSL2"
+  desc "Sets up and maintains a developer machine on macOS, Linux and WSL2"
   homepage "https://github.com/igorlino/rigz"
   version "$version"
   license "MIT"

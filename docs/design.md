@@ -24,7 +24,7 @@ What `rigz` does today is on the pages for users, and each of these facts has it
 
 ## Goals
 
-- One code base for macOS and WSL2.
+- One code base for macOS, Linux and WSL2.
 - Modules that a developer can add, skip or replace without a fork.
 - Private data and private modules that stay outside the public repository.
 - A first run that asks no question, saves the steps that need a person, and has a CI run that proves it on each system.
