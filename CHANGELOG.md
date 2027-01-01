@@ -3,6 +3,12 @@
 Notable changes to `rigz`.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+
+- `rigz help` and the Homebrew formula name Linux beside macOS and WSL2.
+
 ## 0.3.1 - 2027-01-01
 
 ### Added

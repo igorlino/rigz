@@ -1,4 +1,4 @@
-// Command rigz sets up and maintains a developer machine on macOS and WSL2.
+// Command rigz sets up and maintains a developer machine on macOS, Linux and WSL2.
 // docs/design.md describes the design; this file is the entry point only.
 package main
 
@@ -22,7 +22,7 @@ import (
 	"github.com/igorlino/termtext"
 )
 
-const usage = `rigz sets up and maintains a developer machine on macOS and WSL2.
+const usage = `rigz sets up and maintains a developer machine on macOS, Linux and WSL2.
 
 Usage:
   rigz <command> [flags]          a command without a group, such as doctor
