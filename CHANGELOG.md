@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `rigz update`, `rigz setup` and `rigz doctor --fix` ask for the password only when a hook of that run can need root.
   `rigz update sbx` asked for it, because the command `rigz sbx kvm` of that module needs root.
+- `rigz tool go -r` and `rigz tool node -r` no longer leave out, now and then, a module that brings credential files for more than one tool.
 
 ### Changed
 

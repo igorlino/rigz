@@ -27,8 +27,10 @@ pkg_credentials_owners() {
     local file
     while IFS= read -r file; do
         [[ -n "$file" ]] || continue
+        # Not a pipe into grep -q: it ends at the match, and an owner that still prints would fail
+        # under pipefail and be left out.
         # shellcheck disable=SC1090
-        if (source "$file" && declare -F pkg_credentials_tools >/dev/null && pkg_credentials_tools | grep -Fxq -- "$1"); then
+        if (source "$file" && declare -F pkg_credentials_tools >/dev/null && tools="$(pkg_credentials_tools)" && grep -Fxq -- "$1" <<<"$tools"); then
             printf '%s\n' "$file"
         fi
     done < <(extension_files pkg.credentials)

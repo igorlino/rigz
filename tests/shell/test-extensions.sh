@@ -154,7 +154,8 @@ fi
 # ---- pkg.credentials ---------------------------------------------------------------------
 one="$(owner pkg.credentials cred-one <<'EXT'
 # shellcheck shell=bash
-pkg_credentials_tools() { printf 'go\nnode\n'; }
+# The pause is the test: an owner that still prints after the match must not be left out.
+pkg_credentials_tools() { echo go; sleep 0.1; echo node; }
 pkg_credentials_check() { echo "  ✅  one checked $1"; }
 pkg_credentials_write() {
     if [[ "${RIGZ_DRY_RUN:-}" == 1 ]]; then echo "  one would write for $1"; return 0; fi
