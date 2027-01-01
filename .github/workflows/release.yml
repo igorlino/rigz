@@ -45,6 +45,8 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # What is released is built from the sources: no run before this one can put a file into it.
+          cache: false
 
       # 1. Build the archives, the bootstrap scripts and the checksums into a draft release.
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
