@@ -182,3 +182,29 @@ hook_inform() {
     fi
     hook_exit ok "$message, with notes (read them: rigz doctor -v ${RIGZ_MODULE_ID:-<module>})"
 }
+
+# _rigz_hook_died <exit code> <command>: report where a hook stopped. bash calls it through the ERR
+# trap below, right before "set -e" ends the hook.
+_rigz_hook_died() {
+    local rc="$1" cmd="$2" line file
+    # A failure in $(...) or (...) reaches the hook itself, which can handle it. Without "set -e"
+    # nothing ends here.
+    [[ "$BASH_SUBSHELL" -eq 0 && "$-" == *e* ]] || return 0
+    # These two codes are results by the contract, and a result that the hook reported stays.
+    [[ "$rc" -ne 3 && "$rc" -ne 5 && ! -s "$RIGZ_RESULT" ]] || return 0
+    read -r line _ file <<<"$(caller 0)"
+    file="${file#"$RIGZ_MODULE_DIR/"}"
+    file="${file#"${RIGZ_ROOT:-}/"}"
+    # The text of the command as the script has it: no variable in it is replaced by its value.
+    cmd="${cmd%%$'\n'*}"
+    [[ "${#cmd}" -le 120 ]] || cmd="${cmd:0:117}..."
+    hook_result failed "stopped at $file:$line (exit $rc): $cmd"
+}
+
+# Only for the hook itself: a script that a hook starts gets the same variables, and its failure is
+# for the hook to judge.
+if [[ -n "${RIGZ_RESULT:-}" && -n "${RIGZ_MODULE_DIR:-}" && "$0" == "$RIGZ_MODULE_DIR/hooks/${RIGZ_HOOK:-}.sh" ]]; then
+    # errtrace: without it a failure inside a function of the hook does not reach the trap.
+    set -o errtrace
+    trap '_rigz_hook_died "$?" "$BASH_COMMAND"' ERR
+fi

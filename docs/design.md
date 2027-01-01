@@ -277,6 +277,8 @@ Today these are hard-coded lines in three long scripts, with flags that differ p
   It reports through one library call, which writes JSON with a `schema` version to the file that `RIGZ_RESULT` names.
   What a hook prints is a log and is never read as a result.
   Without a report, the exit code decides: `0` is `ok`, `3` is `needs-person`, `5` is `needs-restart`, and any other code is `failed`.
+  A hook that `set -e` ends before it reports is `failed` with the file, the line and the command that stopped it: `lib/engine.sh` sets a trap for it, so a hook sources that file first.
+  The command is the text of the script, never the value of a variable.
   The run engine prints the result for people and as JSON.
   The engine cleans what a hook reported before either: a control character, an escape sequence or a character that reorders text becomes `�`, and each text is one row, because a hook of an overlay is not code of `rigz`.
   A fix is one command line that a person can copy; `rigz` prints it on a row of its own, below `run:`.

@@ -72,5 +72,27 @@ CODE='run_elevated true'
 out="$(run env)" && rc=0 || rc=$?
 if [[ "$rc" -ne 0 && "$out" == *"run this command through rigz"* ]]; then ok "12. run_elevated needs rigz"; else bad "12. no RIGZ_BIN" "rc=$rc $out"; fi
 
+# A hook that "set -e" ends says where. died <case> <lines of the hook>: run it as rigz does.
+mkdir -p "$tmp/mod/hooks"
+died() {
+    rm -f "$tmp/died.json"
+    printf '#!/usr/bin/env bash\nset -euo pipefail\nsource "$RIGZ_LIB/engine.sh"\n%s\n' "$1" >"$tmp/mod/hooks/update.sh"
+    env RIGZ_RESULT="$tmp/died.json" RIGZ_HOOK=update RIGZ_MODULE_DIR="$tmp/mod" bash "$tmp/mod/hooks/update.sh" >/dev/null 2>&1 && rc=0 || rc=$?
+    if [[ -s "$tmp/died.json" ]]; then said="$(jq -r '.status + "|" + .message' "$tmp/died.json")"; else said=""; fi
+}
+died $'list() { false | cat; }\nmain() {\n    local x\n    x="$(list)"\n    echo not-reached\n}\nmain'
+if [[ "$rc" -eq 1 && "$said" == 'failed|stopped at hooks/update.sh:7 (exit 1): x="$(list)"' ]]; then ok "13. a hook that dies inside a function names the file, the line and the command"; else bad "13. died" "rc=$rc $said"; fi
+died $'secret=hunter2\ngrep -q "$secret" /dev/null'
+if [[ "$rc" -eq 1 && "$said" == *'grep -q "$secret" /dev/null' && "$said" != *hunter2* ]]; then ok "14. the command is the text of the script, without the value of a variable"; else bad "14. value" "rc=$rc $said"; fi
+died $'false || true\nif false; then :; fi\nx="$(false; echo kept)"\n(exit 4) || true\nexit 1'
+if [[ "$rc" -eq 1 && -z "$said" ]]; then ok "15. a failure that the hook handled is not reported, and a plain exit says nothing"; else bad "15. handled" "rc=$rc $said"; fi
+died 'bash -c "exit 3"'
+if [[ "$rc" -eq 3 && -z "$said" ]]; then ok "16. exit 3 of a last command still means needs-person"; else bad "16. exit 3" "rc=$rc $said"; fi
+died $'hook_result needs-person "sign in"\nfalse'
+if [[ "$said" == "needs-person|sign in" ]]; then ok "17. a result that the hook reported stays"; else bad "17. reported" "rc=$rc $said"; fi
+printf 'set -euo pipefail\nsource "$RIGZ_LIB/engine.sh"\nfalse\n' >"$tmp/mod/child.sh"
+died $'bash "$RIGZ_MODULE_DIR/child.sh" || true\nexit 1'
+if [[ "$rc" -eq 1 && -z "$said" ]]; then ok "18. a script that the hook starts reports nothing for it"; else bad "18. child" "rc=$rc $said"; fi
+
 printf "engine tests: %d passed, %d failed\n" "$passed" "$failed"
 [[ "$failed" -eq 0 ]]

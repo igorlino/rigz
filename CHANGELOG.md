@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Changed
+
+- A hook that stops before it reports a result names where: `failed: stopped at hooks/update.sh:34 (exit 1): brew_before="$(brew_versions)"`, where the summary said `failed: exited 1`.
+
 ### Fixed
 
 - `rigz update` no longer ends the modules `apps` and `ai-launchers` with `exited 1` before their first step when Homebrew cannot list one package, such as a cask whose folder has no version left.
